@@ -49,12 +49,18 @@ const sessionsSelect = element('sessions', HTMLSelectElement);
 const compact =
   new URLSearchParams(location.search).get('surface') === 'compact';
 document.body.classList.toggle('compact', compact);
+let busy = true;
 function selectView(): void {
   const view = ['record', 'sessions', 'settings'].includes(
     location.hash.slice(1),
   )
     ? location.hash.slice(1)
     : 'record';
+  const currentView = document.body.dataset.currentView;
+  if (busy && currentView && currentView !== view) {
+    history.replaceState(history.state, '', `#${currentView}`);
+    return;
+  }
   document.body.dataset.currentView = view;
   for (const panel of document.querySelectorAll<HTMLElement>('[data-panel]'))
     panel.hidden = panel.dataset.panel !== view;
@@ -88,7 +94,6 @@ let operationPhase: Failure['phase'] = 'setup';
 let checkingRecording = false;
 let startingRequestId: string | undefined;
 let detailsSignature = '';
-let busy = true;
 let aborter: AbortController | undefined;
 window.addEventListener('beforeunload', (event) => {
   if (busy && (operationPhase === 'analysis' || operationPhase === 'export')) {
@@ -190,6 +195,10 @@ function updateButtons(): void {
   keyInput.disabled = busy || !!active;
   button('stop').disabled = !active || stopping;
   button('stop').hidden = !active;
+  element('recording-controls', HTMLDivElement).hidden = !active;
+  for (const id of ['project', 'environment', 'reference'])
+    input(id).disabled = busy || !!active;
+  element('objective', HTMLTextAreaElement).disabled = busy || !!active;
   button('start').hidden = !!active;
   button('analyze').disabled =
     busy ||
@@ -514,6 +523,7 @@ async function refresh(): Promise<void> {
     if (prior && sessions.some((session) => session.id === prior))
       sessionsSelect.value = prior;
     selected = sessions.find((session) => session.id === sessionsSelect.value);
+    if (displayedSession && displayedSession !== selected?.id) clearResults();
     if (active) targetTabId = active.tabId;
     if (targetTabId) {
       const tab = await chrome.tabs.get(targetTabId).catch(() => undefined);
@@ -562,7 +572,7 @@ async function refresh(): Promise<void> {
         ) || selected?.status === 'interrupted';
       element('capture-status', HTMLParagraphElement).textContent = selected
         ? usable
-          ? `${partial ? 'Partial recording retained' : 'Recording saved locally'}. ${selected.status === 'failed' || selected.status === 'processing' ? 'Processing is incomplete; see Analyze & export.' : 'Ready for review in Analyze & export.'}`
+          ? `${partial ? 'Partial recording retained' : 'Recording saved locally'}. ${selected.status === 'failed' || selected.status === 'processing' ? 'Processing is incomplete; see Sessions.' : 'Ready for review in Sessions.'}`
           : 'No usable recording was saved. See the session details below.'
         : 'Recording continues when this control page is closed.';
       recordingState.textContent = usable
@@ -575,7 +585,10 @@ async function refresh(): Promise<void> {
       clearResults();
       element('transfer', HTMLDivElement).textContent =
         'Stop a recording to review its transfer overview.';
-    } else if (!active && !busy) {
+    } else if (active) {
+      element('transfer', HTMLDivElement).textContent =
+        'Recording in progress. Stop recording to review the transfer overview.';
+    } else if (!busy) {
       const overview = transferOverview(
         selected,
         await getEvents(selected.id),
@@ -585,8 +598,12 @@ async function refresh(): Promise<void> {
         (sum, count) => sum + count,
         0,
       );
+      const transferPlan =
+        selected.status === 'complete'
+          ? 'Analysis complete. No further transfers are planned.'
+          : `Remaining transfers: ${overview.pendingAudioSegments} audio segment(s) to transcribe and ${overview.pendingAnalysisBatches} evidence batch(es) to analyze. Completed steps are reused. Each remaining analysis batch sends up to 12 selected images, sanitized transcript, and limited page/diagnostic context.`;
       element('transfer', HTMLDivElement).textContent =
-        `Provider: OpenRouter → Whisper Large v3 + Gemini 2.5 Flash\nPlanned transfers: ${overview.audioSegments} independent audio segments; up to 12 selected images per 2-minute analysis batch; sanitized transcript and limited page/diagnostic context.\nDetected text matches removed: ${matches}. ${Object.entries(
+        `Provider: OpenRouter → Whisper Large v3 + Gemini 2.5 Flash\n${transferPlan}\nDetected text matches removed: ${matches}. ${Object.entries(
           overview.counts,
         )
           .map(([kind, count]) => `${kind}: ${count}`)
@@ -1004,7 +1021,7 @@ async function initialize(): Promise<void> {
     );
   else if (selected?.error)
     notice(
-      'This session needs attention. See its failure details in Analyze & export.',
+      'This session needs attention. See its failure details in Sessions.',
       true,
     );
   else if (providerReady && targetTabId)

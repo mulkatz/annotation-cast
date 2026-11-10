@@ -4,6 +4,7 @@ import {
   processSession,
   mergeFindings,
   selectFrames,
+  transferOverview,
 } from '../src/core/pipeline';
 import {
   addEvent,
@@ -84,6 +85,10 @@ describe('processing and evidence', () => {
         eventIds: [],
       },
     ];
+    expect(transferOverview(session, [], 'synthetic-key')).toMatchObject({
+      pendingAudioSegments: 1,
+      pendingAnalysisBatches: 1,
+    });
     await saveSession(session);
     vi.mocked(transcribe).mockResolvedValue([
       {
@@ -114,6 +119,12 @@ describe('processing and evidence', () => {
       retryable: true,
       httpStatus: 503,
     });
+    expect(
+      transferOverview(await getSession(session.id), [], 'synthetic-key'),
+    ).toMatchObject({
+      pendingAudioSegments: 0,
+      pendingAnalysisBatches: 1,
+    });
     expect((await getSession(session.id)).completedSegments).toEqual([
       'audio-1',
     ]);
@@ -127,6 +138,12 @@ describe('processing and evidence', () => {
         )
       ).status,
     ).toBe('complete');
+    expect(
+      transferOverview(await getSession(session.id), [], 'synthetic-key'),
+    ).toMatchObject({
+      pendingAudioSegments: 0,
+      pendingAnalysisBatches: 0,
+    });
     expect(transcribe).toHaveBeenCalledTimes(1);
     expect(analyze).toHaveBeenCalledTimes(2);
   });

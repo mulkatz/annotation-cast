@@ -14,6 +14,7 @@ import {
 import type { Failure, Finding, Frame, Session, Transcript } from './schema';
 
 export type Progress = (message: string) => void;
+const analysisBatchLength = 120000;
 export async function imageData(path: string): Promise<string> {
   const file = await getMedia(path);
   return new Promise((resolve, reject) => {
@@ -140,6 +141,15 @@ export function transferOverview(
   return {
     counts,
     audioSegments: session.audio.length,
+    pendingAudioSegments: session.audio.filter(
+      (segment) => !session.completedSegments.includes(segment.id),
+    ).length,
+    pendingAnalysisBatches: Array.from(
+      {
+        length: Math.max(1, Math.ceil(session.duration / analysisBatchLength)),
+      },
+      (_, index) => `batch-${index}`,
+    ).filter((id) => !session.completedBatches.includes(id)).length,
     availableFrames: session.frames.length,
   };
 }
@@ -264,7 +274,7 @@ async function processUnlocked(
     const analysisEvents = await getEvents(id);
     const overview = transferOverview(session, analysisEvents, key);
     session.sanitization = overview.counts;
-    const batchLength = 120000;
+    const batchLength = analysisBatchLength;
     const count = Math.max(1, Math.ceil(session.duration / batchLength));
     for (let index = 0; index < count; index++) {
       const batchId = `batch-${index}`;

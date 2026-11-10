@@ -121,7 +121,7 @@ h2 {
 }
 .step {
   font-size: 11px;
-  color: #6b8476;
+  color: #53685c;
   background: #f1eee5;
   border-radius: 50%;
   width: 29px;
@@ -651,9 +651,6 @@ a {
   border-color: #dadbd0;
   color: #444a3d;
 }
-body.compact {
-  min-width: 360px;
-}
 body.compact header {
   height: 60px;
   padding-inline: 22px;
@@ -752,4 +749,27 @@ body.compact .session .section-title {
 body[data-current-view='settings'] #setup-needed,
 body[data-current-view='sessions'] #setup-needed {
   display: none;
+}
+
+.recording-controls {
+  position: sticky;
+  top: 8px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 16px;
+  margin-bottom: 18px;
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow: 0 4px 12px #25272414;
+}
+.recording-controls p {
+  margin: 0;
+}
+#target {
+  overflow-wrap: anywhere;
 }

@@ -14,6 +14,16 @@
       ><span class="local-badge">YOUR VOICE. YOUR CONTEXT.</span>
     </header>
     <main>
+      <div
+        id="recording-controls"
+        class="recording-controls"
+        role="region"
+        aria-label="Recording controls"
+        hidden
+      >
+        <p role="status">Recording in progress</p>
+        <button id="stop" class="danger" disabled hidden>Stop recording</button>
+      </div>
       <div class="intro">
         <p class="eyebrow">ANNOTATION CAST</p>
         <h1 id="view-title">See it. Say it. Capture it.</h1>
@@ -45,6 +55,10 @@
             <summary>
               Add session context <span class="optional">Optional</span>
             </summary>
+            <p class="hint">
+              Session context is saved when recording starts. It cannot be
+              edited during recording.
+            </p>
             <div class="notes">
               <label
                 >Project<input
@@ -107,9 +121,6 @@
             ></div>
             <button id="start" class="primary wide" disabled>
               Start recording
-            </button>
-            <button id="stop" class="danger wide" disabled hidden>
-              Stop recording
             </button>
             <div id="capture-cancel-slot" class="cancel-slot"></div>
             <p class="hint">

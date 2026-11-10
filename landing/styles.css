@@ -2,7 +2,7 @@
   --paper: #f5f2ea;
   --ink: #242b25;
   --muted: #61665e;
-  --accent: #cb492f;
+  --accent: #ad3b2b;
   --coral: #e76348;
   --line: #d9dbce;
   --white: #fffdf7;
@@ -261,7 +261,7 @@ nav {
   align-items: center;
   padding: 0 14px;
   font-size: 9px;
-  color: #73776d;
+  color: #5f6658;
   background: #e9ebdf;
   border-radius: 11px 11px 0 0;
 }
@@ -347,7 +347,7 @@ nav {
   border: 1px solid #dadccf;
   padding: 11px 8px;
   margin: 9px 0;
-  color: #85897f;
+  color: #61665e;
 }
 .broken-button {
   background: #4d5741;
@@ -374,7 +374,7 @@ nav {
   position: absolute;
   right: 41px;
   bottom: 47px;
-  background: var(--coral);
+  background: var(--accent);
   color: white;
   padding: 4px 6px;
   font-size: 9px;
@@ -609,7 +609,7 @@ nav {
   gap: 15px;
   padding: 15px 12px;
   font: 11px monospace;
-  color: #737c67;
+  color: #59634f;
 }
 .report-sidebar > p {
   font-size: 10px;
