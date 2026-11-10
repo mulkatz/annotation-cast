@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f5f2ea" />
+    <meta
+      name="description"
+      content="Turn a narrated browser walkthrough into illustrated, traceable issue reports for coding agents. Open source. Your own AI key."
+    />
+    <meta
+      property="og:title"
+      content="Annotation Cast — Show it. Say it. Ship the context."
+    />
+    <meta
+      property="og:description"
+      content="Your voice, the page, and the evidence. One useful handoff for your coding agent."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <link rel="canonical" href="https://annotation-cast.mulkatz.dev/" />
+    <meta property="og:url" content="https://annotation-cast.mulkatz.dev/" />
+    <meta
+      property="og:image"
+      content="https://annotation-cast.mulkatz.dev/social.png"
+    />
+    <meta
+      property="og:image:alt"
+      content="Annotation Cast: Show it. Say it. Ship the context."
+    />
+    <title>Annotation Cast — Show it. Say it. Ship the context.</title>
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="demo.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header shell">
+      <a class="brand" href="./" aria-label="Annotation Cast home"
+        ><span class="brand-icon" aria-hidden="true"><i></i></span>Annotation
+        Cast</a
+      >
+      <nav aria-label="Main navigation">
+        <a href="#how-it-works">How it works</a
+        ><a href="#your-data">Your data</a
+        ><a class="nav-github" href="https://github.com/mulkatz/annotation-cast"
+          >GitHub <span aria-hidden="true">↗</span></a
+        >
+      </nav>
+    </header>
+    <main id="main">
+      <section class="hero shell">
+        <div class="hero-copy">
+          <p class="eyebrow">
+            <span class="status-dot"></span>Open-source browser feedback
+          </p>
+          <h1>
+            Show it.<br />Say it.<br /><span class="marked-word"
+              >Ship the context.<svg
+                viewBox="0 0 600 28"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                <path d="M5 19 Q210 0 590 11 M30 25 Q300 9 560 20" /></svg
+            ></span>
+          </h1>
+          <p class="hero-description">
+            The bug is right there. Stop translating it into a wall of text.
+            Walk through your app, talk, and hand your coding agent the
+            evidence.
+          </p>
+          <div class="actions">
+            <a
+              class="button primary"
+              href="https://github.com/mulkatz/annotation-cast#readme"
+              >Try the developer preview <span aria-hidden="true">↗</span></a
+            ><a class="text-link" href="#demo"
+              >See the handoff <span aria-hidden="true">↓</span></a
+            >
+          </div>
+          <p class="fine-print">
+            Chrome / Chromium · Bring your OpenRouter key<br />Install from
+            source. AI provider usage is billed separately.
+          </p>
+        </div>
+        <div
+          class="hero-art"
+          aria-label="Illustration: spoken feedback becomes an issue with visual evidence"
+        >
+          <div class="browser-mock">
+            <div class="browser-top">
+              <span class="window-dots" aria-hidden="true">● ● ●</span
+              ><span>your-app.local / checkout</span
+              ><span aria-hidden="true">↗</span>
+            </div>
+            <div class="mock-app">
+              <div class="mock-brand">Form & Field <span>Bag (2)</span></div>
+              <div class="checkout-grid">
+                <div class="mock-product">
+                  <div class="vase vase-one"></div>
+                  <div class="vase vase-two"></div>
+                  <span>Everyday objects.<br />Considered details.</span>
+                </div>
+                <div class="mock-checkout">
+                  <p>Almost yours.</p>
+                  <div class="mock-field">Email address</div>
+                  <div class="mock-field">Delivery address</div>
+                  <div class="broken-button">
+                    Continue <span aria-hidden="true">↗</span>
+                  </div>
+                  <span class="marker-ring" aria-hidden="true"></span>
+                  <div class="annotation-tag">01</div>
+                </div>
+              </div>
+            </div>
+            <div class="recording-pill">
+              <span class="record-dot"></span><strong>Recording</strong
+              ><span class="timer">00:42</span
+              ><span class="waveform" aria-hidden="true">▂▅▃▇▅▂▆▃</span
+              ><span class="stop-square" aria-hidden="true"></span>
+            </div>
+          </div>
+          <div class="voice-note">
+            <span class="quote-icon" aria-hidden="true">“</span>
+            <p>This button gets cut off.<br />I can’t see where to continue.</p>
+            <span>YOUR OBSERVATION</span>
+          </div>
+          <div class="evidence-ticket">
+            <div>
+              <span class="ticket-icon" aria-hidden="true">↳</span
+              ><strong>Context, captured.</strong>
+            </div>
+            <p>Screenshot <span>+</span> timestamp <span>+</span> your words</p>
+          </div>
+          <p class="illustration-label">
+            Illustrative example · synthetic content
+          </p>
+        </div>
+      </section>
+      <section class="handoff-strip" aria-label="Workflow">
+        <div class="shell">
+          <span>Your app</span><span aria-hidden="true">→</span
+          ><span>Your voice + markers</span><span aria-hidden="true">→</span
+          ><span>An illustrated report</span><span aria-hidden="true">→</span
+          ><strong>Your coding agent</strong>
+        </div>
+      </section>
+      <section id="how-it-works" class="workflow shell section-space">
+        <div class="section-heading">
+          <p class="eyebrow">A better handoff starts in the browser</p>
+          <h2>Keep the thought.<br />Lose the transcription work.</h2>
+          <p>
+            You already know what feels wrong. Capture that moment before the
+            details disappear.
+          </p>
+        </div>
+        <div class="steps">
+          <article>
+            <span class="step-number">01</span>
+            <h3>Walk through it.</h3>
+            <p>
+              Record one tab and your microphone. Use your app naturally and
+              describe what you notice.
+            </p>
+          </article>
+          <article>
+            <span class="step-number">02</span>
+            <h3>Point to the problem.</h3>
+            <p>
+              Double-tap Control to mark a point or Shift to draw a region. Your
+              voice works without markers, too.
+            </p>
+          </article>
+          <article>
+            <span class="step-number">03</span>
+            <h3>Hand over the evidence.</h3>
+            <p>
+              Review the transfer details, start AI analysis, then export a ZIP
+              with findings, images, timestamps, and context.
+            </p>
+          </article>
+        </div>
+      </section>
+      <section id="demo" class="demo-section section-space">
+        <div class="shell">
+          <div class="demo-heading">
+            <div>
+              <p class="eyebrow">Less “what do you mean?”</p>
+              <h2>A report your agent<br />can actually work with.</h2>
+            </div>
+            <p>
+              Readable Markdown for the big picture.<br />Structured JSON for
+              the details.<br />Original evidence to check both.
+            </p>
+          </div>
+          <div class="report-demo">
+            <div class="report-sidebar">
+              <div class="file-root">
+                <span aria-hidden="true">▧</span> checkout-review.zip
+              </div>
+              <div
+                class="demo-tabs"
+                role="group"
+                aria-label="Preview export files"
+              >
+                <button
+                  type="button"
+                  class="active"
+                  data-preview="report"
+                  aria-pressed="true"
+                >
+                  report.md <span>↗</span></button
+                ><button
+                  type="button"
+                  data-preview="issues"
+                  aria-pressed="false"
+                >
+                  issues.json <span>{ }</span></button
+                ><button
+                  type="button"
+                  data-preview="evidence"
+                  aria-pressed="false"
+                >
+                  screenshots/ <span>▧</span>
+                </button>
+              </div>
+              <div class="support-files">
+                <span>README.md</span><span>recording.webm</span
+                ><span>transcript.json</span><span>events.json</span
+                ><span>session.json</span>
+              </div>
+              <p>Synthetic export preview.<br />AI findings need review.</p>
+            </div>
+            <div class="report-body" aria-live="polite">
+              <div id="preview-report">
+                <div class="report-label">Finding 01 <span>00:42</span></div>
+                <h3>Continue button is clipped<br />in the checkout form</h3>
+                <p class="report-quote">
+                  “This button gets cut off. I can’t see where to continue.”
+                </p>
+                <p>
+                  The recorded observation points to a partially visible action
+                  at the edge of the checkout form.
+                </p>
+                <div class="evidence-row">
+                  <div class="tiny-screenshot">
+                    <div class="tiny-field"></div>
+                    <div class="tiny-field"></div>
+                    <div class="tiny-button">Continue</div>
+                    <div class="tiny-marker"></div>
+                  </div>
+                  <div>
+                    <strong>Evidence stays attached.</strong>
+                    <p>
+                      Page reference, marker context, and an image with its
+                      capture time.
+                    </p>
+                    <span class="report-chip"
+                      >Automatically generated · Unreviewed</span
+                    >
+                  </div>
+                </div>
+              </div>
+              <div id="preview-issues" hidden>
+                <div class="report-label">
+                  Structured findings <span>JSON</span>
+                </div>
+                <h3>Context that travels<br />with the observation.</h3>
+                <pre><code>{
+  "id": "finding-01",
+  "title": "Continue button is clipped",
+  "description": "The action is partially visible.",
+  "evidence": "See the referenced screenshot"
+}</code></pre>
+                <p>
+                  Abbreviated illustration, not the export schema. The real
+                  export includes validated evidence references and versioned
+                  structured files.
+                </p>
+              </div>
+              <div id="preview-evidence" hidden>
+                <div class="report-label">
+                  Visual context <span>00:42</span>
+                </div>
+                <h3>The page is part<br />of the conversation.</h3>
+                <div class="evidence-row">
+                  <div class="tiny-screenshot large">
+                    <div class="tiny-field"></div>
+                    <div class="tiny-field"></div>
+                    <div class="tiny-button">Continue</div>
+                    <div class="tiny-marker"></div>
+                  </div>
+                  <div>
+                    <p>
+                      Relevant frames sit beside the findings in the report.
+                      Trace a statement back to what was on screen.
+                    </p>
+                    <p>
+                      Frame associations and their limitations remain explicit.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="demo-footnote">
+            An export is a handoff, not an automatic fix. Your agent still needs
+            to inspect the evidence and verify its changes.
+          </p>
+        </div>
+      </section>
+      <section id="your-data" class="privacy-section shell section-space">
+        <div class="section-heading">
+          <p class="eyebrow">Your workflow. Your choice.</p>
+          <h2>
+            Local recording.<br />Explicit AI transfer.<br />No mystery backend.
+          </h2>
+        </div>
+        <div class="privacy-points">
+          <article>
+            <h3>Bring your own key.</h3>
+            <p>
+              Connect OpenRouter with your personal API key. Recording stays in
+              local extension storage; AI requests go directly to the configured
+              provider. Provider charges apply, including connection checks.
+            </p>
+          </article>
+          <article>
+            <h3>Know what leaves the browser.</h3>
+            <p>
+              Before analysis, see the planned transfers and detected text
+              replacements. Audio and screenshots are not automatically
+              anonymized. Only record content you are comfortable sending.
+            </p>
+          </article>
+          <article>
+            <h3>Take the whole handoff with you.</h3>
+            <p>
+              Export an ordinary ZIP. Read the Markdown, inspect the JSON, and
+              keep the recording. Sessions remain local until you delete them.
+            </p>
+          </article>
+          <a class="text-link" href="privacy.html"
+            >Read the privacy details <span aria-hidden="true">↗</span></a
+          >
+        </div>
+      </section>
+      <section class="faq shell section-space">
+        <div class="section-heading">
+          <p class="eyebrow">A few useful details</p>
+          <h2>Before you hit record.</h2>
+        </div>
+        <div class="faq-list">
+          <details>
+            <summary>
+              Is this ready to install from the Chrome Web Store?
+            </summary>
+            <p>
+              Not yet. Annotation Cast is a developer preview installed from
+              source. The GitHub README has the build and installation steps. A
+              store installation link will be added when a listing is available.
+            </p>
+          </details>
+          <details>
+            <summary>Does it fix my code automatically?</summary>
+            <p>
+              No. It creates an illustrated issue report for you and your coding
+              agent. The agent can use that context in your existing workflow;
+              you decide which changes to make.
+            </p>
+          </details>
+          <details>
+            <summary>What does it cost?</summary>
+            <p>
+              Annotation Cast is open source under the MIT license. You supply
+              an OpenRouter key and pay your provider for transcription,
+              analysis, and connection checks. Cost depends on your selected
+              models and session content.
+            </p>
+          </details>
+          <details>
+            <summary>Can I use it on private or sensitive pages?</summary>
+            <p>
+              Recording may include sensitive visual or spoken content. Local
+              text sanitization removes detected patterns, but cannot guarantee
+              that every secret is found. Images and audio are not reliably
+              anonymized. Review the transfer overview and cancel or delete a
+              session if needed.
+            </p>
+          </details>
+        </div>
+      </section>
+      <section class="closing">
+        <div class="shell">
+          <span class="closing-mark" aria-hidden="true">↳</span>
+          <div>
+            <p class="eyebrow">Make your next bug report a walkthrough.</p>
+            <h2>Less explaining.<br />More getting it right.</h2>
+            <div class="actions">
+              <a
+                class="button primary"
+                href="https://github.com/mulkatz/annotation-cast#readme"
+                >Try the developer preview <span aria-hidden="true">↗</span></a
+              ><a
+                class="text-link"
+                href="https://github.com/mulkatz/annotation-cast"
+                >Explore the source</a
+              >
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer class="site-footer shell">
+      <a class="brand" href="./"
+        ><span class="brand-icon" aria-hidden="true"><i></i></span>Annotation
+        Cast</a
+      >
+      <p>Made for the moment you spot it.</p>
+      <nav aria-label="Footer navigation">
+        <a href="privacy.html">Privacy</a
+        ><a href="https://github.com/mulkatz/annotation-cast">GitHub</a
+        ><a href="https://mulkatz.dev">mulkatz.dev</a>
+      </nav>
+    </footer>
+  </body>
+</html>

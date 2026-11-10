@@ -19,7 +19,9 @@
     "test:lifecycle": "node scripts/lifecycle-test.mjs",
     "test:soak-export": "node scripts/soak-export-test.mjs",
     "secrets": "node scripts/scan-secrets.mjs",
-    "verify": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build && npm run secrets"
+    "verify": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build && npm run build:landing && npm run secrets",
+    "build:landing": "node scripts/build-landing.mjs",
+    "package:extension": "npm run verify && node scripts/package-extension.mjs"
   },
   "dependencies": {
     "@zip.js/zip.js": "^2.8.7",

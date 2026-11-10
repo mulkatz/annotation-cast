@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Disallow: /design.html
+Sitemap: https://annotation-cast.mulkatz.dev/sitemap.xml

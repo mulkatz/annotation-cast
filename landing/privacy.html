@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="How Annotation Cast handles local recordings, AI transfers, API keys, and exported reports."
+    />
+    <title>Privacy — Annotation Cast</title>
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header shell">
+      <a class="brand" href="./"
+        ><span class="brand-icon" aria-hidden="true"><i></i></span>Annotation
+        Cast</a
+      >
+      <nav aria-label="Main navigation">
+        <a href="https://github.com/mulkatz/annotation-cast">GitHub ↗</a>
+      </nav>
+    </header>
+    <main id="main" class="document shell">
+      <p class="eyebrow">Developer preview · November 10, 2026</p>
+      <h1>Your data,<br />without the fine print.</h1>
+      <p>
+        Annotation Cast records a selected browser tab and your microphone, then
+        uses your configured AI provider to turn that session into an
+        illustrated report. Here is what that means for your data.
+      </p>
+      <h2>Recording stays local until analysis.</h2>
+      <p>
+        Session media, markers, and capture context are stored in the
+        extension’s local storage. Sessions remain there until you explicitly
+        delete them. The project has no dedicated application backend for
+        collecting your recordings.
+      </p>
+      <h2>AI analysis sends data to your provider.</h2>
+      <p>
+        OpenRouter is the initial provider. When you start analysis, audio is
+        sent for transcription, and relevant screenshots, transcript, and
+        limited context are sent for issue analysis. The extension shows the
+        planned transfer before you start. Data handling also depends on
+        OpenRouter and the selected model providers; review their policies
+        before sending sensitive content.
+      </p>
+      <p>
+        Explicit connection checks send bundled sample data to validate your key
+        and selected models. They may incur provider charges. Your own provider
+        account also pays for session analysis.
+      </p>
+      <h2>Sanitization has limits.</h2>
+      <p>
+        Local checks remove detected sensitive text patterns and configured API
+        key values from analysis content and text exports. URL query values and
+        potentially sensitive fragment values are removed from transmitted
+        context. Pattern matching cannot detect every secret.
+      </p>
+      <p>
+        <strong>Audio and screenshots are not reliably anonymized.</strong>
+        Sensitive information may still be visible or spoken. Transcription
+        sends the audio before the resulting text can be sanitized. The original
+        recording may retain that content in local storage and in the ZIP
+        export.
+      </p>
+      <h2>Your API key stays in the extension.</h2>
+      <p>
+        Your configured key is used to authenticate requests to its provider. It
+        is not shared with the tested page or included in the exported report.
+        Treat your local browser profile and exported files with the same care
+        as other development data.
+      </p>
+      <h2>Capture is intentionally limited.</h2>
+      <p>
+        Recording covers one selected tab and the microphone. Optional
+        diagnostics can capture console messages and network metadata, but do
+        not collect request or response bodies, cookies, or authentication
+        headers. Page context may include visible labels, explicit text
+        selections, and limited element styles; form values and keystrokes are
+        not recorded as event data.
+      </p>
+      <h2>You control the handoff.</h2>
+      <p>
+        You can cancel analysis and delete the local session. An exported ZIP is
+        a separate copy under your control; deleting the local session does not
+        delete copies you downloaded or shared. Sending the report to a coding
+        agent is a further transfer you choose.
+      </p>
+      <h2>This landing page.</h2>
+      <p>
+        The page does not include analytics, tracking scripts, remote fonts, or
+        third-party embeds. Links to GitHub, mulkatz.dev, or other services take
+        you to their own sites. Hosting providers may process ordinary request
+        metadata when serving the page.
+      </p>
+      <h2>Questions or problems?</h2>
+      <p>
+        Open an issue in the
+        <a href="https://github.com/mulkatz/annotation-cast/issues"
+          >GitHub repository</a
+        >. Do not attach private recordings, API keys, or sensitive logs to a
+        public issue.
+      </p>
+      <p><a href="./">Back to Annotation Cast</a></p>
+    </main>
+  </body>
+</html>
