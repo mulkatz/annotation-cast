@@ -342,3 +342,15 @@ During harness development, assertions initially raced unfinished Start and rest
 an assumed synthetic key instead of the stored key. Waiting for completed setup
 and restoring the actual original key/receipt resolved those fixture failures; they
 were distinct from the reproduced zero-video finalization defect.
+
+## Product surfaces and release preparation
+
+`npm run build:landing` builds the static landing into `dist/landing`. Run it
+after the extension build, which clears `dist`. Preview using a local static server.
+`npm run package:extension` runs the integrated verification gate and creates
+`.local/release/annotation-cast.zip`, excluding the landing page. Nothing is uploaded.
+
+Review `landing/design.html` for the two visual directions. The current default is
+the expressive cream/ink/coral direction; final brand selection and a maker pilot
+remain separate product validation steps. Publication preparation is documented in
+[launch preparation](product/launch.md).

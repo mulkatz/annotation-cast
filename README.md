@@ -53,12 +53,14 @@ npm run verify
 
 1. Open `chrome://extensions`, enable **Developer mode**, and select **Load unpacked → dist**.
 2. Pin **Annotation Cast**, open the web app you want to test, and click the extension toolbar button.
-3. Save your OpenRouter key and select **Verify connection**. Sample API requests may incur charges.
+3. Choose **Set up your connection** in the popup. Save your OpenRouter key and select **Verify connection**. Sample API requests may incur charges.
    A verified connection is reused for up to 24 hours; microphone, tab, and storage are checked
    before each recording.
-4. Select **Start recording**, speak during the microphone check, then return to the app and narrate.
-5. Reopen controls from the toolbar and select **Stop recording**. Review the transfer overview,
-   select **Start analysis**, inspect the findings, then **Download ZIP**.
+4. Use **Prepare session** to open compact recording controls. Select **Start recording**,
+   speak during the microphone check, then return to the app and narrate.
+5. Reopen the toolbar popup to stop recording. In **Sessions**, review the transfer overview,
+   select **Start analysis**, inspect the findings, then **Download ZIP**. Keep the workspace
+   open during analysis and export; completed processing checkpoints are retained for retries.
 
 Only the selected tab and microphone are recorded; tab audio is excluded. Closing controls
 keeps capture running. Sessions stop automatically after 30 minutes. Rebuild and reload
@@ -111,3 +113,13 @@ Default verification and CI block or mock providers; paid live checks require ex
 [Continuation prompt](docs/continuation-prompt.md)
 
 Licensed under the [MIT License](LICENSE).
+
+## Product preview
+
+The toolbar popup provides quick controls. A persistent compact window handles
+session preparation; the workspace separates Record, Sessions, and Settings.
+
+`npm run build:landing` prepares the marketing site in `dist/landing` after the
+extension build. `landing/design.html` compares two art directions.
+`npm run package:extension` verifies and packages the extension locally for store
+review; it does not publish. See [launch preparation](docs/product/launch.md).
