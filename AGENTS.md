@@ -19,6 +19,7 @@
 
 - Use separate planning, implementation, and review agents for substantive implementation work. The reviewer must not be the implementer.
 - Reuse agents; parallelize independent tasks with explicit file ownership. Keep planning/review proportional for documentation and mechanical changes.
+- For UI/UX reviews, use the context-separated workflow in `docs/ui-quality.md`; keep initial Goldfish and Elephant findings independent.
 - Resolve material review findings before completion; re-review affected changes. Escalate genuine blockers with evidence, without repeating ineffective attempts.
 
 ## Code quality and verification

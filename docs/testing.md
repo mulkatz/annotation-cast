@@ -26,6 +26,7 @@ This was a harness failure, not proof that the browser could not capture tabs.
 npm run verify          # formatting, lint, strict types, synthetic tests, build, secrets
 npm run format          # apply formatting
 npx playwright install chromium
+npm run test:ui         # accessibility, keyboard, reflow, and UI state contracts
 npm run test:browser    # setup, microphone, toolbar, page access, provider cache
 npm run test:media      # canvas/microphone, mocked AI, checkpoints, streamed ZIP
 npm run test:selection  # DOM ranges, hidden/form text omission, traversal limits
@@ -354,3 +355,6 @@ Review `landing/design.html` for the two visual directions. The current default 
 the expressive cream/ink/coral direction; final brand selection and a maker pilot
 remain separate product validation steps. Publication preparation is documented in
 [launch preparation](product/launch.md).
+
+UI reviews, context separation, manual acceptance, and visual-testing limits are
+documented in [UI and UX quality checks](ui-quality.md).
