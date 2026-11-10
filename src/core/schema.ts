@@ -136,6 +136,11 @@ export const ReplySchema = z.object({
 export const MessageSchema = z.discriminatedUnion('type', [
   z.object({
     target: z.literal('background'),
+    type: z.literal('sync-controls'),
+    tabId: z.number().int().positive().optional(),
+  }),
+  z.object({
+    target: z.literal('background'),
     type: z.literal('start'),
     notes: NotesSchema,
     diagnostics: z.boolean(),

@@ -311,14 +311,9 @@ async function main() {
     openAcceptanceControls(context, worker, testedPage),
   );
   await stage('actual-ui-live-readiness', async () => {
+    await app.locator('[data-view="settings"]').click();
     await app.locator('#key').fill(key);
     await app.locator('#save-key').click();
-    await app.locator('#project').fill('Synthetic user acceptance');
-    await app
-      .locator('#objective')
-      .fill(
-        'Verify the narrated missing blue primary button and evidence export.',
-      );
     await app.locator('#readiness').click();
     await settle(
       app,
@@ -331,11 +326,20 @@ async function main() {
       /Connection verified/,
     );
     assert.equal(await app.locator('#start').isEnabled(), true);
+    await app.locator('[data-view="record"]').click();
+    await app.locator('.session-options summary').click();
+    await app.locator('#project').fill('Synthetic user acceptance');
+    await app
+      .locator('#objective')
+      .fill(
+        'Verify the narrated missing blue primary button and evidence export.',
+      );
   });
   const helper = await context.newPage();
   await helper.goto(`chrome-extension://${id}/acceptance-media.html`);
   async function analyzeAndExport(sessionId, name) {
     await app.reload();
+    await app.locator('[data-view="sessions"]').click();
     await app.waitForFunction(
       (id) => document.querySelector('#sessions').value === id,
       sessionId,
@@ -433,6 +437,7 @@ async function main() {
       .isEnabled()
       .catch(() => false);
     if (stopped) {
+      await app.locator('[data-view="record"]').click();
       await app.locator('#stop').click();
       await app.waitForTimeout(500);
     }

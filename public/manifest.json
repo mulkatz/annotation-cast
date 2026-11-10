@@ -15,15 +15,24 @@
   "optional_permissions": ["debugger"],
   "host_permissions": ["https://openrouter.ai/*"],
   "optional_host_permissions": ["http://*/*", "https://*/*"],
-  "background": { "service_worker": "background.js" },
-  "action": { "default_title": "Annotation Cast" },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Annotation Cast",
+    "default_popup": "popup.html"
+  },
   "commands": {
     "point-marker": {
-      "suggested_key": { "default": "Alt+Shift+P" },
+      "suggested_key": {
+        "default": "Alt+Shift+P"
+      },
       "description": "Mark the pointer position"
     },
     "rectangle-marker": {
-      "suggested_key": { "default": "Alt+Shift+R" },
+      "suggested_key": {
+        "default": "Alt+Shift+R"
+      },
       "description": "Draw a rectangle marker"
     }
   },

@@ -1,3 +1,4 @@
+import { prepareFromPopup } from './popup-controls.mjs';
 import assert from 'node:assert/strict';
 
 /** Cold extension startup is observable before its event listeners are registered. */
@@ -33,11 +34,13 @@ export async function openAcceptanceControls(context, worker, testedPage) {
       (error) => ({ error }),
     );
     await cdp.send('Extensions.triggerAction', { id, targetId: tab.targetId });
+    await prepareFromPopup(cdp, id);
     const result = await opened;
     if ('error' in result) throw result.error;
     const app = result.page;
     await app.waitForLoadState('domcontentloaded');
-    await app.getByRole('heading', { name: 'New recording' }).waitFor();
+    await app.locator('[data-view="record"][aria-disabled="false"]').click();
+    await app.locator('[data-panel="record"]').waitFor();
     return app;
   } finally {
     await cdp.detach();

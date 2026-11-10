@@ -46,6 +46,40 @@ const button = (id: string) => element(id, HTMLButtonElement);
 const input = (id: string) => element(id, HTMLInputElement);
 const keyInput = input('key');
 const sessionsSelect = element('sessions', HTMLSelectElement);
+const compact =
+  new URLSearchParams(location.search).get('surface') === 'compact';
+document.body.classList.toggle('compact', compact);
+function selectView(): void {
+  const view = ['record', 'sessions', 'settings'].includes(
+    location.hash.slice(1),
+  )
+    ? location.hash.slice(1)
+    : 'record';
+  document.body.dataset.currentView = view;
+  for (const panel of document.querySelectorAll<HTMLElement>('[data-panel]'))
+    panel.hidden = panel.dataset.panel !== view;
+  for (const link of document.querySelectorAll<HTMLAnchorElement>(
+    '[data-view]',
+  )) {
+    if (link.dataset.view === view) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  element('view-title', HTMLHeadingElement).textContent =
+    view === 'settings'
+      ? 'A little setup. A lot less friction.'
+      : view === 'sessions'
+        ? 'From observation to action.'
+        : 'See it. Say it. Capture it.';
+  element('view-description', HTMLParagraphElement).textContent =
+    view === 'settings'
+      ? 'Your AI connection and recording preferences, all in one place.'
+      : view === 'sessions'
+        ? 'Review the evidence. Pick up where you left off.'
+        : 'Your observations, with the evidence to act on them.';
+}
+window.addEventListener('hashchange', selectView);
+selectView();
+
 let selected: Session | undefined;
 let active: Session | undefined;
 let targetTabId: number | undefined;
@@ -56,6 +90,12 @@ let startingRequestId: string | undefined;
 let detailsSignature = '';
 let busy = true;
 let aborter: AbortController | undefined;
+window.addEventListener('beforeunload', (event) => {
+  if (busy && (operationPhase === 'analysis' || operationPhase === 'export')) {
+    event.preventDefault();
+    event.returnValue = '';
+  }
+});
 let key = '';
 let displayedSession = '';
 let refreshInProgress = false;
@@ -109,12 +149,7 @@ async function run(
       .catch(() => undefined);
     showOperationFailure(failure);
     notice(`${failureHeadline(failure)}. See the details below.`, true);
-    const feedback = element(
-      ['setup', 'capture', 'finalization'].includes(failure.phase)
-        ? 'capture-error'
-        : 'operation-error',
-      HTMLDivElement,
-    );
+    const feedback = element('operation-error', HTMLDivElement);
     feedback.scrollIntoView({ block: 'center' });
   } finally {
     busy = false;
@@ -127,7 +162,21 @@ async function run(
     }
   }
 }
+for (const link of document.querySelectorAll<HTMLAnchorElement>(
+  '[data-view]',
+)) {
+  link.addEventListener('click', (event) => {
+    event.preventDefault();
+    if (busy) return;
+    location.hash = link.hash;
+    selectView();
+  });
+}
 function updateButtons(): void {
+  for (const link of document.querySelectorAll<HTMLAnchorElement>(
+    '[data-view]',
+  ))
+    link.setAttribute('aria-disabled', String(busy));
   const unsavedKey = keyInput.value.trim() !== key;
   button('start').disabled =
     busy || !providerReady || unsavedKey || !targetTabId || !!active;
@@ -140,6 +189,8 @@ function updateButtons(): void {
   input('shift-tap-interval').disabled = busy || !!active;
   keyInput.disabled = busy || !!active;
   button('stop').disabled = !active || stopping;
+  button('stop').hidden = !active;
+  button('start').hidden = !!active;
   button('analyze').disabled =
     busy ||
     !selected ||
@@ -210,6 +261,7 @@ async function refreshProviderStatus(): Promise<void> {
   providerReady =
     !!key && providerVerificationValid(receipt, await keyFingerprint(key));
   const parsed = ProviderVerificationSchema.safeParse(receipt);
+  element('setup-needed', HTMLDivElement).hidden = providerReady;
   element('provider-status', HTMLParagraphElement).textContent =
     providerReady && parsed.success
       ? `Connection verified ${new Date(parsed.data.checkedAt).toLocaleString()}. Reused for 24 hours; no API check for each recording.`
@@ -228,12 +280,7 @@ async function refreshProviderStatus(): Promise<void> {
         : 'Your key stays in this extension.';
 }
 function showOperationFailure(failure: Failure): void {
-  const node = element(
-    ['setup', 'capture', 'finalization'].includes(failure.phase)
-      ? 'capture-error'
-      : 'operation-error',
-    HTMLDivElement,
-  );
+  const node = element('operation-error', HTMLDivElement);
   node.hidden = false;
   node.textContent = `${failureHeadline(failure)}. ${failure.message} ${failureAction(failure)}`;
 }
@@ -761,6 +808,7 @@ button('stop').onclick = () => {
   void (async () => {
     try {
       await send({ target: 'background', type: 'stop' });
+      location.hash = 'sessions';
       notice(
         'Recording saved locally. Review the transfer overview before starting analysis.',
       );
@@ -922,7 +970,12 @@ async function initialize(): Promise<void> {
     );
   }
   const state = await chrome.storage.session.get('selectedTabId');
-  const value = z.number().int().positive().safeParse(state.selectedTabId);
+  const requestedTab = Number(new URLSearchParams(location.search).get('tab'));
+  const value = z
+    .number()
+    .int()
+    .positive()
+    .safeParse(requestedTab || state.selectedTabId);
   if (value.success) targetTabId = value.data;
   if (targetTabId) {
     const tab = await chrome.tabs.get(targetTabId).catch(() => undefined);

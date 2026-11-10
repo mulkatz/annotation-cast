@@ -303,6 +303,26 @@ describe('background recording ownership', () => {
     expect(runtimeSend).not.toHaveBeenCalled();
     expect(streamId).not.toHaveBeenCalled();
   });
+  it('rejects page-originated control synchronization', async () => {
+    const reply = vi.fn();
+    if (!listener) throw new Error('Missing listener');
+    listener(
+      { target: 'background', type: 'sync-controls', tabId: 7 },
+      { id: 'synthetic', url: 'https://example.test/' },
+      reply,
+    );
+    expect(reply).toHaveBeenCalledWith({
+      ok: false,
+      error: 'This operation requires the extension page.',
+    });
+    expect(chrome.scripting.executeScript).not.toHaveBeenCalled();
+  });
+  it('synchronizes controls without starting capture', async () => {
+    expect(
+      await request({ target: 'background', type: 'sync-controls', tabId: 7 }),
+    ).toEqual({ ok: true });
+    expect(streamId).not.toHaveBeenCalled();
+  });
   it('sends the configured marker timing to the recorded page without credentials', async () => {
     localGet.mockResolvedValue({
       providerVerification: providerVerification(

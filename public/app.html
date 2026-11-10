@@ -11,105 +11,82 @@
     <header>
       <a class="brand" href="app.html"
         ><span class="brand-mark">ac</span> Annotation Cast</a
-      ><span class="local-badge">LOCAL RECORDING · v0.1</span>
+      ><span class="local-badge">YOUR VOICE. YOUR CONTEXT.</span>
     </header>
     <main>
       <div class="intro">
         <p class="eyebrow">ANNOTATION CAST</p>
-        <h1>Record a test session.</h1>
-        <p>Narrate what you find. Keep the evidence together.</p>
+        <h1 id="view-title">See it. Say it. Capture it.</h1>
+        <p id="view-description">
+          Your observations, with the evidence to act on them.
+        </p>
       </div>
       <div id="notice" class="notice" role="status" aria-live="polite">
         Select a web app using the extension’s toolbar button.
       </div>
       <div id="operation-error" class="error-panel" role="alert" hidden></div>
-      <div class="workspace">
+      <nav class="view-nav" aria-label="Workspace">
+        <a href="#record" data-view="record">Record</a
+        ><a href="#sessions" data-view="sessions">Sessions</a
+        ><a href="#settings" data-view="settings">Settings</a>
+      </nav>
+      <div id="setup-needed" class="notice" hidden>
+        Connect your AI provider once, then come back to record.
+        <a href="#settings">Set up connection →</a>
+      </div>
+      <div class="workspace" data-panel="record">
         <section class="card setup">
           <div class="section-title">
             <span class="step">01</span>
-            <h2>New recording</h2>
+            <h2>Your next session</h2>
           </div>
           <p id="target" class="muted">No target tab selected</p>
-          <div class="connection-status">
-            <span class="status-dot" aria-hidden="true"></span>
-            <p id="provider-status">
-              Verify the AI connection · reused for 24 hours.
-            </p>
-          </div>
-          <details id="connection-settings" open>
-            <summary>AI connection</summary>
-            <label for="key">OpenRouter API key</label>
-            <div class="inline">
-              <input
-                id="key"
-                type="password"
-                placeholder="Enter your personal key"
-                autocomplete="off"
-                spellcheck="false"
-              /><button id="save-key" class="secondary">Save key</button>
-            </div>
-            <p id="key-state" class="hint">Your key stays in this extension.</p>
-            <button id="readiness" class="secondary wide">
-              Verify connection · API charges
-            </button>
-            <div id="provider-cancel-slot" class="cancel-slot"></div>
-            <details>
-              <summary>Provider &amp; privacy</summary>
-              <p>
-                OpenRouter · Whisper Large v3 (transcription) · Gemini 2.5 Flash
-                (image and text analysis). This model pair must pass live
-                connection verification. A successful check is reused for 24
-                hours.
-              </p>
-              <p>
-                Audio, selected images, sanitized transcript, page context, and
-                optional diagnostics go directly to OpenRouter and its model
-                providers. Readiness sends bundled synthetic audio and an image
-                and may incur a small API charge.
-              </p>
-              <p>
-                Detected text matches are removed locally. Audio and images are
-                not automatically checked for secrets. Pattern checks cannot
-                detect all sensitive information.
-              </p>
-            </details>
-          </details>
-          <div class="notes">
-            <label
-              >Project<input
-                id="project"
-                maxlength="500"
-                placeholder="Project or app name" /></label
-            ><label
-              >Test objective<textarea
-                id="objective"
-                maxlength="2000"
-                rows="2"
-                placeholder="What are you testing?"
-              ></textarea>
-            </label>
-            <div class="two-col">
+          <details class="session-options">
+            <summary>
+              Add session context <span class="optional">Optional</span>
+            </summary>
+            <div class="notes">
               <label
-                >Environment<input
-                  id="environment"
+                >Project<input
+                  id="project"
                   maxlength="500"
-                  placeholder="Staging, desktop…" /></label
+                  placeholder="Project or app name" /></label
               ><label
-                >Build / commit<input
-                  id="reference"
-                  maxlength="500"
-                  placeholder="Optional reference"
-              /></label>
+                >Test objective<textarea
+                  id="objective"
+                  maxlength="2000"
+                  rows="2"
+                  placeholder="What are you testing?"
+                ></textarea>
+              </label>
+              <div class="two-col">
+                <label
+                  >Environment<input
+                    id="environment"
+                    maxlength="500"
+                    placeholder="Staging, desktop…" /></label
+                ><label
+                  >Build / commit<input
+                    id="reference"
+                    maxlength="500"
+                    placeholder="Optional reference"
+                /></label>
+              </div>
             </div>
-          </div>
-          <label class="check"
-            ><input id="diagnostics" type="checkbox" /> Include optional console
-            and network metadata</label
-          >
-          <p class="hint">
-            Requests debugger permission. No request bodies, headers, or form
-            values. DevTools can interrupt diagnostics.
-          </p>
+          </details>
+          <details>
+            <summary>
+              Technical diagnostics <span class="optional">Optional</span>
+            </summary>
+            <label class="check"
+              ><input id="diagnostics" type="checkbox" /> Include optional
+              console and network metadata</label
+            >
+            <p class="hint">
+              Requests debugger permission. No request bodies, headers, or form
+              values. DevTools can interrupt diagnostics.
+            </p>
+          </details>
         </section>
         <div class="right-column">
           <section class="card session">
@@ -130,6 +107,9 @@
             ></div>
             <button id="start" class="primary wide" disabled>
               Start recording
+            </button>
+            <button id="stop" class="danger wide" disabled hidden>
+              Stop recording
             </button>
             <div id="capture-cancel-slot" class="cancel-slot"></div>
             <p class="hint">
@@ -165,104 +145,150 @@
               Tap and release quickly while the recorded page is focused.
               Narration also works without markers.
             </p>
-            <details class="marker-settings">
-              <summary>Tap timing &amp; fallback shortcuts</summary>
-              <label for="shift-tap-interval">Maximum tap interval · ms</label>
-              <div class="inline">
-                <input
-                  id="shift-tap-interval"
-                  type="number"
-                  min="100"
-                  max="350"
-                  step="1"
-                  value="180"
-                  aria-describedby="shift-tap-hint"
-                />
-                <button id="save-markers" class="secondary">Save timing</button>
-              </div>
-              <p id="shift-tap-hint" class="hint">
-                100–350 ms · default 180 ms. Applies to both keys in the next
-                recording. The second release triggers the marker immediately. A
-                point freezes the pointer position and context at that moment.
-              </p>
-              <p>
-                Holding the key or combining it with another key cancels the
-                gesture. Gestures need page access and do not work in the
-                address bar. Alt+Shift+P / Alt+Shift+R remain available;
-                configure them at chrome://extensions/shortcuts.
-              </p>
-            </details>
             <div class="inline">
-              <button id="stop" class="danger" disabled>Stop recording</button
-              ><button id="grant" class="secondary">Restore page access</button>
+              <button id="grant" class="secondary">Restore page access</button>
             </div>
             <p class="hint">
               New tabs are excluded. After an origin change, restore page access
               to resume DOM context. Missing context is recorded explicitly.
             </p>
           </section>
-          <section class="card">
-            <div class="section-title">
-              <span class="step">03</span>
-              <h2>Analyze &amp; export</h2>
-            </div>
-            <label for="sessions">Saved sessions</label>
-            <div class="inline">
-              <select id="sessions">
-                <option value="">No sessions yet</option></select
-              ><button
-                id="refresh"
-                class="secondary"
-                aria-label="Refresh sessions"
-              >
-                Refresh
-              </button>
-            </div>
-            <div
-              id="session-error"
-              class="error-panel"
-              role="alert"
-              hidden
-            ></div>
-            <div id="transfer" class="transfer">
-              Stop a recording to review its transfer overview.
-            </div>
-            <p class="media-warning">
-              Audio, screenshots, and the original video may contain private
-              information. They are not automatically anonymized. You can cancel
-              analysis and delete the local session.
-            </p>
-            <div id="analysis-actions" class="actions">
-              <button id="analyze" class="primary" disabled>
-                Start analysis</button
-              ><button id="cancel" class="secondary" disabled>Cancel</button
-              ><button id="export" class="secondary" disabled>
-                Download ZIP</button
-              ><button id="delete" class="text-button" disabled>
-                Delete session
-              </button>
-            </div>
-            <details id="session-details" class="session-details">
-              <summary>Session details &amp; failure history</summary>
-              <p id="session-summary">
-                Choose a session to inspect its processing status.
-              </p>
-              <ol id="failure-history"></ol>
-              <button id="copy-diagnostics" class="secondary" disabled>
-                Copy diagnostic summary
-              </button>
-              <p class="hint">
-                Includes phase, error codes, and progress counts. No page
-                content, recordings, or API keys.
-              </p>
-            </details>
-            <p id="progress" role="status" aria-live="polite" class="muted">
-              Completed processing steps are saved locally.
-            </p>
-            <div id="results"></div>
-          </section>
         </div>
       </div>
+
+      <section class="card results-panel" data-panel="sessions" hidden>
+        <div class="section-title">
+          <span class="step">03</span>
+          <h2>Your session library</h2>
+        </div>
+        <label for="sessions">Saved sessions</label>
+        <div class="inline">
+          <select id="sessions">
+            <option value="">No sessions yet</option></select
+          ><button id="refresh" class="secondary" aria-label="Refresh sessions">
+            Refresh
+          </button>
+        </div>
+        <div id="session-error" class="error-panel" role="alert" hidden></div>
+        <div id="transfer" class="transfer">
+          Stop a recording to review its transfer overview.
+        </div>
+        <p class="media-warning">
+          Audio, screenshots, and the original video may contain private
+          information. They are not automatically anonymized. You can cancel
+          analysis and delete the local session.
+        </p>
+        <div id="analysis-actions" class="actions">
+          <button id="analyze" class="primary" disabled>Start analysis</button
+          ><button id="cancel" class="secondary" disabled>Cancel</button
+          ><button id="export" class="secondary" disabled>Download ZIP</button
+          ><button id="delete" class="text-button" disabled>
+            Delete session
+          </button>
+        </div>
+        <details id="session-details" class="session-details">
+          <summary>Session details &amp; failure history</summary>
+          <p id="session-summary">
+            Choose a session to inspect its processing status.
+          </p>
+          <ol id="failure-history"></ol>
+          <button id="copy-diagnostics" class="secondary" disabled>
+            Copy diagnostic summary
+          </button>
+          <p class="hint">
+            Includes phase, error codes, and progress counts. No page content,
+            recordings, or API keys.
+          </p>
+        </details>
+        <p class="hint">
+          Keep this window open during analysis and export. Completed analysis
+          steps are saved for retry.
+        </p>
+        <p id="progress" role="status" aria-live="polite" class="muted">
+          Completed processing steps are saved locally.
+        </p>
+        <div id="results"></div>
+      </section>
+      <section class="card settings-panel" data-panel="settings" hidden>
+        <div class="section-title">
+          <span class="step">↗</span>
+          <h2>Make yourself at home.</h2>
+        </div>
+        <p class="muted">
+          Set up once. Your connection and preferences stay on this device.
+        </p>
+        <div class="connection-status">
+          <span class="status-dot" aria-hidden="true"></span>
+          <p id="provider-status">
+            Verify the AI connection · reused for 24 hours.
+          </p>
+        </div>
+        <details id="connection-settings" open>
+          <summary>AI connection</summary>
+          <label for="key">OpenRouter API key</label>
+          <div class="inline">
+            <input
+              id="key"
+              type="password"
+              placeholder="Enter your personal key"
+              autocomplete="off"
+              spellcheck="false"
+            /><button id="save-key" class="secondary">Save key</button>
+          </div>
+          <p id="key-state" class="hint">Your key stays in this extension.</p>
+          <button id="readiness" class="secondary wide">
+            Verify connection · API charges
+          </button>
+          <div id="provider-cancel-slot" class="cancel-slot"></div>
+          <details>
+            <summary>Provider &amp; privacy</summary>
+            <p>
+              OpenRouter · Whisper Large v3 (transcription) · Gemini 2.5 Flash
+              (image and text analysis). This model pair must pass live
+              connection verification. A successful check is reused for 24
+              hours.
+            </p>
+            <p>
+              Audio, selected images, sanitized transcript, page context, and
+              optional diagnostics go directly to OpenRouter and its model
+              providers. Readiness sends bundled synthetic audio and an image
+              and may incur a small API charge.
+            </p>
+            <p>
+              Detected text matches are removed locally. Audio and images are
+              not automatically checked for secrets. Pattern checks cannot
+              detect all sensitive information.
+            </p>
+          </details>
+        </details>
+        <details class="marker-settings">
+          <summary>Tap timing &amp; fallback shortcuts</summary>
+          <label for="shift-tap-interval">Maximum tap interval · ms</label>
+          <div class="inline">
+            <input
+              id="shift-tap-interval"
+              type="number"
+              min="100"
+              max="350"
+              step="1"
+              value="180"
+              aria-describedby="shift-tap-hint"
+            />
+            <button id="save-markers" class="secondary">Save timing</button>
+          </div>
+          <p id="shift-tap-hint" class="hint">
+            100–350 ms · default 180 ms. Applies to both keys in the next
+            recording. The second release triggers the marker immediately. A
+            point freezes the pointer position and context at that moment.
+          </p>
+          <p>
+            Holding the key or combining it with another key cancels the
+            gesture. Gestures need page access and do not work in the address
+            bar. Alt+Shift+P / Alt+Shift+R remain available; configure them at
+            chrome://extensions/shortcuts.
+          </p>
+        </details>
+      </section>
       <footer>
         Evidence first. Findings are automatically generated and unreviewed.
         Review the source statements and images before acting.

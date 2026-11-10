@@ -6,10 +6,10 @@
     BlinkMacSystemFont,
     'Segoe UI',
     sans-serif;
-  color: #182e2a;
-  background: #f4f6f2;
-  --green: #216956;
-  --line: #dce3dc;
+  color: #252724;
+  background: #f5f2ea;
+  --green: #ad3b2b;
+  --line: #dedbd2;
 }
 * {
   box-sizing: border-box;
@@ -31,7 +31,7 @@ header {
   gap: 12px;
   align-items: center;
   text-decoration: none;
-  color: #182e2a;
+  color: #252724;
   font-size: 18px;
   font-weight: 650;
   letter-spacing: -0.6px;
@@ -49,7 +49,7 @@ header {
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 1.8px;
-  color: #527569;
+  color: #696b60;
 }
 main {
   max-width: 1260px;
@@ -73,7 +73,7 @@ main {
 .intro > p:last-child {
   position: static;
   margin: 0 0 12px;
-  color: #64736b;
+  color: #6d6f65;
   font-size: 14px;
   line-height: 1.8;
 }
@@ -122,7 +122,7 @@ h2 {
 .step {
   font-size: 11px;
   color: #6b8476;
-  background: #f0f4ef;
+  background: #f1eee5;
   border-radius: 50%;
   width: 29px;
   height: 29px;
@@ -131,7 +131,7 @@ h2 {
 }
 .muted,
 .hint {
-  color: #697b70;
+  color: #63665e;
 }
 .hint {
   font-size: 12px;
@@ -156,13 +156,13 @@ select {
   padding: 10px 11px;
   font: inherit;
   font-size: 12px;
-  background: #fdfefd;
+  background: #fffefa;
   color: inherit;
 }
 input:focus,
 textarea:focus,
 select:focus {
-  outline: 2px solid #77ae92;
+  outline: 2px solid #ad3b2b;
   outline-offset: 2px;
 }
 button:focus-visible,
@@ -202,15 +202,15 @@ button:disabled {
   color: #fff;
 }
 .primary:hover:enabled {
-  background: #174f40;
+  background: #8e2c20;
 }
 .secondary {
   border-color: #d8e0d9;
-  background: #f8faf7;
-  color: #284e3e;
+  background: #f7f5ef;
+  color: #34372f;
 }
 .secondary:hover:enabled {
-  background: #eaf0e8;
+  background: #eeeae0;
 }
 .danger {
   background: #ab4b35;
@@ -249,7 +249,7 @@ details {
 }
 summary {
   cursor: pointer;
-  color: #2d6951;
+  color: #943a2c;
 }
 details p {
   font-size: 12px;
@@ -295,7 +295,7 @@ meter {
   background: #f0f3ee;
   border-radius: 20px;
   padding: 4px 9px;
-  color: #68816e;
+  color: #62665b;
 }
 .pill.live {
   background: #fae6df;
@@ -417,7 +417,7 @@ footer {
   align-items: flex-start;
   padding: 12px 0;
   font-size: 12px;
-  color: #52695e;
+  color: #62665b;
 }
 .connection-status p {
   margin: 0;
@@ -504,4 +504,252 @@ footer {
 
 .cancel-slot:not(:empty) {
   margin-top: 10px;
+}
+
+/* Shared product language: warm paper, precise ink, one recording accent. */
+:root {
+  --ink: #252724;
+  --paper: #f5f2ea;
+  --accent: #ad3b2b;
+}
+header {
+  height: 80px;
+  background: var(--paper);
+  padding-inline: max(28px, calc((100vw - 1140px) / 2));
+}
+.brand {
+  letter-spacing: -0.8px;
+  font-size: 20px;
+}
+.brand-mark {
+  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-content: center;
+  padding: 0;
+  background: var(--ink);
+}
+main {
+  max-width: 1140px;
+  padding: 44px 28px;
+}
+.intro h1 {
+  font-size: clamp(30px, 4vw, 48px);
+  letter-spacing: -2px;
+  font-weight: 620;
+}
+.intro {
+  padding-bottom: 20px;
+}
+.intro > p:last-child {
+  font-size: 16px;
+}
+.eyebrow {
+  color: var(--accent);
+}
+.view-nav {
+  display: flex;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+  margin: 8px 0 30px;
+  padding-bottom: 12px;
+}
+.view-nav a {
+  color: #64675e;
+  text-decoration: none;
+  padding: 10px 20px;
+  border-radius: 30px;
+  font-weight: 600;
+}
+.view-nav a[aria-current='page'] {
+  color: #fffefa;
+  background: var(--ink);
+}
+.view-nav a:hover {
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.card {
+  border-radius: 20px;
+  padding: 30px;
+  background: #fffefa;
+  box-shadow: 0 8px 24px #25272404;
+}
+.workspace {
+  grid-template-columns: 0.86fr 1.14fr;
+}
+.section-title {
+  margin-bottom: 24px;
+}
+h2 {
+  font-size: 20px;
+  letter-spacing: -0.6px;
+}
+.timer {
+  font-size: 72px;
+  letter-spacing: -4px;
+  font-weight: 450;
+  line-height: 1.25;
+}
+button {
+  border-radius: 10px;
+  min-height: 42px;
+  font-size: 13px;
+}
+input,
+textarea,
+select {
+  font-size: 14px;
+  border-radius: 9px;
+  min-height: 42px;
+}
+label,
+summary {
+  font-size: 13px;
+}
+summary {
+  padding: 8px 0;
+  font-weight: 600;
+}
+.optional {
+  font-weight: 400;
+  font-size: 11px;
+  margin-left: 8px;
+  color: #73766b;
+}
+.session-options {
+  margin: 20px 0;
+}
+.primary {
+  background: var(--accent);
+}
+.settings-panel {
+  max-width: 760px;
+}
+.results-panel {
+  max-width: 100%;
+}
+.results-panel #results img {
+  width: 260px;
+}
+.results-panel #results figure {
+  width: 280px;
+}
+.results-panel #results h3 {
+  font-size: 20px;
+}
+.results-panel #results article {
+  margin-top: 24px;
+  padding-top: 24px;
+}
+a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+.notice {
+  background: #eeeee5;
+  border-color: #dadbd0;
+  color: #444a3d;
+}
+body.compact {
+  min-width: 360px;
+}
+body.compact header {
+  height: 60px;
+  padding-inline: 22px;
+}
+body.compact .local-badge,
+body.compact footer {
+  display: none;
+}
+body.compact main {
+  padding: 24px 20px;
+}
+body.compact .intro h1 {
+  font-size: 30px;
+  letter-spacing: -1px;
+}
+body.compact .intro .eyebrow {
+  display: none;
+}
+body.compact .intro > p:last-child {
+  font-size: 13px;
+}
+body.compact .workspace {
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+body.compact .card {
+  padding: 22px;
+}
+body.compact .view-nav {
+  margin-bottom: 20px;
+}
+body.compact .view-nav a {
+  padding: 8px 16px;
+}
+@media (max-width: 850px) {
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 420px) {
+  header {
+    padding-inline: 18px;
+  }
+  main {
+    padding: 24px 16px;
+  }
+  .card {
+    padding: 20px;
+  }
+  .view-nav a {
+    padding-inline: 16px;
+  }
+}
+
+body.compact .intro {
+  padding-bottom: 0;
+}
+body.compact .intro h1 {
+  font-size: 26px;
+  margin: 0 0 8px;
+}
+body.compact .intro > p:last-child {
+  display: none;
+}
+body.compact .notice {
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  font-size: 12px;
+}
+body.compact .view-nav {
+  margin: 8px 0 16px;
+  padding-bottom: 10px;
+}
+body.compact .setup {
+  padding: 14px 20px;
+}
+body.compact .setup .section-title {
+  display: none;
+}
+body.compact .setup .session-options {
+  margin: 8px 0;
+}
+body.compact .setup details {
+  padding-bottom: 4px;
+}
+body.compact .setup #target {
+  margin: 0 0 8px;
+}
+body.compact .session .timer {
+  font-size: 52px;
+}
+body.compact .session .section-title {
+  margin-bottom: 12px;
+}
+
+body[data-current-view='settings'] #setup-needed,
+body[data-current-view='sessions'] #setup-needed {
+  display: none;
 }

@@ -468,6 +468,12 @@ chrome.runtime.onMessage.addListener((raw: unknown, sender, reply) => {
   void (async () => {
     await recovery();
     switch (message.type) {
+      case 'sync-controls': {
+        const recording = await active();
+        if (recording && recording.tabId === message.tabId)
+          await initialize(recording.tabId);
+        break;
+      }
       case 'cancel-start':
         if (
           startCancellation &&

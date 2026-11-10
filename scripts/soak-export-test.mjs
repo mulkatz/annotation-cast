@@ -114,7 +114,7 @@ try {
     digest.update(chunk);
   const originalHash = digest.digest('hex');
   const app = await context.newPage();
-  await app.goto(`chrome-extension://${id}/app.html`);
+  await app.goto(`chrome-extension://${id}/app.html#sessions`);
   await app.waitForFunction(
     (sessionId) =>
       document.querySelector('#sessions').value === sessionId &&

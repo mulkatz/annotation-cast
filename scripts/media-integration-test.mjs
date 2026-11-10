@@ -196,7 +196,7 @@ try {
   assert.equal(result.calls.transcription, 1);
   assert.equal(result.calls.analysis, 1);
   let page = await context.newPage();
-  await page.goto(`chrome-extension://${id}/app.html`);
+  await page.goto(`chrome-extension://${id}/app.html#sessions`);
   await page
     .locator('#results h3')
     .filter({ hasText: 'Button clips' })
@@ -304,7 +304,7 @@ try {
         return original(input, init);
       };
     });
-    await controls.goto(`chrome-extension://${id}/app.html`);
+    await controls.goto(`chrome-extension://${id}/app.html#sessions`);
     await controls
       .locator('#sessions')
       .selectOption('synthetic-browser-session');

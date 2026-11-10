@@ -14,18 +14,23 @@ Node.js 22.12+ and Chrome/Chromium 120+ are required.
 1. Open `chrome://extensions` and enable **Developer mode**.
 2. Choose **Load unpacked** and select this repository's `dist` directory.
 3. Pin **Annotation Cast** to the toolbar. Open the web app you want to test and
-   click the extension button on that tab. An extension control page opens.
-4. Enter and save your personal OpenRouter key. Add optional session notes. If needed,
+   click the extension button on that tab. The quick-controls popup opens.
+   Choose **Set up your connection** to open the persistent compact workspace.
+4. In **Settings**, enter and save your personal OpenRouter key. If needed,
    save a marker tap interval between 100 and 350 ms; the default is 180 ms. Saved
    timing applies to the next recording and is locked while recording.
 5. Select **Verify connection**. The bundled synthetic audio/image requests may
    incur small API charges. Success is reused for strictly less than 24 hours for the
    same key, models, and probe contract. Changes, expiry, or relevant authentication,
    model-access, and compatibility failures require a new explicit verification.
-6. Select **Start recording**. Speak during the automatic microphone check; tab
+6. Switch to **Record**, add optional session context, and select **Start recording**.
+   Speak during the automatic microphone check; tab
    access, storage, and optional diagnostics are also checked. Return to the selected
-   tab to narrate. Stop from the control page; the toolbar reopens controls.
-7. Review the transfer overview, select **Start analysis**, then **Download ZIP**.
+   tab to narrate. Stop from the workspace or the toolbar popup. Future sessions
+   use **Prepare session** in the popup without repeating general setup.
+7. Open **Sessions**, review the transfer overview, select **Start analysis**, then
+   **Download ZIP**. Keep this workspace open during analysis and export. Closing it
+   can interrupt processing; completed checkpoints remain available for retry.
 
 Rebuild after changing code and click **Reload** on the extension card. Reloading
 or uninstalling during capture interrupts it. Uninstalling removes local data.

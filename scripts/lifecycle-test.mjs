@@ -273,6 +273,7 @@ try {
     }, path);
   currentStage = 'immediate-stop';
   await app.waitForFunction(() => !document.querySelector('#start').disabled);
+  await app.locator('[data-view="record"]').click();
   await app.locator('#start').click();
   await app.waitForFunction(
     () =>
@@ -295,6 +296,7 @@ try {
   const immediateBytes = await recordingBytes(immediateSession.recordingPath);
   await app.close();
   app = await openAcceptanceControls(context, worker, repeatPage);
+  await app.locator('[data-view="sessions"]').click();
   await app.locator('#sessions').selectOption(immediate.id);
   if (!immediateBytes) {
     assert.equal(immediateSession.status, 'interrupted');
@@ -337,6 +339,7 @@ try {
   for (let cycle = 0; cycle < 3; cycle++) {
     currentStage = `repeated-start-stop-${cycle + 1}`;
     await app.waitForFunction(() => !document.querySelector('#start').disabled);
+    await app.locator('[data-view="record"]').click();
     await app.locator('#start').click();
     const active = await until(
       async () =>
@@ -495,6 +498,7 @@ try {
     await pageCdp.detach();
   }
   app = await openAcceptanceControls(context, worker, faultPage);
+  await app.locator('[data-view="sessions"]').click();
   await app.locator('#sessions').selectOption(faultId);
   await app
     .locator('#session-error')

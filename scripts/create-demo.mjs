@@ -205,6 +205,8 @@ try {
     ),
   );
   await app.reload();
+  await app.locator('[data-view="record"]').click();
+  await app.locator('.session-options summary').click();
   await app.locator('#project').fill('Website refresh');
   await app
     .locator('#objective')
@@ -255,6 +257,7 @@ try {
     async () => (await stored(worker, active.id)).session.status === 'stopped',
     'recording saved',
   );
+  await app.locator('[data-view="sessions"]').click();
   await app.locator('#analyze').scrollIntoViewIfNeeded();
   await app.waitForFunction(() => !document.querySelector('#analyze').disabled);
   endClip = clip(app, '3 / Analyze the captured evidence');

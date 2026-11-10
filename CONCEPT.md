@@ -21,7 +21,7 @@ The target session length is up to 30 minutes. Only the selected tab is recorded
 
 ## 3. Recording, Markers, and Technical Context
 
-The extension uses Manifest V3. A service worker coordinates browser actions; an offscreen document handles tab capture through `tabCapture`, microphone access through `getUserMedia`, and recording through `MediaRecorder`. Content scripts capture markers and page context. A dedicated extension page handles setup, analysis progress, and results. Recording does not depend on an open popup.
+The extension uses Manifest V3. A service worker coordinates browser actions; an offscreen document handles tab capture through `tabCapture`, microphone access through `getUserMedia`, and recording through `MediaRecorder`. Content scripts capture markers and page context. A trusted toolbar popup provides quick controls; a compact persistent extension window handles session preparation. The full workspace separates recording, general settings, and sessions/results. Analysis and export still run in the workspace and require it to remain open. Recording does not depend on an open popup.
 
 Media and events are saved continuously to local extension storage. Recording, events, and transcript share a session timeline with an explicit mapping to media time. Navigation, recording interruptions, and context changes are accounted for. Recorder chunk numbers do not replace time measurement.
 

@@ -1,3 +1,4 @@
+import { prepareFromPopup } from '../tests/fixtures/popup-controls.mjs';
 import { chromium } from 'playwright';
 import { relative, resolve } from 'node:path';
 import { cp, mkdir, mkdtemp, rm } from 'node:fs/promises';
@@ -109,7 +110,7 @@ try {
   const id = new URL(worker.url()).host;
   let app = await context.newPage();
   await app.goto(`chrome-extension://${id}/app.html`);
-  await app.getByRole('heading', { name: 'New recording' }).waitFor();
+  await app.locator('[data-panel="record"]').waitFor();
   assert.equal(await app.locator('#start').isDisabled(), true);
   // Existing installs gain timing defaults. Saving timing must preserve the
   // stored key and must not save an unrelated draft from the password field.
@@ -123,7 +124,9 @@ try {
     () => document.querySelector('#key').value === 'synthetic-stored-key',
   );
   assert.equal(await app.locator('#shift-tap-interval').inputValue(), '180');
+  await app.locator('[data-view="settings"][aria-disabled="false"]').click();
   await app.locator('.marker-settings summary').click();
+  await app.locator('[data-view="settings"][aria-disabled="false"]').click();
   if (!(await app.locator('#key').isVisible()))
     await app.locator('#connection-settings > summary').click();
   await app.locator('#key').fill('synthetic-unsaved-draft');
@@ -273,18 +276,22 @@ try {
   );
   assert.ok(tab, 'The synthetic fixture must have a browser tab target.');
   const opened = context.waitForEvent('page');
+  void opened.catch(() => undefined);
   await browserCdp.send('Extensions.triggerAction', {
     id,
     targetId: tab.targetId,
   });
+  await prepareFromPopup(browserCdp, id);
   const previous = app;
   app = await opened;
-  await app.getByRole('heading', { name: 'New recording' }).waitFor();
+  await app.locator('[data-view="record"][aria-disabled="false"]').click();
+  await app.locator('[data-panel="record"]').waitFor();
   await previous.close();
   const contextCheck = await send({ target: 'background', type: 'check-tab' });
   assert.equal(contextCheck.ok, true, contextCheck.error);
   // A synthetic provider receipt isolates local Start checks from paid APIs.
   // Permission prompts can stay unanswered: Cancel must release setup controls.
+  await app.locator('[data-view="settings"][aria-disabled="false"]').click();
   if (!(await app.locator('#key').isVisible()))
     await app.locator('#connection-settings > summary').click();
   await app.locator('#key').fill('synthetic-readiness-key');
@@ -364,6 +371,7 @@ try {
       },
     });
   });
+  await app.locator('[data-view="record"][aria-disabled="false"]').click();
   await app.locator('#start').click();
   await app.waitForFunction(() => globalThis.readinessMediaRequested === true);
   assert.equal(await app.locator('#cancel').isEnabled(), true);
@@ -403,6 +411,7 @@ try {
     true,
     'The original receipt must match its saved synthetic key.',
   );
+  await app.locator('[data-view="settings"][aria-disabled="false"]').click();
   if (!(await app.locator('#key').isVisible()))
     await app.locator('#connection-settings > summary').click();
   await app.locator('#save-key').click();
@@ -466,6 +475,7 @@ try {
   );
   await app.reload();
   await waitForStart();
+  await app.locator('[data-view="settings"][aria-disabled="false"]').click();
   if (!(await app.locator('#key').isVisible()))
     await app.locator('#connection-settings > summary').click();
   await app.locator('#key').fill('synthetic-changed-key');
@@ -529,6 +539,7 @@ try {
     };
   });
   try {
+    await app.locator('[data-view="settings"][aria-disabled="false"]').click();
     if (!(await app.locator('#readiness').isVisible()))
       await app.locator('#connection-settings > summary').click();
     await app.locator('#readiness').click();
@@ -585,18 +596,21 @@ try {
   );
   assert.ok(otherTab, 'The second synthetic fixture must have a tab target.');
   const otherOpened = context.waitForEvent('page');
+  void otherOpened.catch(() => undefined);
   await browserCdp.send('Extensions.triggerAction', {
     id,
     targetId: otherTab.targetId,
   });
+  await prepareFromPopup(browserCdp, id);
   const otherApp = await otherOpened;
-  await otherApp.getByRole('heading', { name: 'New recording' }).waitFor();
+  await otherApp.locator('[data-panel="record"]').waitFor();
   await otherApp.waitForFunction(
     () => !document.querySelector('#start').disabled,
   );
   assert.match(await otherApp.locator('#target').textContent(), /\/second/);
   await app.waitForTimeout(1700); // Include an idle refresh while another control page changes the global selection.
   assert.equal(await app.locator('#target').textContent(), targetLabel);
+  await app.locator('[data-view="record"][aria-disabled="false"]').click();
   await app.locator('#start').click();
   await app.waitForFunction(() => document.querySelector('#cancel').disabled);
   const mismatch = await app.evaluate(async () => {
@@ -639,13 +653,15 @@ try {
   );
   assert.ok(restoreTab, 'The original fixture tab must remain available.');
   const reopened = context.waitForEvent('page');
+  void reopened.catch(() => undefined);
   await browserCdp.send('Extensions.triggerAction', {
     id,
     targetId: restoreTab.targetId,
   });
+  await prepareFromPopup(browserCdp, id);
   const oldApp = app;
   app = await reopened;
-  await app.getByRole('heading', { name: 'New recording' }).waitFor();
+  await app.locator('[data-panel="record"]').waitFor();
   await waitForStart();
   await oldApp.close();
   console.log(
