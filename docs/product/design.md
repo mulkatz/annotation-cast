@@ -36,3 +36,24 @@ Observe first-run and returning makers with their consent. Measure ability to
 identify the next action, complete setup, capture the correct page, inspect transfer
 contents, and hand off a report. Compare the compact window with an in-page prototype
 before claiming the popover question is resolved. No user study has been completed.
+
+## Session interaction lab
+
+Open [the standalone prototype](../../prototypes/session-ux/index.html) to compare
+four placements against the same synthetic target app: toolbar popover, floating
+page panel, browser side panel, and a compact companion window. This lab is separate
+from the production extension and the marketing build. No microphone, capture,
+provider, or browser-extension APIs are invoked.
+
+The comparison concerns interaction costs, not just styling: dismissal and recovery,
+page obstruction, viewport changes, and window focus. Keep provider configuration
+and other infrequent preferences separate from target, objective, and per-session
+capture options. All variants must expose stop and the explicit transfer decision.
+
+Use the first-run and returning-user scenarios before choosing a direction. Test
+what happens when attention returns to the target, controls close, and the page
+navigates. Record a preference and the specific friction behind it. Treat the
+floating panel and side panel as candidates for the next round, not a settled
+architecture. Real permission prompts, secure isolation, and browser lifetimes
+still need extension-level feasibility testing after the interaction direction is
+chosen.
