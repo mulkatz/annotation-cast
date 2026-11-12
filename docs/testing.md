@@ -32,12 +32,21 @@ npm run test:browser    # setup, microphone, toolbar, page access, provider cach
 npm run test:media      # canvas/microphone, mocked AI, checkpoints, streamed ZIP
 npm run test:selection  # DOM ranges, hidden/form text omission, traversal limits
 npm run test:markers    # trusted gestures, frozen point context, rectangle and focus
+npm run test:quality    # synthetic response replay, context boundaries, report/ZIP integrity
+npm run eval:quality    # same checks plus ignored prompt/output comparison artifacts
 LIFECYCLE_CRASH=1 npm run test:lifecycle
 ```
 
 `tests/setup.ts` blocks real fetch by default. Provider tests use synthetic fixtures;
 no credentials, private captures, or user sessions belong in the repository.
 Browser artifacts, isolated profiles, and scratch work live in ignored `.local/`.
+
+The [prompt/output evaluation guide](quality-evaluation.md) documents the annotated
+synthetic corpus and scoring rubric. `eval:quality` writes comparisons under
+`.local/quality-evaluation/`; it never loads `.env` or calls a provider. Replies are
+predetermined fixtures. Passing replays establish contract, context and export
+behavior, not model interpretation or prompt quality. Candidate prompts remain
+unmeasured; the production prompt and export format are unchanged.
 
 The local secret scan prints locations/types only. CI also runs pinned Gitleaks CLI
 full-history scans for pushes and pull requests, including forks, without credentials,
@@ -439,3 +448,36 @@ fix was applied. A new full-workspace footer contrast failure was corrected and
 independently rechecked at 5.43:1. Human/assistive-technology validation, a new paid
 provider check, and a repeated 30-minute soak were not performed. Neutral pilot
 tasks are prepared; landing/demo alignment awaits observations.
+
+## Prompt/output evaluation reference run — November 12, 2026
+
+The fresh pre-change `npm run verify` baseline passed 204 tests in 19 suites. The
+integrated evaluation foundation passed 231 tests in 20 suites, formatting, lint,
+strict types, extension/landing builds and repository secret scanning on Node.js
+22.22.0. `npm run test:quality` and `npm run eval:quality` each passed 27 checks;
+the latter generated four ignored report/handoff comparisons. An independent
+reviewer reran both commands, inspected the artifacts and actual changes, and found
+no material open findings.
+
+The 13 authored cases cover claim limits, negation/corrections, delayed narration,
+repetition, uncertain causes/images, omissions, captured instructions and separate
+exploratory requests. A schema/reference-valid invented-impact response passes the
+adapter but fails the fixture annotation, demonstrating that reference validity
+cannot establish semantic support. Actual pipeline request capture confirms a
+151000 ms correction is absent from the first batch's 150000 ms narration window
+and present in the next batch. Context selection separately omits a whole correction
+statement with truthful omission metadata. Neither check measures interpretation.
+
+Production ZIP replay passed entry CRC checks, media SHA256 comparisons, exact
+report/findings checks and relative image resolution. The four compact outputs
+retain quotes, source times, original evidence IDs, uncertainty and hypotheses;
+temporal candidates remain separate from direct citations. Their lower word counts
+are a structural observation, not evidence of better coding-agent performance.
+
+All responses are predetermined. The baseline prompt is captured from a mocked
+request; two candidate overlays remain unmeasured. Fixture-specific semantic checks
+need manual review for paraphrases. The synthetic JPEG includes an answer cue and
+is unsuitable for visual-accuracy scoring; the video is non-playable placeholder
+data. Capture, decoding and synchronization were not tested in this exploration.
+Production prompts/schema/export, BYOK, direction B and prototype A were unchanged.
+No paid/provider calls, browser/capture suites, owner UI test or duration soak ran.

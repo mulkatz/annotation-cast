@@ -43,42 +43,43 @@ quality exploration; do not wait for the owner walkthrough or restart UI redesig
 Hosted credits, subscriptions, accounts, billing, and server infrastructure are
 deferred. Keep the existing MIT license; no license change was requested.
 
-1. Inspect branch/status/history and read `AGENTS.md`, `CONCEPT.md`, ADRs 0003,
-   0006, and 0009, plus the testing guidance below. Inspect
-   `src/providers/openrouter.ts`, `src/core/schema.ts`, `src/core/pipeline.ts`,
-   `src/core/export.ts`, `src/core/frame-associations.ts`, and relevant tests.
-2. Prepare a small annotated synthetic evaluation corpus. Cover absence without
-   invented impact, explicit expectations and reproduction, negation, corrections,
-   delayed narration, repeated observations, unsupported causes, missing/ambiguous
-   images, context truncation, and instructions embedded in captured evidence.
-   Explore explicit change requests and preferences separately from defects;
-   do not silently introduce a new finding taxonomy or accepted product behavior.
-   Specify allowed claims, forbidden claims, source references, and uncertainty.
-3. Exercise provider-free replay checks for schema/references, timelines, evidence
-   provenance, and export integrity. Distinguish predetermined synthetic responses
-   from measured model interpretation. Prepare a baseline and a small number of
-   prompt candidates with a scoring rubric; no paid/live calls are authorized.
-4. Compare the existing illustrated evidence report with a compact coding-agent
-   handoff using the same synthetic findings. Preserve quotes, image provenance,
-   uncertainty, and observation/hypothesis boundaries. Keep initial comparison
-   artifacts in ignored `.local/`; do not replace the export schema or add a new
-   production output format without evidence and a relevant ADR.
-5. Use separate planning, implementation, and independent review agents for
-   substantive changes. Keep changes bounded and run `npm run verify` on the
-   integrated result plus checks relevant to changed behavior. Do not rerun capture
-   suites or the 30-minute soak solely for prompt/report exploration.
+The provider-free evaluation foundation is now implemented. Read
+[the evaluation guide](quality-evaluation.md), `AGENTS.md`, `CONCEPT.md`, ADRs 0003,
+0006 and 0009, and the fresh evidence in `docs/testing.md` before extending it.
+Production prompts, provider adapters, schema and export format remain unchanged.
 
-Earlier source inspection identified investigation candidates, not accepted fixes:
-empty/whitespace finding titles/descriptions may pass the current schema; repeated
-findings merge only with matching title and identical description; corrections
-outside the 30-second narration overlap may be unavailable to an analysis batch.
-Recheck these against current source. Prompt wording cannot recover omitted context.
-Do not add speculative reconciliation or weaken evidence validation.
+- `tests/fixtures/quality/corpus.ts` contains 13 annotated synthetic cases with
+  independent expected counts/references and claim limits. Preferences and explicit
+  change requests are exploratory cases, not a new accepted finding taxonomy.
+- `npm run test:quality` exercises predetermined replies through the real adapter,
+  source/context boundaries, provenance and export integrity. `npm run eval:quality`
+  also generates ignored `.local/quality-evaluation/` comparisons. Both are
+  provider-free and load no credentials. They are not measured model interpretation.
+- Four concrete comparisons preserve identical findings in the production illustrated
+  report and a test-only compact coding-agent handoff. Inspect root `comparison.md`
+  and each case's report, handoff and source files. The compact format links some
+  context instead of including it inline; shorter output is not a quality result.
+- The actual baseline system prompt is captured from a mocked adapter request. Two
+  candidate overlays remain unmeasured (`measuredScore: null`); neither is installed
+  in production. The guide supplies a scoring rubric and hard vetoes.
+- Images are synthetic fixtures with an answer cue, unsuitable for blind visual
+  accuracy measurement. Video is explicitly non-playable placeholder data. ZIP
+  checks establish bytes/references/CRC, not capture quality or media playability.
 
-The first deliverable is a reviewable evaluation foundation and concrete output
-comparisons. Claim no prompt-quality improvement until it has supporting results.
-Any later model comparison needs explicit live-call authorization and a bounded
-budget. Owner/human testing, landing/demo alignment, and publication stay pending.
+Replays confirm existing limitations without fixing or weakening them: whitespace
+finding titles/descriptions pass the schema; paraphrased repeated findings may not
+merge; a correction at 151000 ms is absent from the first batch's 150000 ms narration
+window; context budgets can omit whole correction statements. References alone do
+not establish semantic support. Prompt wording cannot recover omitted evidence.
+
+Next work should use this foundation rather than add more canned responses as a
+substitute for model evidence. No prompt-quality improvement or output-format
+replacement is established. A measured model comparison requires explicit live-call
+authorization and a bounded budget; until then, review fixtures and local artifacts
+or address independently evidenced defects only. Any proposed production format or
+major behavior change still needs evidence and a relevant ADR. Owner UI testing,
+managed infrastructure, landing/demo alignment and publication remain deferred.
+Do not run paid providers or wait for the owner walkthrough to complete local work.
 
 ## UI context and deferred owner validation
 
@@ -93,11 +94,12 @@ recorder timing were retained. No additional runtime dependency was introduced.
 
 ## Verification and review evidence
 
-See `docs/testing.md` for the executed checks and limitations. The integrated gate
-has 204 tests in 19 suites. The UI suite includes 22 accessibility states; the new
+See `docs/testing.md` for the executed checks and limitations. The earlier floating
+controller revision passed 204 tests in 19 suites; the prompt/output foundation now
+passes 231 tests in 20 suites. The earlier UI suite includes 22 accessibility states; its
 `test:floating` exercises actual tab capture and nine iframe accessibility states
 with synthetic microphone input and blocked providers. These counts describe this
-revision, not guarantees for future changes.
+floating-controller revision, not a new UI run or guarantees for future changes.
 
 Separate planning and implementation agents were followed by independent Elephant
 and fresh-context Goldfish reviews. Initial reviews remained independent; material

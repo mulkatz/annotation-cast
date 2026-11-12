@@ -24,7 +24,9 @@
     "build:landing": "node scripts/build-landing.mjs",
     "package:extension": "npm run verify && node scripts/package-extension.mjs",
     "test:floating": "node scripts/floating-test.mjs",
-    "walkthrough": "node scripts/walkthrough.mjs"
+    "walkthrough": "node scripts/walkthrough.mjs",
+    "test:quality": "vitest run tests/quality-evaluation.test.ts",
+    "eval:quality": "node scripts/quality-evaluation.mjs"
   },
   "dependencies": {
     "@zip.js/zip.js": "^2.8.7",
