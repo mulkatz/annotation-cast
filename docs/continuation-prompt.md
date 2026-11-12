@@ -4,6 +4,13 @@ Updated November 12, 2026. Continue in the existing `annotation-cast-product-red
 worktree on `feat/product-redesign`. Inspect status/history first; preserve unrelated
 changes. Do not reset or recreate the redesign branch.
 
+Implementation checkpoint: `68edccd` (`feat: add isolated floating session controls`).
+Validation/pilot documentation checkpoint: `80091bf`. The remote is `origin`; the
+handoff push targets `origin/feat/product-redesign`, not `main`. Check the actual
+local/remote state rather than assuming these checkpoints are still HEAD. The owner
+authorized committing and pushing this handoff; no merge, release, deployment,
+DNS change, paid call, or tester outreach was authorized.
+
 ## Accepted direction and implemented state
 
 The owner chose **B with A's visual restraint**. The production preview now follows:
@@ -62,6 +69,22 @@ forced clicks for a failed real-tab check. Root cause across Chromium versions i
 not established.
 
 ## Next product validation
+
+The implementation/review stage is complete; continue with validation and concrete
+observations, not a fresh redesign or speculative feature expansion:
+
+1. Inspect the worktree, branch and recent commits, then read the sources above.
+   Treat previous test results as recorded evidence, not newly executed checks.
+2. Prepare a local walkthrough of the actual extension with a synthetic target.
+   Use the existing blocked/mocked-provider setup and native browser windows.
+   Help the owner exercise setup, Start, movement/Hide, navigation, Stop and review.
+   Do not trigger a paid connection verification without explicit authorization.
+3. Use the pilot tasks below when consenting participants are available. Without
+   participants, keep human validation pending and prepare the walkthrough/materials;
+   do not represent another agent review as a maker study.
+4. Turn observed problems into bounded fixes with the documented agent workflow.
+   Preserve the accepted direction and security/lifecycle boundaries. Update the
+   landing page and demo after observations establish the final flow and polish.
 
 Neutral tasks are prepared in `docs/product/maker-pilot.md`. Observe consenting
 makers starting a session, moving/hiding controls, navigating, stopping, and explaining
