@@ -53,7 +53,18 @@ capture/provider/storage infrastructure. Use synthetic content and simulated sta
 Keep the product branch intact while the workshop evolves independently.
 
 Read `AGENTS.md`, `CONCEPT.md`, ADRs 0013/0014, `docs/product/design.md` and
-`docs/ui-quality.md` before planning. Then:
+`docs/ui-quality.md` before planning.
+
+Read [the current design-skill research](product/design-skill-review.md). No new
+skills have been installed. Use the pinned Anthropic frontend-design guide as a
+creative reference, selected Impeccable type/color/critique criteria, and Vercel's
+scoped technical checks; Emil's component/motion guidance is optional. Apply them
+selectively beneath the workshop brief, not as simultaneous mandatory house styles.
+Full Impeccable/Taste runtimes, broad UI/UX Pro Max installation, automatic prototype
+promotion and permission-bypass modes are outside scope. The research records
+reviewed revisions, limits and alternatives; it does not establish measured quality.
+
+Proceed as follows:
 
 1. Inspect the actual implemented surfaces as references. Preserve B's interaction
    flow and safety boundaries; keep prototype A unchanged. The question is visual
