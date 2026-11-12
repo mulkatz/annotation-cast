@@ -5,6 +5,7 @@ worktree on `feat/product-redesign`. Inspect status/history first; preserve unre
 changes. Do not reset or recreate the redesign branch.
 
 Implementation checkpoint: `68edccd` (`feat: add isolated floating session controls`).
+Local walkthrough checkpoint: `640248b` (`test: add local floating-session walkthrough`).
 Validation/pilot documentation checkpoint: `80091bf`. The remote is `origin`; the
 handoff push targets `origin/feat/product-redesign`, not `main`. Check the actual
 local/remote state rather than assuming these checkpoints are still HEAD. The owner
@@ -34,7 +35,52 @@ tab. A host can obscure/remove its container, so toolbar recovery remains necess
 Visible controls appear in captured media. Hide clears subsequent frames, not earlier
 recorded overlays. No cropping/masking or invisible-overlay guarantee was added.
 
-## Read for the next task
+## Next active task: prompt and output quality exploration
+
+The owner will try the UI later and explicitly chose to finish the BYOK product
+before adding managed AI infrastructure. Continue autonomously with prompt/output
+quality exploration; do not wait for the owner walkthrough or restart UI redesign.
+Hosted credits, subscriptions, accounts, billing, and server infrastructure are
+deferred. Keep the existing MIT license; no license change was requested.
+
+1. Inspect branch/status/history and read `AGENTS.md`, `CONCEPT.md`, ADRs 0003,
+   0006, and 0009, plus the testing guidance below. Inspect
+   `src/providers/openrouter.ts`, `src/core/schema.ts`, `src/core/pipeline.ts`,
+   `src/core/export.ts`, `src/core/frame-associations.ts`, and relevant tests.
+2. Prepare a small annotated synthetic evaluation corpus. Cover absence without
+   invented impact, explicit expectations and reproduction, negation, corrections,
+   delayed narration, repeated observations, unsupported causes, missing/ambiguous
+   images, context truncation, and instructions embedded in captured evidence.
+   Explore explicit change requests and preferences separately from defects;
+   do not silently introduce a new finding taxonomy or accepted product behavior.
+   Specify allowed claims, forbidden claims, source references, and uncertainty.
+3. Exercise provider-free replay checks for schema/references, timelines, evidence
+   provenance, and export integrity. Distinguish predetermined synthetic responses
+   from measured model interpretation. Prepare a baseline and a small number of
+   prompt candidates with a scoring rubric; no paid/live calls are authorized.
+4. Compare the existing illustrated evidence report with a compact coding-agent
+   handoff using the same synthetic findings. Preserve quotes, image provenance,
+   uncertainty, and observation/hypothesis boundaries. Keep initial comparison
+   artifacts in ignored `.local/`; do not replace the export schema or add a new
+   production output format without evidence and a relevant ADR.
+5. Use separate planning, implementation, and independent review agents for
+   substantive changes. Keep changes bounded and run `npm run verify` on the
+   integrated result plus checks relevant to changed behavior. Do not rerun capture
+   suites or the 30-minute soak solely for prompt/report exploration.
+
+Earlier source inspection identified investigation candidates, not accepted fixes:
+empty/whitespace finding titles/descriptions may pass the current schema; repeated
+findings merge only with matching title and identical description; corrections
+outside the 30-second narration overlap may be unavailable to an analysis batch.
+Recheck these against current source. Prompt wording cannot recover omitted context.
+Do not add speculative reconciliation or weaken evidence validation.
+
+The first deliverable is a reviewable evaluation foundation and concrete output
+comparisons. Claim no prompt-quality improvement until it has supporting results.
+Any later model comparison needs explicit live-call authorization and a bounded
+budget. Owner/human testing, landing/demo alignment, and publication stay pending.
+
+## UI context and deferred owner validation
 
 Read `AGENTS.md`, `CONCEPT.md`, ADRs 0013/0014, `docs/product/design.md`,
 `docs/ui-quality.md`, and `docs/testing.md`. Read other accepted ADRs only where the
@@ -68,10 +114,10 @@ zoomed screenshot clipping artifact. Do not silently substitute simulated media 
 forced clicks for a failed real-tab check. Root cause across Chromium versions is
 not established.
 
-## Next product validation
+## Deferred product validation
 
-The implementation/review stage is complete; continue with validation and concrete
-observations, not a fresh redesign or speculative feature expansion:
+The floating UI implementation/review stage is complete. Resume these steps when
+the owner is available; meanwhile use the active prompt/output task above:
 
 1. Inspect the worktree, branch and recent commits, then read the sources above.
    Treat previous test results as recorded evidence, not newly executed checks.
