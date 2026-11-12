@@ -27,3 +27,11 @@ All capture, time, connection checks, provider requests, findings, and handoffs 
 - [Chrome Side Panel API](https://developer.chrome.com/docs/extensions/reference/api/sidePanel): an extension-owned browser surface alongside the page.
 
 These references inform the model distinctions. This lab uses ordinary HTML and does not implement either API.
+
+## B/C refinement
+
+The lab now opens on B. B is a 320px contextual tool: it automatically collapses into a recording dock when capture starts. The dock also remains reachable before capture and after stopping when controls are hidden. Pointer placement survives rerenders and collapse; Move panel offers three keyboard-accessible positions.
+
+C is a 370px persistent workspace with Session, Context, and Review sections. Context holds optional notes and diagnostics. Review unlocks after stopping; timer and Stop remain visible during capture in any section. Selected sections and drafts remain independent per model. Both use the same simulated readiness delays, transfer disclosure, findings, provider-settings dialog, and recovery cases. A and D remain references.
+
+Readiness uses the outcome selected when the check starts. Editing the lab selector during the delay does not change that pending result. Context is locked during checks and after capture begins. Reset cancels pending simulation callbacks.

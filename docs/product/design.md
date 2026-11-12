@@ -57,3 +57,16 @@ floating panel and side panel as candidates for the next round, not a settled
 architecture. Real permission prompts, secure isolation, and browser lifetimes
 still need extension-level feasibility testing after the interaction direction is
 chosen.
+
+### Second round: floating tool versus persistent workspace
+
+The lab now focuses on B and C, with A and D retained as reference models. B explores
+quick preparation followed by a small recording dock. C explores a persistent rail
+with Session, Context, and Review sections. The same synthetic task and capabilities
+remain available in both. General provider settings stay separate from session
+options, and recording controls must remain reachable across every presentation.
+
+Use [the reviewed design guidance](design-skill-review.md) for visual consistency
+and complete interaction states. It is a selective reference, not an installed
+plugin or a replacement for the product specification. The choice between B and C
+remains open pending hands-on comparison and an extension feasibility check.

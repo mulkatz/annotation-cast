@@ -21,7 +21,7 @@
           <p class="eyebrow">
             Explore the workflow before choosing the surface
           </p>
-          <h1>Same task. Four ways to stay in flow.</h1>
+          <h1>A floating tool or a persistent workspace?</h1>
           <p>
             Prepare a checkout review, record your observations, then hand off
             the evidence. Try opening, hiding, navigating, and recovering each
@@ -37,22 +37,29 @@
         </aside>
       </section>
       <div class="variant-tabs" role="group" aria-label="Interface model">
-        <button data-model="popover" aria-pressed="true">
-          <span>A</span> Toolbar popover<small
-            >Quick access, easy dismissal</small
-          ></button
-        ><button data-model="floating" aria-pressed="false">
-          <span>B</span> Floating panel<small
-            >In context, on top of the page</small
-          ></button
-        ><button data-model="side" aria-pressed="false">
-          <span>C</span> Browser side panel<small
-            >Persistent, with a layout cost</small
-          ></button
-        ><button data-model="companion" aria-pressed="false">
-          <span>D</span> Companion window<small
-            >Separate space, separate focus</small
+        <button data-model="floating" class="primary-model" aria-pressed="true">
+          <span>B</span> Floating tool<small
+            >In-page setup → compact recording dock</small
           >
+        </button>
+        <button data-model="side" class="primary-model" aria-pressed="false">
+          <span>C</span> Persistent workspace<small
+            >Session, context, and review beside the page</small
+          >
+        </button>
+        <button
+          data-model="popover"
+          class="reference-model"
+          aria-pressed="false"
+        >
+          <span>A</span> Popover<small>Quick-setup reference</small>
+        </button>
+        <button
+          data-model="companion"
+          class="reference-model"
+          aria-pressed="false"
+        >
+          <span>D</span> Companion<small>Separate-window baseline</small>
         </button>
       </div>
       <div class="lab-toolbar">
@@ -207,7 +214,12 @@
       <section class="comparison">
         <p class="eyebrow">Tradeoffs, not scores</p>
         <h2>Which interruption is worth avoiding?</h2>
-        <div class="table-scroll">
+        <div
+          class="table-scroll"
+          tabindex="0"
+          role="region"
+          aria-label="Model comparison table. Scroll horizontally on small screens."
+        >
           <table>
             <thead>
               <tr>
