@@ -34,6 +34,7 @@ npm run test:selection  # DOM ranges, hidden/form text omission, traversal limit
 npm run test:markers    # trusted gestures, frozen point context, rectangle and focus
 npm run test:quality    # synthetic response replay, context boundaries, report/ZIP integrity
 npm run eval:quality    # same checks plus ignored prompt/output comparison artifacts
+npm run fixtures:quality # regenerate synthetic screen JPEGs locally with blocked network
 LIFECYCLE_CRASH=1 npm run test:lifecycle
 ```
 
@@ -481,3 +482,42 @@ is unsuitable for visual-accuracy scoring; the video is non-playable placeholder
 data. Capture, decoding and synchronization were not tested in this exploration.
 Production prompts/schema/export, BYOK, direction B and prototype A were unchanged.
 No paid/provider calls, browser/capture suites, owner UI test or duration soak ran.
+
+## Neutral visual inputs and comparison preparation — November 12, 2026
+
+The follow-up replaces the answer-cued JPEG with six distinct synthetic UI states
+rendered from tracked local HTML/CSS. `npm run fixtures:quality` passed on Chromium
+156.0.8078.4; regenerating all six images produced identical SHA256 hashes on this
+platform. Cross-platform font/browser byte identity is not guaranteed. The renderer
+uses an isolated headless browser, blocks page network routes and loads no credentials.
+Both the coordinator and independent reviewer visually inspected the six JPEGs.
+
+The corrected source explicitly retracts the missing-button claim, without an
+unsupported scrolling explanation. Notifications now has matching visual context.
+Delayed narration points between samples at 500 and 2000 ms, so its authored
+association remains uncertain. The missing-image request contains no image blocks.
+The truncation request uses the actual selected 256 statements and omission metadata;
+the complete 257-statement source is retained only for the evaluator.
+
+`npm run test:quality` and `npm run eval:quality` passed 29 checks. Generation writes
+39 complete POST bodies (13 cases × three variants), separated from evaluator-only
+oracles and blank scoring material. The full captured production request is retained;
+only system text changes between variants. Tests and an independent artifact audit
+checked equality outside that text, ordered image SHA256 hashes, schema/model
+parameters, neutral frame paths and absence of evaluator data/credentials in inputs.
+All 39 score rows remain unrun/null; six exploratory rows are excluded from defect
+aggregates. Compact-handoff preservation criteria and future reader tasks are prepared,
+not results of a reader study.
+
+The final integrated `npm run verify` passed 233 tests in 20 suites, formatting,
+lint, strict types, extension/landing builds and secret scanning (151 repository
+files). An initial gate reached secret scanning after the other checks passed but
+failed on the unstaged deletion of the old JPEG: the scanner still listed its
+tracked path. Staging the task-owned replacement/removal corrected that inventory;
+the complete gate then passed without a scanner change. Independent review found
+no material open findings.
+
+No provider/model calls, production prompt/schema/export/UI changes, owner UI test,
+recording/capture suites or duration soak occurred. Request equality and synthetic
+replay do not establish model accuracy or a prompt-quality gain. The video remains
+non-playable placeholder data. BYOK, direction B and prototype A are preserved.

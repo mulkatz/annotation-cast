@@ -59,12 +59,19 @@ Production prompts, provider adapters, schema and export format remain unchanged
   report and a test-only compact coding-agent handoff. Inspect root `comparison.md`
   and each case's report, handoff and source files. The compact format links some
   context instead of including it inline; shorter output is not a quality result.
-- The actual baseline system prompt is captured from a mocked adapter request. Two
-  candidate overlays remain unmeasured (`measuredScore: null`); neither is installed
-  in production. The guide supplies a scoring rubric and hard vetoes.
-- Images are synthetic fixtures with an answer cue, unsuitable for blind visual
-  accuracy measurement. Video is explicitly non-playable placeholder data. ZIP
-  checks establish bytes/references/CRC, not capture quality or media playability.
+- Six neutral synthetic screen states replace the initial answer-cued placeholder.
+  `npm run fixtures:quality` regenerates them from tracked HTML/CSS in an isolated,
+  offline browser. Cases map frames to specific states and timestamps; missing
+  images, retracted observations and unsampled moments remain explicit.
+- Complete baseline requests are captured from mocked adapter calls. Two candidate
+  overlays remain unmeasured (`measuredScore: null`); neither is installed in
+  production. Prepared requests differ only in system prompt, with identical
+  model settings, schema, user context and image bytes. Evaluator-only annotations,
+  authored replies and blank scoring material are separate from provider payloads.
+- The guide supplies manual scoring criteria, hard vetoes and the fields a compact
+  handoff must preserve. No real model or reader-performance result is available.
+  Video remains explicitly non-playable placeholder data. ZIP checks establish
+  bytes/references/CRC, not capture quality or media playability.
 
 Replays confirm existing limitations without fixing or weakening them: whitespace
 finding titles/descriptions pass the schema; paraphrased repeated findings may not
@@ -96,7 +103,7 @@ recorder timing were retained. No additional runtime dependency was introduced.
 
 See `docs/testing.md` for the executed checks and limitations. The earlier floating
 controller revision passed 204 tests in 19 suites; the prompt/output foundation now
-passes 231 tests in 20 suites. The earlier UI suite includes 22 accessibility states; its
+passes 233 tests in 20 suites. The earlier UI suite includes 22 accessibility states; its
 `test:floating` exercises actual tab capture and nine iframe accessibility states
 with synthetic microphone input and blocked providers. These counts describe this
 floating-controller revision, not a new UI run or guarantees for future changes.

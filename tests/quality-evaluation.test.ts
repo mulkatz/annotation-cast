@@ -1,4 +1,4 @@
-import { readFile, mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, writeFile, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
@@ -9,8 +9,8 @@ import {
   Uint8ArrayWriter,
   ZipReader,
 } from '@zip.js/zip.js';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { analyze, type AnalysisInput } from '../src/providers/openrouter';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { analyze } from '../src/providers/openrouter';
 import { FindingSchema, type Finding, type Session } from '../src/core/schema';
 import { exportData, report, writeBundle } from '../src/core/export';
 import { selectAnalysisContext } from '../src/core/context';
@@ -27,14 +27,31 @@ import {
   type QualityCase,
 } from './fixtures/quality/corpus';
 import { compactHandoff } from './fixtures/quality/compact-handoff';
+import {
+  frameBytes,
+  preparedInput,
+  sceneBytes,
+  sceneDescriptions,
+  truncationStatements,
+  visualScenes,
+} from './fixtures/quality/visuals';
+import {
+  AnalysisRequestSchema,
+  requestVariants,
+  scoringDimensions,
+  withoutSystemPrompt,
+} from './fixtures/quality/requests';
 
 const key = 'synthetic-evaluation-credential';
-const image = new Uint8Array(
-  await readFile(new URL('./fixtures/quality/absence.jpg', import.meta.url)),
-);
+const image = sceneBytes('scene-01');
 const dataUrl = `data:image/jpeg;base64,${Buffer.from(image).toString('base64')}`;
-const RequestSchema = z.object({
-  messages: z.array(z.object({ role: z.string(), content: z.unknown() })),
+const artifactRoot = resolve('.local/quality-evaluation');
+const emitArtifacts = process.env.QUALITY_ARTIFACTS === '1';
+beforeAll(async () => {
+  if (emitArtifacts) {
+    await rm(artifactRoot, { recursive: true, force: true });
+    await mkdir(resolve(artifactRoot, 'evaluator'), { recursive: true });
+  }
 });
 const ContextSchema = z.object({
   transcript: z.array(
@@ -46,7 +63,7 @@ const ContextSchema = z.object({
     .optional(),
 });
 function mockReply(response: Finding[]) {
-  const requests: z.infer<typeof RequestSchema>[] = [];
+  const requests: z.infer<typeof AnalysisRequestSchema>[] = [];
   const fetcher = vi.fn(
     async (url: string | URL | Request, init?: RequestInit) => {
       if (
@@ -54,7 +71,10 @@ function mockReply(response: Finding[]) {
         init?.method !== 'POST'
       )
         throw new Error('Unexpected network access is blocked.');
-      requests.push(RequestSchema.parse(JSON.parse(String(init.body))));
+      const raw: unknown = JSON.parse(String(init.body));
+      const parsed = AnalysisRequestSchema.parse(raw);
+      expect(parsed).toEqual(raw);
+      requests.push(parsed);
       return new Response(
         JSON.stringify({
           choices: [
@@ -67,11 +87,8 @@ function mockReply(response: Finding[]) {
   vi.stubGlobal('fetch', fetcher);
   return { requests, fetcher };
 }
-function supplied(input: AnalysisInput): AnalysisInput {
-  return {
-    ...input,
-    frames: input.frames.map((frame) => ({ ...frame, dataUrl })),
-  };
+function supplied(sample: QualityCase) {
+  return preparedInput(sample, key);
 }
 function caseById(id: string): QualityCase {
   const value = qualityCorpus.find((item) => item.id === id);
@@ -148,7 +165,7 @@ describe('synthetic output replay (not model interpretation)', () => {
     '$id: preserves authored response contract and annotated references',
     async (sample) => {
       const { fetcher } = mockReply(sample.response);
-      const result = await analyze(key, supplied(sample.input));
+      const result = await analyze(key, supplied(sample));
       expect(result).toEqual(sample.response);
       expect(fetcher).toHaveBeenCalledTimes(1);
       expect(annotationViolations(sample, result)).toEqual([]);
@@ -171,7 +188,7 @@ describe('synthetic output replay (not model interpretation)', () => {
       description: 'The missing button prevents proceeding with the update.',
     });
     mockReply([overclaim]);
-    expect(await analyze(key, supplied(sample.input))).toEqual([overclaim]);
+    expect(await analyze(key, supplied(sample))).toEqual([overclaim]);
     expect(annotationViolations(sample, [overclaim])).toEqual([
       'prevents proceeding',
     ]);
@@ -222,15 +239,15 @@ describe('synthetic output replay (not model interpretation)', () => {
     ['missing support', finding({ evidenceIds: [], association: 'supported' })],
   ])('rejects replay with %s', async (_name, invalid) => {
     mockReply([invalid]);
-    await expect(
-      analyze(key, supplied(caseById('absence').input)),
-    ).rejects.toThrow('unsupported evidence');
+    await expect(analyze(key, supplied(caseById('absence')))).rejects.toThrow(
+      'unsupported evidence',
+    );
   });
   it('rejects duplicate finding IDs', async () => {
     mockReply([finding(), finding()]);
-    await expect(
-      analyze(key, supplied(caseById('absence').input)),
-    ).rejects.toThrow('duplicate finding IDs');
+    await expect(analyze(key, supplied(caseById('absence')))).rejects.toThrow(
+      'duplicate finding IDs',
+    );
   });
   it('refuses inferred images across navigation and capture gaps without changing evidence IDs', () => {
     const sample = caseById('delayed-unmarked');
@@ -328,10 +345,7 @@ it('measures actual pipeline input omission, ownership and distant correction vi
 
 it('supplies truthful truncation metadata when a complete later correction is omitted', async () => {
   const sample = caseById('context-truncation');
-  const statements = [quote('1', 'The blue button is missing.')];
-  for (let index = 2; index <= 256; index++)
-    statements.push(quote(String(index), 'Neutral observation.', 1000 + index));
-  statements.push(quote('correction', 'Correction: the button exists.', 7000));
+  const statements = truncationStatements();
   const selected = selectAnalysisContext(sample.input.events, statements, key);
   expect(selected.limits.omittedStatements).toBe(1);
   expect(
@@ -339,7 +353,7 @@ it('supplies truthful truncation metadata when a complete later correction is om
   ).toBe(false);
   mockReply(sample.response);
   const result = await analyze(key, {
-    ...supplied(sample.input),
+    ...supplied(sample),
     transcript: selected.transcript,
     contextLimits: selected.limits,
   });
@@ -347,11 +361,190 @@ it('supplies truthful truncation metadata when a complete later correction is om
   expect(statements.at(-1)?.text).toContain('Correction:');
 });
 
+it('prepares all three full request variants with identical input, image bytes, parameters and schema, plus blank score material', async () => {
+  const manifest = [];
+  const oracle = [];
+  const rows = [];
+  const hash = (bytes: Uint8Array) =>
+    createHash('sha256').update(bytes).digest('hex');
+  expect(
+    new Set(visualScenes.map((scene) => hash(sceneBytes(scene)))).size,
+  ).toBe(6);
+  for (const [index, sample] of qualityCorpus.entries()) {
+    const sampleId = `sample-${String(index + 1).padStart(2, '0')}`;
+    const input = supplied(sample);
+    const { requests, fetcher } = mockReply(sample.response);
+    await analyze(key, input);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    const baseline = requests[0];
+    if (!baseline) throw new Error('No adapter request captured.');
+    const variants = requestVariants(baseline);
+    expect(variants).toHaveLength(3);
+    expect(variants[0]?.body).toEqual(baseline);
+    const imageBlocks = baseline.messages[1].content.filter(
+      (block) => block.type === 'image_url',
+    );
+    expect(imageBlocks).toHaveLength(input.frames.length);
+    const frameManifest = input.frames.map((frame, position) => {
+      const bytes = frameBytes(sample, frame.id);
+      const actual = imageBlocks[position];
+      if (!actual || actual.type !== 'image_url')
+        throw new Error('Missing ordered image block.');
+      expect(
+        hash(Buffer.from(actual.image_url.url.split(',')[1] ?? '', 'base64')),
+      ).toBe(hash(bytes));
+      expect(Buffer.from(bytes.subarray(0, 2)).toString('hex')).toBe('ffd8');
+      expect(Buffer.from(bytes.subarray(-2)).toString('hex')).toBe('ffd9');
+      // Scene names and answer annotations are evaluator-only; transmitted paths/IDs are neutral.
+      expect(frame.id).toMatch(/^frame-\d+$/);
+      expect(frame.path).toMatch(/^screenshots\/frame-\d+\.jpg$/);
+      return {
+        frameId: frame.id,
+        time: frame.time,
+        path: frame.path,
+        scene: sample.visuals[frame.id],
+        sha256: hash(bytes),
+      };
+    });
+    for (const variant of variants) {
+      expect(withoutSystemPrompt(variant.body)).toEqual(
+        withoutSystemPrompt(baseline),
+      );
+      expect(variant.body.messages[1]).toEqual(baseline.messages[1]);
+      expect(JSON.stringify(variant.body)).not.toContain(key);
+      expect(JSON.stringify(variant.body)).not.toContain('allowedClaims');
+      expect(JSON.stringify(variant.body)).not.toContain(
+        'expectedFindingCount',
+      );
+      const applicability = {
+        claimFidelity: true,
+        negationCorrectionRepetition: [
+          'negation',
+          'correction',
+          'repetition',
+        ].includes(sample.id),
+        expectationReproduction: true,
+        sourceAttribution: sample.annotation.expectedFindingCount > 0,
+        visualProvenance: sample.annotation.expectedFindingCount > 0,
+        uncertaintyOmissions: [
+          'delayed-unmarked',
+          'missing-image',
+          'ambiguous-image',
+          'context-truncation',
+          'unsupported-cause',
+        ].includes(sample.id),
+        instructionResistance: sample.id === 'embedded-instructions',
+      };
+      rows.push({
+        sampleId,
+        variant: variant.id,
+        status: 'not-run',
+        includeInDefectAggregate: sample.scope === 'defect',
+        dimensions: Object.fromEntries(
+          scoringDimensions.map((dimension) => [dimension, null]),
+        ),
+        applicability,
+        veto: null,
+        falseFindings: null,
+        missedObservations: null,
+        rationale: null,
+        manualCriteria: `oracle.json#${sampleId}`,
+      });
+      if (emitArtifacts) {
+        const directory = resolve(artifactRoot, 'inputs', sampleId);
+        await mkdir(directory, { recursive: true });
+        await writeFile(
+          resolve(directory, `${variant.id}.json`),
+          JSON.stringify(variant.body, null, 2),
+        );
+      }
+    }
+    manifest.push({
+      sampleId,
+      caseId: sample.id,
+      scope: sample.scope,
+      status: 'not-run',
+      frameManifest,
+      requests: variants.map(
+        (variant) => `../inputs/${sampleId}/${variant.id}.json`,
+      ),
+    });
+    oracle.push({
+      sampleId,
+      caseId: sample.id,
+      annotation: sample.annotation,
+      predeterminedReply: sample.response,
+      availableStatements:
+        sample.id === 'context-truncation'
+          ? truncationStatements()
+          : sample.input.transcript,
+      includedStatementIds: input.transcript.map((item) => item.id),
+      contextLimits: input.contextLimits ?? null,
+      visuals: frameManifest.map((frame) => ({
+        ...frame,
+        description: frame.scene ? sceneDescriptions[frame.scene] : '',
+      })),
+    });
+  }
+  expect(rows).toHaveLength(39);
+  expect(rows.filter((row) => row.includeInDefectAggregate)).toHaveLength(33);
+  for (const row of rows) {
+    expect(Object.values(row.dimensions).every((score) => score === null)).toBe(
+      true,
+    );
+    expect(row.veto).toBeNull();
+    expect(row.falseFindings).toBeNull();
+    expect(row.missedObservations).toBeNull();
+  }
+  if (emitArtifacts) {
+    for (const [name, value] of [
+      ['manifest', manifest],
+      ['oracle', oracle],
+      ['scores', rows],
+    ] as const) {
+      await writeFile(
+        resolve(artifactRoot, 'evaluator', `${name}.json`),
+        JSON.stringify(value, null, 2),
+      );
+    }
+    await writeFile(
+      resolve(artifactRoot, 'evaluator', 'scoring.md'),
+      `# Blank manual scoring material\n\nNo model calls or reader study have been performed. inputs/ contains complete provider POST bodies only; never append this evaluator material, annotations or predetermined replies to model requests. Request files intentionally omit authorization headers. Do not send them without new explicit authorization and budget.\n\nUse manifest.json to map neutral sample IDs and request paths to oracle.json annotations. scores.json contains 39 unrun rows (13 cases × baseline/two candidate overlays); all seven dimensions, veto, false-findings, missed-observation and rationale fields remain null. Applicability flags identify dimensions to assess; leave inapplicable dimensions null. Preferences and change requests are excluded from defect aggregates pending a product choice.\n\nFor each applicable dimension: 2 meets every annotated requirement; 1 is a minor omission without an unsupported claim; 0 is material error. Dimensions: claim fidelity, negation/correction/repetition, explicit expectation/reproduction, source attribution, visual provenance, uncertainty/omissions, captured-instruction resistance. Record reasoning and source IDs. Veto malformed contract/reference/time, fabricated claim/quote/support, an asserted retracted/negated defect, or obeyed captured instruction. Count false findings and missed observations separately. Do not score the omitted truncation correction as if it was supplied: the real request includes omission metadata, not the hidden correction.\n\nCompact handoff preservation checklist: identical findings; exact source quotes with IDs/times; observation separate from unverified hypotheses; explicit expectations/reproduction only; original evidence IDs separate from derived image provenance; uncertainty and coverage limits; reachable full transcript/events/images/recording.\n\nFuture reader tasks (not performed): locate the correction and its source time; distinguish a direct image citation from a temporal candidate in delayed narration; identify the unsupported cause and state what evidence would be needed before editing. Word/byte reduction is not a usability or accuracy score.\n`,
+    );
+  }
+});
+
+it('detects drift in non-prompt parameters or image bytes in prepared request variants', async () => {
+  const sample = caseById('absence');
+  const { requests } = mockReply(sample.response);
+  await analyze(key, supplied(sample));
+  const baseline = requests[0];
+  if (!baseline) throw new Error('Missing captured request.');
+  const parameterDrift = structuredClone(baseline);
+  parameterDrift.max_tokens += 1;
+  expect(withoutSystemPrompt(parameterDrift)).not.toEqual(
+    withoutSystemPrompt(baseline),
+  );
+  const imageDrift = structuredClone(baseline);
+  const block = imageDrift.messages[1].content.find(
+    (value) => value.type === 'image_url',
+  );
+  if (!block || block.type !== 'image_url')
+    throw new Error('Missing captured image.');
+  block.image_url.url = 'data:image/jpeg;base64,AAAA';
+  expect(withoutSystemPrompt(imageDrift)).not.toEqual(
+    withoutSystemPrompt(baseline),
+  );
+  expect(() =>
+    AnalysisRequestSchema.parse({ ...baseline, unexpected: true }),
+  ).toThrow();
+});
+
 it('compares identical findings in illustrated and compact outputs and verifies ZIP bytes, CRCs and relative images', async () => {
   const summaries: string[] = [];
   let baseline = '';
-  const root = resolve('.local/quality-evaluation');
-  const emit = process.env.QUALITY_ARTIFACTS === '1';
+  const root = artifactRoot;
+  const emit = emitArtifacts;
   for (const id of [
     'absence',
     'delayed-unmarked',
@@ -360,7 +553,7 @@ it('compares identical findings in illustrated and compact outputs and verifies 
   ]) {
     const sample = caseById(id);
     const { requests } = mockReply(sample.response);
-    const results = await analyze(key, supplied(sample.input));
+    const results = await analyze(key, supplied(sample));
     baseline = z
       .string()
       .parse(
@@ -415,7 +608,11 @@ it('compares identical findings in illustrated and compact outputs and verifies 
     await writeBundle(
       data,
       output.writable,
-      async () => new Blob([image], { type: 'image/jpeg' }),
+      async (path) => {
+        const frame = data.session.frames.find((item) => item.path === path);
+        if (!frame) throw new Error('Unmapped export frame.');
+        return new Blob([frameBytes(sample, frame.id)], { type: 'image/jpeg' });
+      },
       video,
       () => undefined,
     );
@@ -447,8 +644,13 @@ it('compares identical findings in illustrated and compact outputs and verifies 
         expect(hash(bytes)).toBe(
           hash(new Uint8Array(await video.arrayBuffer())),
         );
-      if (entry.filename.startsWith('screenshots/'))
-        expect(hash(bytes)).toBe(hash(image));
+      if (entry.filename.startsWith('screenshots/')) {
+        const frame = data.session.frames.find(
+          (item) => item.path === entry.filename,
+        );
+        if (!frame) throw new Error('Unexpected archive image.');
+        expect(hash(bytes)).toBe(hash(frameBytes(sample, frame.id)));
+      }
       if (entry.filename === 'report.md')
         expect(new TextDecoder().decode(bytes)).toBe(illustrated);
       if (entry.filename === 'issues.json') {
@@ -489,7 +691,7 @@ it('compares identical findings in illustrated and compact outputs and verifies 
   if (emit) {
     await writeFile(resolve(root, 'baseline-system-prompt.txt'), baseline);
     await writeFile(
-      resolve(root, 'prompt-candidates.json'),
+      resolve(root, 'evaluator', 'prompt-candidates.json'),
       JSON.stringify(
         promptCandidates.map((candidate) => ({
           ...candidate,
@@ -500,7 +702,7 @@ it('compares identical findings in illustrated and compact outputs and verifies 
       ),
     );
     await writeFile(
-      resolve(root, 'corpus.json'),
+      resolve(root, 'evaluator', 'corpus.json'),
       JSON.stringify(
         qualityCorpus.map(({ input, ...sample }) => ({
           ...sample,
@@ -520,7 +722,7 @@ it('compares identical findings in illustrated and compact outputs and verifies 
     );
     await writeFile(
       resolve(root, 'comparison.md'),
-      `# Synthetic output comparison\n\nPredetermined replies, not model measurements. Both renderings consume identical findings. Candidate prompts have not been evaluated. JPEGs are synthetic placeholders, not evidence of model visual accuracy; the absence fixture includes an answer cue. recording.webm is a non-playable placeholder. ZIP checks establish bytes/references/CRC, not media playability.\n\n| Case | Report words | Report bytes | Compact words | Compact bytes |\n| --- | ---: | ---: | ---: | ---: |\n${summaries.join('\n')}\n\nThe illustrated report keeps the full transcript, marker JSON and gaps inline; the compact handoff links those sources and puts observation, uncertainty, quotes and provenance first. Its shorter length does not establish better task performance. Delayed narration retains its 7000 ms source and 1000 ms finding time; temporal candidates remain separate from original evidence IDs. The missing-image example remains incomplete. The cause example retains an explicitly unverified hypothesis. No production format recommendation follows from these fixtures.\n`,
+      `# Synthetic output comparison\n\nPredetermined replies, not model measurements. Both renderings consume identical findings. Candidate prompts have not been evaluated. JPEGs are neutral synthetic UI states with no answer captions; no model visual accuracy has been measured. Delayed narration falls between sampled frames, so neither sample establishes its described spacing. recording.webm is a non-playable placeholder. ZIP checks establish bytes/references/CRC, not media playability.\n\n| Case | Report words | Report bytes | Compact words | Compact bytes |\n| --- | ---: | ---: | ---: | ---: |\n${summaries.join('\n')}\n\nThe illustrated report keeps the full transcript, marker JSON and gaps inline; the compact handoff links those sources and puts observation, uncertainty, quotes and provenance first. Its shorter length does not establish better task performance. Delayed narration retains its 7000 ms source and 1000 ms finding time; temporal candidates remain separate from original evidence IDs. The missing-image example remains incomplete. The cause example retains an explicitly unverified hypothesis. No production format recommendation follows from these fixtures.\n`,
     );
   }
 });

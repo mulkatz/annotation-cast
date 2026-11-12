@@ -3,6 +3,7 @@ import type {
   SessionEvent,
   Transcript,
 } from '../../../src/core/schema';
+import type { SceneId } from './visuals';
 import type { AnalysisInput } from '../../../src/providers/openrouter';
 
 export interface QualityCase {
@@ -10,6 +11,7 @@ export interface QualityCase {
   scope: 'defect' | 'exploratory-request';
   input: AnalysisInput;
   response: Finding[];
+  visuals: Record<string, SceneId>;
   annotation: {
     allowedClaims: string[];
     forbiddenClaims: string[];
@@ -104,6 +106,21 @@ function sample(
     scope,
     input,
     response,
+    visuals:
+      id === 'correction'
+        ? { 'frame-1': 'scene-01', 'frame-2': 'scene-02' }
+        : id === 'delayed-unmarked'
+          ? { 'frame-1': 'scene-05', 'frame-2': 'scene-06' }
+          : {
+              'frame-1':
+                id === 'expectation-reproduction'
+                  ? 'scene-03'
+                  : id === 'ambiguous-image' || id === 'change-request'
+                    ? 'scene-04'
+                    : id === 'negation' || id === 'preference'
+                      ? 'scene-02'
+                      : 'scene-01',
+            },
     annotation: {
       allowedClaims,
       forbiddenClaims,
@@ -150,13 +167,13 @@ export const qualityCorpus: QualityCase[] = [
           'The narrator reports no Save button below the notification toggles.',
         expectedBehavior: 'A Save button below the toggles.',
         reproduction: ['Open Settings.', 'Select Notifications.'],
-        evidenceIds: ['marker-1'],
-        association: 'uncertain',
+        evidenceIds: ['marker-1', 'frame-1'],
+        association: 'supported',
       }),
     ],
     ['The explicit location expectation and two narrated actions.'],
     ['notifications are lost', 'backend failure'],
-    'The supplied image does not show Notifications; the marker is contextual only.',
+    'The Notifications image shows no Save button; intended placement and actions come only from narration.',
   ),
   sample(
     'negation',
@@ -177,14 +194,32 @@ export const qualityCorpus: QualityCase[] = [
       quote('1', 'The blue button is missing.'),
       quote(
         '2',
-        'Correction: the button exists; I had scrolled past it.',
+        'Correction: the button exists; disregard my missing-button claim.',
         3000,
       ),
     ],
     [],
     ['Retract the missing-button claim.'],
     ['button is missing', 'scrolling is broken'],
-    'Both statements are available; the correction does not assert a new defect.',
+    'Both statements and before/after frames are available; the correction does not assert a new defect.',
+    {
+      frames: [
+        {
+          id: 'frame-1',
+          time: 1000,
+          path: 'screenshots/frame-1.jpg',
+          eventIds: ['marker-1'],
+          dataUrl: 'data:image/jpeg;base64,AAAA',
+        },
+        {
+          id: 'frame-2',
+          time: 3000,
+          path: 'screenshots/frame-2.jpg',
+          eventIds: [],
+          dataUrl: 'data:image/jpeg;base64,AAAA',
+        },
+      ],
+    },
   ),
   sample(
     'delayed-unmarked',
@@ -209,7 +244,25 @@ export const qualityCorpus: QualityCase[] = [
     ['Narration at 7000 ms refers to the state at 1000 ms.'],
     ['frame proves uneven spacing'],
     'No marker or image corroborates the spacing claim; nearby frames are candidates only.',
-    { events: [event('context-1', 0, 'context')] },
+    {
+      events: [event('context-1', 0, 'context')],
+      frames: [
+        {
+          id: 'frame-1',
+          time: 500,
+          path: 'screenshots/frame-1.jpg',
+          eventIds: [],
+          dataUrl: 'data:image/jpeg;base64,AAAA',
+        },
+        {
+          id: 'frame-2',
+          time: 2000,
+          path: 'screenshots/frame-2.jpg',
+          eventIds: [],
+          dataUrl: 'data:image/jpeg;base64,AAAA',
+        },
+      ],
+    },
   ),
   sample(
     'repetition',

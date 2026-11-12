@@ -26,7 +26,8 @@
     "test:floating": "node scripts/floating-test.mjs",
     "walkthrough": "node scripts/walkthrough.mjs",
     "test:quality": "vitest run tests/quality-evaluation.test.ts",
-    "eval:quality": "node scripts/quality-evaluation.mjs"
+    "eval:quality": "node scripts/quality-evaluation.mjs",
+    "fixtures:quality": "node scripts/quality-fixtures.mjs"
   },
   "dependencies": {
     "@zip.js/zip.js": "^2.8.7",
