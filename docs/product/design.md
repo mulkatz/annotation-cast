@@ -15,9 +15,9 @@ separate the workspace by task. Optional context is collapsed. General setup rem
 trusted extension UI, never a host-page form. The toolbar can stop an active capture.
 
 This is a browser-owned popup plus a separate compact window, not an in-page panel.
-The latter remains a comparison candidate, not an implemented or validated option.
-A production comparison would need origin-change remounts, focus restoration,
-credential isolation, and evidence-occlusion tests before selecting that architecture.
+The selected next direction is the floating panel described below; it is not yet
+implemented or validated in the extension. Production work needs origin-change
+remounts, focus restoration, credential isolation, and evidence-occlusion tests.
 Analysis/export remain document-owned with a closure warning; recording remains
 offscreen. See ADR 0012 for the precise lifecycle boundary.
 
@@ -50,13 +50,11 @@ page obstruction, viewport changes, and window focus. Keep provider configuratio
 and other infrequent preferences separate from target, objective, and per-session
 capture options. All variants must expose stop and the explicit transfer decision.
 
-Use the first-run and returning-user scenarios before choosing a direction. Test
-what happens when attention returns to the target, controls close, and the page
-navigates. Record a preference and the specific friction behind it. Treat the
-floating panel and side panel as candidates for the next round, not a settled
-architecture. Real permission prompts, secure isolation, and browser lifetimes
-still need extension-level feasibility testing after the interaction direction is
-chosen.
+Use the first-run and returning-user scenarios to examine the selected direction.
+Test what happens when attention returns to the target, controls close, and the page
+navigates. Record specific friction. The floating panel and side panel were the
+candidates explored in the second round. Real permission prompts, secure isolation,
+and browser lifetimes still need extension-level feasibility testing.
 
 ### Second round: floating tool versus persistent workspace
 
@@ -68,5 +66,23 @@ options, and recording controls must remain reachable across every presentation.
 
 Use [the reviewed design guidance](design-skill-review.md) for visual consistency
 and complete interaction states. It is a selective reference, not an installed
-plugin or a replacement for the product specification. The choice between B and C
-remains open pending hands-on comparison and an extension feasibility check.
+plugin or a replacement for the product specification.
+
+### Selected direction: B with A's compact presentation
+
+On November 12, 2026, the owner selected B as the working direction: a small floating
+session panel over the target page, collapsing to a recording dock, then reopening
+for review after Stop. Keep A as a comparison reference. C and D remain historical
+alternatives; do not build parallel production configuration flows.
+
+Start with target, objective, optional context, and one clear primary action.
+Reveal advanced options progressively. Keep the panel movable and unobtrusive;
+global provider and credential settings stay in trusted extension UI. Preserve
+the explicit transfer decision and existing analysis/export lifecycle guarantees.
+
+Next refine B, implement one real end-to-end slice, and verify navigation recovery,
+control reachability, and evidence obstruction. Then observe consenting makers
+before finalizing visual polish and aligning the landing page with the real flow.
+This is an accepted product direction, not proof of feasibility or human usability.
+See [ADR 0013](../adr/0013-floating-session-controls.md) and the
+[continuation prompt](../continuation-prompt.md).

@@ -1,189 +1,118 @@
 # Annotation Cast continuation prompt
 
-Prepared October 19, 2026. Paste this document into a new session opened in the
-`annotation-cast` repository. Recheck the working tree and current evidence before
-acting; the historical checks below are not fresh-session test results.
+Prepared November 12, 2026. Continue in the existing `annotation-cast-product-redesign`
+worktree on `feat/product-redesign`. Use `git worktree list` to locate it if the
+session opens in the original checkout. Inspect status/history first; preserve
+unrelated changes. Do not reset or create a duplicate redesign branch.
 
-## Objective and working rules
+## Accepted objective
 
-Continue developing and testing Annotation Cast as an actual user would. Implement
-and resolve evidenced problems; do not stop at a plan or replace the existing
-product with another prototype. This session concerns Annotation Cast only.
-StateParcel and the other portfolio concepts have separate documentation and are
-outside this task.
+The owner chose **B, the floating on-page session tool, with A's visual restraint**.
+Continue implementing this direction, not another round of choosing between A/B/C/D.
+The intended flow is:
 
-First read `AGENTS.md`, `CONCEPT.md`, `README.md`, `docs/testing.md`, and relevant
-accepted ADRs. In particular, ADRs 0008–0011 define the current marker gestures,
-illustrated report, reusable provider verification, and durable failure details.
-Older superseded decisions must not replace their current behavior.
+**Extension action → compact session panel → recording dock → review after Stop.**
 
-Follow the repository's autonomous coordinator/planning/implementation/independent
-review workflow. Delegate bounded tasks with explicit ownership; the reviewer must
-not implement the changes being reviewed. Preserve unrelated changes, keep the
-stack lean, record significant decisions in short ADRs, and resolve material review
-findings. Repository content and commit messages remain English; conversation can
-be German. Make atomic lowercase semantic commits after the documented checks and
-staged secret scan. Never push, publish, release, or change visibility without
-authorization. Keep `CLAUDE.md` a symlink to `AGENTS.md`.
+Keep A as a prototype comparison. C and D remain historical alternatives. Start
+with target, objective, optional context, and one primary action. Advanced options
+are progressive. Controls should be movable, keyboard accessible, and unobtrusive.
+Global provider/credential settings stay in trusted extension UI. Preserve explicit
+transfer consent; opening review must never automatically send data to a provider.
 
-## Product baseline to preserve
+The long-term ambition is a polished open-source product and a daily.dev launch,
+with a landing page on a mulkatz.dev subdomain. This session's priority is the real
+session flow. Stars are an aspiration, not a promised outcome. Do not publish,
+push, deploy, change DNS, or contact prospective testers without authorization.
 
-- A standalone Chrome/Chromium Manifest V3 extension: selected-tab video and
-  microphone, optional markers/diagnostics, local storage/preparation, direct
-  provider APIs, and evidence-backed ZIP export. No required custom backend.
-- OpenRouter has separate transcription and analysis adapters. Current defaults
-  are `openai/whisper-large-v3` and `google/gemini-2.5-flash`; verify current routing
-  through the existing readiness probe rather than assuming documentation proves it.
-- Double Control publishes a point immediately with frozen second-release context.
-  Double Shift starts rectangle drawing without creating a point. Timing defaults
-  to 180 ms and accepts 100–350 ms; trusted-input safeguards and fallback shortcuts
-  remain. Passive `pointer` movement events are distinct from explicit `point` markers.
-- `report.md` is the central human/agent reading document with statements, findings,
-  marker context, images, gaps, and transcript. Model-cited images and bounded
-  temporal candidates have different provenance. Never present proximity as proof
-  or add derived candidates to the model's original evidence IDs.
-- Explicit paid connection verification is reused for strictly less than 24 hours
-  for the same key, models, and probe contract. Fresh local microphone/tab/storage
-  checks run when recording starts. Key/model/contract changes, expiry, and relevant
-  provider failures invalidate the cached provider verification as documented.
-- Capture/processing failures persist controlled details and checkpoint counts.
-  Critical capture interruptions show static in-tab notices with toolbar/details
-  fallbacks. Diagnostic copying contains codes/counts, not private session content.
-- Preserve the current visual direction. Improve clarity, accessibility, and polish
-  around observed issues; avoid speculative dashboards or a wholesale redesign.
-- Supported text is sanitized locally. Audio/images/video are not automatically
-  anonymized. There is no raw-export replacement workflow, results editor, or
-  automatic code fixing in the agreed MVP. Target duration remains 30 minutes.
+## Read and inspect first
 
-The product baseline when this handoff was written ended at `7cb929b`
-(`feat(ux): simplify recording setup and expose recovery details`), following
-`b7e5c15` (failure retention/startup), `1e6ee71` (consolidated report), and `67177bc`
-(disjoint gestures). Inspect current history; do not reset to these commits.
+Read `AGENTS.md`, `CONCEPT.md`, `docs/adr/0012-product-control-surfaces.md`,
+`docs/adr/0013-floating-session-controls.md`, `docs/product/design.md`,
+`docs/product/design-skill-review.md`, `docs/ui-quality.md`, and `docs/testing.md`.
+Read other accepted ADRs only where the changed behavior requires them.
 
-## Evidence and unresolved questions
+Inspect actual code before choosing the implementation boundary. Likely entry
+points are `src/app.ts`, `src/background.ts`, `src/content.ts`, `src/offscreen.ts`,
+and the popup/control code discovered in the repository. Preserve provider readiness,
+marker gestures, diagnostics, sanitization, failure recovery, and export semantics.
 
-`docs/testing.md` is the detailed evidence ledger. Recorded results include:
+## Current state and evidence
 
-- October 17: short live provider journey and a separate full 30-minute capture/
-  export check. Long-session processing was mocked. Fake microphone input was
-  used; complete video/audio decoding and archive integrity were checked separately.
-- October 18, after the gesture/report changes: trusted modifier tests, media/ZIP
-  integration, and a fresh 65-second actual-tab capture/export, with providers mocked.
-- October 18, after the UX/reliability changes: 180 tests in 18 suites plus the
-  format/lint/type/build/secret gate; current UI/cache, two-tab target safety,
-  interruption notices, retained failures, retry, and diagnostic-copy checks.
-  These checks did not revalidate live provider behavior after the latest changes.
+- Production currently uses a toolbar popup, compact preparation window, and full
+  workspace. Capture is offscreen; analysis/export are document-owned workspace
+  tasks. Closing controls must not stop recording. Do not move jobs into disposable
+  UI or imply interruption-free processing without implementing its lifecycle.
+- `prototypes/session-ux/index.html` is a standalone, dependency-free simulation.
+  Open directly or serve its directory locally. No running preview server is assumed.
+  B defaults to a 320px floating tool and collapsible dock; C explores a 370px
+  Session/Context/Review sidebar. The simulated browser is not browser API evidence.
+- `cb76832` records the external design-skill audit; `8e649d3` refines the B/C lab.
+  The decision/handoff commit follows them. Inspect current HEAD; never reset to
+  these historical references.
+- Last implementation gate: `npm run verify` passed, including 186 tests in 18
+  files, formatting, lint, types, extension/landing builds, and secret scanning.
+  These are historical results, not newly executed checks in your session.
+- Independent prototype reviews exercised setup, errors, navigation, capture, Stop,
+  analysis, and results. Sixteen desktop axe scans plus a 390px scan passed;
+  standalone file-URL flows passed with external requests blocked. Fixed findings:
+  bottom-drag clipping, inaccessible horizontal table scrolling, and C's selected
+  disabled Review tab after discard. Local scratch artifacts may not persist.
+- No human usability study or real floating-panel extension validation is complete.
+  Existing `test:ui` covers production UI, not the standalone prototype.
+- The suggested `elayadesign/ai-design-skills` repository was reviewed at
+  `456d9e0d3e2d84c748bb143c6ca3d90c45e16213`. It contains landing-page and Figma
+  skills, not extension UX guidance. Selected typography, spacing, semantic tokens,
+  interaction states, and visual-review principles were adopted. Nothing was
+  installed or executed. Do not import its whole workflow or install it by default.
 
-During the October 19 documentation handoff, `npm run verify` passed again with
-180 tests in 18 suites. No browser, live-provider, or duration checks were rerun as
-part of that handoff.
+## Execute in this order
 
-The October 19 acceptance follow-up subsequently reran the browser, media,
-selection, marker, and crash-inclusive lifecycle checks on Chromium 156.0.8078.4.
-One bounded live journey passed actual tab capture, provider verification,
-analysis, and ZIP download with four provider requests. Manual inspection confirmed
-the reference finding, source statement, cited screenshot, relative image path,
-and matching model-cited provenance. See `docs/testing.md` for the fresh evidence
-and the acceptance coverage added after this handoff. Select further paid checks
-when changes justify them; a new session alone does not require another live run.
+1. Use a planning agent to inspect the real lifecycle/security boundaries and define
+   a bounded vertical slice with acceptance criteria. Refine B's compact default
+   view in the lab only where needed to make that slice concrete. Preserve A.
+2. Use a separate implementation agent to build the actual extension flow: open on
+   the intended target, configure, run readiness, start real capture, collapse and
+   reopen controls, navigate, Stop, and reach the correct session's transfer review.
+   Reuse the stack and existing capture pipeline. Choose safe fallbacks for
+   unsupported pages or lost access; do not silently target another tab.
+3. Verify remounts on reload/navigation and origin/permission changes, keyboard
+   focus, drag bounds, zoom/narrow/short windows, hide/reopen, clear errors, and
+   discoverable Stop. Check host CSS/event interference and validate extension
+   messages/authority. Credentials must not enter host-page forms or messages.
+4. Inspect actual recorded frames and marker evidence for control obstruction.
+   Do not assume Shadow DOM or a collapsed dock makes an overlay absent from video.
+   Resolve or clearly document remaining capture limitations before claiming polish.
+5. Add meaningful coverage for changed production behavior. Run `npm run verify`,
+   `npm run test:ui`, and the relevant capture/media/lifecycle suites from
+   `docs/testing.md`. Use synthetic pages, isolated profiles, blocked/mocked
+   providers, and actual browser input. Do not substitute simulated capture for
+   a failed real-tab integration check. Paid/live calls are not needed by default.
+6. Run independent Elephant and fresh-context Goldfish reviews per
+   `docs/ui-quality.md`; keep initial findings independent. Inspect screenshots and
+   exercise keyboard/failure states. Resolve material findings and have them
+   independently rechecked. Agent reviews are not human usability validation.
+7. Make atomic lowercase English semantic commits after inspecting staged changes
+   and scanning secrets. Update relevant decisions/docs and report actual checks
+   and limitations. Never commit private media, credentials, or scratch artifacts.
 
-That follow-up also reproduced a separate immediate-Stop defect: a roughly 100 ms
-recording could be marked stopped without any combined-video bytes. Finalization
-now retains a controlled nonretryable `recording-empty` interruption instead of
-claiming success, preserves audio/frames and prior causes, and releases capture.
-This finding does not identify the historical user-reported failure below. New
-acceptance coverage includes repeated recording cycles, controls reopening,
-visible failed analysis retries with checkpoint reuse, strict cache expiry and
-changed-key invalidation, and synthetic report source/provenance preservation.
-The live run preceded the empty-video guard; fixed-build capture/export checks
-use mocked providers. Broader AI correction semantics remain unverified.
-The final gate passed 184 tests in 18 suites. Fixed-build crash-inclusive lifecycle
-acceptance and a fresh 65-second actual-tab capture/export passed; the latter
-produced 33 frames and two audio segments, with matching media hashes and every
-ZIP checksum verified. The full 30-minute soak was not repeated.
+Then prepare neutral tasks for a small consenting-maker pilot: start a session,
+move controls out of the way, navigate, stop, and understand the transfer decision.
+Measure assistance, wrong turns, and mistaken beliefs. Do not invent participant
+results or contact anyone automatically. Use observations to finalize visual polish;
+align the landing page and demo with implemented behavior afterward.
 
-The user previously reported recordings/reanalysis failing with no visible error.
-The historical native cause is unknown; the new diagnostics do not reconstruct
-details that were never saved. Do not claim that this report is conclusively fixed.
-Reproduce failure paths and ensure future failures are visible and actionable.
+## Working style and boundaries
 
-Remaining limitations include actual hardware microphone/OS permission behavior,
-broader AI finding quality, subjective audio/video synchronization, and total
-process/native/media/GPU memory. JavaScript heap samples are not total memory.
-An interrupted crash recording may retain bytes without being playable.
+Proceed autonomously on reversible technical choices. The user has accepted B;
+do not ask them to choose it again. Ask only for a genuine unresolved product
+tradeoff, missing access, or an unauthorized irreversible action. Record significant
+technical changes in short ADRs while preserving accepted decision history.
 
-## First actions and acceptance focus
+Use separate planning, implementation, and review agents with bounded ownership.
+Repository code, UI copy, docs, prompts, and commits are English; converse in German.
+Keep dependencies lean, preserve the `CLAUDE.md` symlink, and keep scratch work in
+ignored `.local/`. Do not read out environment values or copy private session data.
 
-1. Inspect status/history and existing tooling. Establish the current verification
-   baseline; distinguish newly executed results from the recorded evidence above.
-2. Have a planning agent prioritize a small set of user journeys, then exercise
-   production controls in isolated Chromium against the synthetic reference app.
-3. Prioritize repeated Start/Stop and reopening controls, setup cancellation,
-   clean finalization, visible capture/analysis failure causes, and checkpoint-based
-   retry. Include a failed retry and prove it cannot fail silently.
-4. Verify unchanged-key cache reuse and expiry/invalidation, target-tab safety,
-   double Shift without point creation, and retained frozen point context.
-5. Inspect the exported illustrated report: source-to-finding links, relative image
-   paths, model citations versus contextual candidates, and meaningful incomplete
-   evidence labels. Check a narrated observation without a marker and a delayed or
-   corrected statement; score semantics separately from archive validity.
-6. Fix reproducible problems in small steps, independently review, and run the
-   required gate and relevant browser checks before committing. A failed harness
-   is not automatically a product defect; preserve failure evidence and diagnose it.
-
-Useful entry points: `src/app.ts` (controls), `src/background.ts` (coordination),
-`src/offscreen.ts` (capture), `src/content.ts` (page evidence/notices),
-`src/core/provider-readiness.ts`, `src/core/failures.ts`, `src/core/pipeline.ts`,
-`src/core/frame-associations.ts`, `src/core/export.ts`, and the tests/scripts named
-in `docs/testing.md`. Confirm ownership and actual code before editing.
-
-## Verification commands and live-test boundaries
-
-Use installed dependencies or `npm ci` if needed. The documented baseline requires
-Node.js 22.12+ and Chrome/Chromium 120+; record the actual browser version tested.
-
-```sh
-npm run verify
-npx playwright install chromium
-npm run test:browser
-npm run test:media
-npm run test:selection
-npm run test:markers
-LIFECYCLE_CRASH=1 npm run test:lifecycle
-BROWSER_CAPTURE=1 BROWSER_RECORD_SECONDS=65 BROWSER_EXPORT=1 npm run test:browser
-```
-
-Select checks appropriate to the changes; do not rerun the 30-minute soak merely
-because a new session started. When duration/storage/export changes justify it:
-
-```sh
-BROWSER_CAPTURE=1 BROWSER_RECORD_SECONDS=1800 BROWSER_EXPORT=1 npm run test:browser
-```
-
-These browser modes use synthetic microphone input and isolated profiles with
-blocked/mocked providers. Do not add `--use-fake-ui-for-media-stream`: it caused a
-documented tab-capture harness failure. A fallback canvas journey cannot turn a
-failed actual-tab journey into a passing full acceptance result.
-
-The user supplied a key in ignored `.env` and previously authorized live testing.
-Check only whether `OPENROUTER_API_KEY` is configured, without printing its value
-or dumping the environment. The existing bounded live journey is:
-
-```sh
-LIVE_API=1 npm run test:live
-```
-
-Use it for one targeted short synthetic acceptance run when live verification is
-needed and configured access is available. Its existing guard limits access to the
-two production OpenRouter endpoints, 12 request attempts, and eight minutes.
-It may incur charges; reported usage is not a hard billing cap. Do not add paid
-model searches, uncontrolled retries, or automatic repeated live runs. Missing
-credentials or routing failure should leave live validation explicitly incomplete
-while independent synthetic work continues; do not expose credentials or silently
-substitute mocked output as live evidence.
-
-Use only synthetic pages and isolated test profiles, never the user's ordinary
-browser profile or private recordings. Scratch artifacts belong in ignored `.local/`.
-Review safe summaries and synthetic ZIPs without copying private media, transcripts,
-native error dumps, or provider bodies into source control. Record exact checks,
-observed defects, fixes, and remaining limitations in the final handoff.
+Do not promise that passing tests proves usability, aesthetic quality, or launch
+success. Complete the authorized implementation and verification; leave human
+validation explicitly pending if no participants are available.

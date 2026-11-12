@@ -2,6 +2,9 @@
 
 Status: Accepted · Date: 2026-11-10
 
+The primary session-preparation surface is superseded by
+[ADR 0013](0013-floating-session-controls.md). Other lifecycle and security decisions remain.
+
 ## Context
 
 ADR 0002 placed setup, recording, analysis, and results in one extension page.
