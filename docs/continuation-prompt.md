@@ -6,11 +6,12 @@ changes. Do not reset or recreate the redesign branch.
 
 Implementation checkpoint: `68edccd` (`feat: add isolated floating session controls`).
 Local walkthrough checkpoint: `640248b` (`test: add local floating-session walkthrough`).
-Validation/pilot documentation checkpoint: `80091bf`. The remote is `origin`; the
-handoff push targets `origin/feat/product-redesign`, not `main`. Check the actual
-local/remote state rather than assuming these checkpoints are still HEAD. The owner
-authorized committing and pushing this handoff; no merge, release, deployment,
-DNS change, paid call, or tester outreach was authorized.
+Validation/pilot documentation checkpoint: `80091bf`. Evaluation foundation checkpoint:
+`180af96`; neutral visuals and prepared comparison inputs: `87a339b`. Check actual
+local/remote state rather than assuming these checkpoints are still HEAD. Earlier
+handoff push authorization was limited to that handoff; do not infer authorization
+to publish the new workshop. No current push, merge, release, deployment, DNS change,
+paid call, or tester outreach is authorized.
 
 ## Accepted direction and implemented state
 
@@ -35,13 +36,62 @@ tab. A host can obscure/remove its container, so toolbar recovery remains necess
 Visible controls appear in captured media. Hide clears subsequent frames, not earlier
 recorded overlays. No cropping/masking or invisible-overlay guarantee was added.
 
-## Next active task: prompt and output quality exploration
+## Next active task: a separate visual exploration workshop
 
-The owner will try the UI later and explicitly chose to finish the BYOK product
-before adding managed AI infrastructure. Continue autonomously with prompt/output
-quality exploration; do not wait for the owner walkthrough or restart UI redesign.
-Hosted credits, subscriptions, accounts, billing, and server infrastructure are
-deferred. Keep the existing MIT license; no license change was requested.
+The owner wants to explore a distinctive visual language in a fresh session:
+colors, shapes, typography, density and graphic character. PostHog (described by
+the owner as bold/angular) and Cloudflare are inspirations, not a selected style.
+A substantially different direction is also welcome. The previous visual restraint
+is a starting point rather than a restriction on this exploration.
+
+Create an independent local web project, provisionally `annotation-cast-design-lab`,
+beside the product worktree, with its own package scripts and Git history. Recheck
+whether that destination already exists before creating anything; preserve existing
+work. This workshop has not been created by the documentation handoff. Do not build
+it inside the extension, replace `prototypes/session-ux/index.html`, or import live
+capture/provider/storage infrastructure. Use synthetic content and simulated states.
+Keep the product branch intact while the workshop evolves independently.
+
+Read `AGENTS.md`, `CONCEPT.md`, ADRs 0013/0014, `docs/product/design.md` and
+`docs/ui-quality.md` before planning. Then:
+
+1. Inspect the actual implemented surfaces as references. Preserve B's interaction
+   flow and safety boundaries; keep prototype A unchanged. The question is visual
+   language, not another interaction-placement selection.
+2. Research current official PostHog and Cloudflare references. Record which pages
+   were inspected and distinguish marketing design from working product UI. Do not
+   infer dashboard behavior from a landing page or copy another brand's identity.
+3. Build the reusable local workshop and three genuinely different initial visual
+   directions: an expressive/angular hypothesis inspired by the owner's PostHog cue,
+   an infrastructure-oriented hypothesis informed by Cloudflare research, and an
+   independent alternative. Let research inform the hypotheses; no preset colors or
+   imitation are required. Each direction needs a coherent palette, type hierarchy,
+   shapes, borders, spacing and icon/graphic treatment, not just a palette swap.
+4. Show identical content and capabilities in every direction: floating setup over
+   the same synthetic target, recording dock, explicit transfer review and an
+   evidence-backed finding. Include primary, secondary, focus, disabled, loading and
+   failure states. Keep provider settings separate and Stop/Hide discoverable.
+5. Make iteration practical: a direction/iteration gallery, side-by-side comparison
+   and focused previews. Preserve earlier iterations instead of overwriting them.
+   Keep tokens and fixture data separate from the comparison shell. Start lean;
+   do not add accounts, a backend, capture or provider integrations.
+6. Present concrete runnable previews and screenshots at representative widths and
+   zoom. Compare distinctiveness, hierarchy, readability, target-page obstruction,
+   contrast and keyboard operation. Explain tradeoffs, including which compact-
+   handoff details must survive the chosen treatment. A moodboard alone is insufficient.
+7. Use separate planning/implementation agents and independent initial Elephant and
+   fresh-context Goldfish reviews per `docs/ui-quality.md`. Resolve material findings
+   without treating agent opinion as a human taste or usability study. The owner
+   selects a visual direction before any separate production integration task.
+
+The first deliverable is a working local exploration workshop with three comparable
+visual directions and room for successive iterations. No production style rollout,
+landing/demo replacement, owner functional walkthrough or participant study is part
+of this task. Local previews are authorized; publication, uploads, new paid tools,
+provider calls and outreach are not. Keep conversation German and project content
+English. BYOK remains the product model; managed infrastructure is deferred.
+
+## Completed prompt/output preparation and deferred model comparison
 
 The provider-free evaluation foundation is now implemented. Read
 [the evaluation guide](quality-evaluation.md), `AGENTS.md`, `CONCEPT.md`, ADRs 0003,
@@ -79,8 +129,8 @@ merge; a correction at 151000 ms is absent from the first batch's 150000 ms narr
 window; context budgets can omit whole correction statements. References alone do
 not establish semantic support. Prompt wording cannot recover omitted evidence.
 
-Next work should use this foundation rather than add more canned responses as a
-substitute for model evidence. No prompt-quality improvement or output-format
+When prompt/output evaluation resumes, use this foundation rather than add more
+canned responses as a substitute for model evidence. No prompt-quality improvement or output-format
 replacement is established. A measured model comparison requires explicit live-call
 authorization and a bounded budget; until then, review fixtures and local artifacts
 or address independently evidenced defects only. Any proposed production format or
@@ -126,7 +176,7 @@ not established.
 ## Deferred product validation
 
 The floating UI implementation/review stage is complete. Resume these steps when
-the owner is available; meanwhile use the active prompt/output task above:
+the owner is available; meanwhile use the separate visual-workshop task above:
 
 1. Inspect the worktree, branch and recent commits, then read the sources above.
    Treat previous test results as recorded evidence, not newly executed checks.

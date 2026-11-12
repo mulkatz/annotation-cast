@@ -31,6 +31,28 @@ working controls retain familiar form semantics and restrained motion. Use local
 system fonts and CSS/SVG illustration, with no tracking or third-party embeds.
 The direction is provisional until the owner reviews the concrete alternatives.
 
+### Separate visual exploration workshop
+
+The owner has reopened visual-language exploration: the product should feel
+distinctive, with PostHog and Cloudflare as possible inspirations and room for an
+independent alternative. Colors, shapes, typography and graphic character may move
+beyond the current restraint. The selected B interaction flow remains the product
+baseline; prototype A stays unchanged as a reference.
+
+Explore in an independent local web project, provisionally
+`annotation-cast-design-lab`, with its own scripts and history. It has not yet been
+created. Use synthetic content and simulated states, separate from extension capture,
+storage and provider infrastructure. Keep successive iterations available in a
+gallery with side-by-side and focused previews.
+
+The initial comparison should show three coherent visual directions across the same
+floating setup, recording dock, explicit transfer review and illustrated finding.
+Compare type hierarchy, color, shapes, density, contrast and interaction states,
+rather than recoloring one layout. Research current official references and separate
+marketing styling from product UI. The owner selects a direction before production
+integration. See [the continuation prompt](../continuation-prompt.md) for the scoped
+fresh-session task; no new visual direction is accepted by this handoff.
+
 ## Next validation
 
 Observe first-run and returning makers with their consent. Measure ability to
