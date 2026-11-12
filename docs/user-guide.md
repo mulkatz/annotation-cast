@@ -14,23 +14,33 @@ Node.js 22.12+ and Chrome/Chromium 120+ are required.
 1. Open `chrome://extensions` and enable **Developer mode**.
 2. Choose **Load unpacked** and select this repository's `dist` directory.
 3. Pin **Annotation Cast** to the toolbar. Open the web app you want to test and
-   click the extension button on that tab. The quick-controls popup opens.
-   Choose **Set up your connection** to open the persistent compact workspace.
-4. In **Settings**, enter and save your personal OpenRouter key. If needed,
-   save a marker tap interval between 100 and 350 ms; the default is 180 ms. Saved
-   timing applies to the next recording and is locked while recording.
+   click the extension button on that tab. A compact floating panel opens.
+4. Choose **Set up connection** to open trusted **Settings**. Enter and save your
+   personal OpenRouter key. If needed, save a marker tap interval between 100 and
+   350 ms; the default is 180 ms. Timing is locked while recording.
 5. Select **Verify connection**. The bundled synthetic audio/image requests may
-   incur small API charges. Success is reused for strictly less than 24 hours for the
-   same key, models, and probe contract. Changes, expiry, or relevant authentication,
-   model-access, and compatibility failures require a new explicit verification.
-6. Switch to **Record**, add optional session context, and select **Start recording**.
-   Speak during the automatic microphone check; tab
-   access, storage, and optional diagnostics are also checked. Return to the selected
-   tab to narrate. Stop from the workspace or the toolbar popup. Future sessions
-   use **Prepare session** in the popup without repeating general setup.
-7. Open **Sessions**, review the transfer overview, select **Start analysis**, then
-   **Download ZIP**. Keep this workspace open during analysis and export. Closing it
-   can interrupt processing; completed checkpoints remain available for retry.
+   incur small API charges. Success is reused for strictly less than 24 hours for
+   the same key, models, and probe contract. Verification is always explicit.
+   Allow microphone access in Settings if the browser has not granted it yet.
+6. Return to the target page and reopen the toolbar panel. Add an objective and
+   optional context. Select **Start recording** and speak during the automatic
+   microphone signal check. Tab access, storage, and optional diagnostics are
+   checked too. The panel collapses to a recording dock after capture starts.
+7. Drag the panel/dock by its handle, or focus the handle and use arrow keys
+   (Shift moves further; Home returns to the top corner). **Hide** removes the
+   visible overlay while recording continues. The toolbar reopens the controls.
+8. Select **Stop** in the dock or **Stop & review** in expanded controls. The saved
+   session's transfer review opens in the trusted workspace. No analysis starts
+   automatically. Review the overview, choose **Start analysis**, then **Download
+   ZIP**. Keep the workspace open during analysis/export; completed checkpoints
+   remain available if you must reopen and retry.
+
+A restricted page or lost access uses an explicit trusted fallback. It does not
+silently select a different tab. If an origin change removes the floating dock,
+return to the recorded tab and click the toolbar to restore access; video and
+microphone continue independently. The fallback also provides Stop when the panel
+cannot be displayed. Global settings and credentials never appear in the on-page
+session form.
 
 Rebuild after changing code and click **Reload** on the extension card. Reloading
 or uninstalling during capture interrupts it. Uninstalling removes local data.
@@ -60,6 +70,9 @@ or uninstalling during capture interrupts it. Uninstalling removes local data.
   are not collected. Selectors help search; they do not identify confirmed source files.
   Selection traversal is bounded to 2,000 characters and 500 nodes, omits hidden
   and editable content, and records when the quote was shortened or content omitted.
+- Visible controls can appear in both video and sampled evidence images. Moving
+  controls only changes where they obstruct the page. Hide them before inspecting
+  evidence that must remain clear; previously captured overlays remain in the media.
 - Evidence frames are extracted from the captured stream every two seconds, up to
   960 px wide, and tagged with measured timestamps. Pre/post-marker frames help
   avoid overlays. Sampling can miss a brief tooltip or state; associations may

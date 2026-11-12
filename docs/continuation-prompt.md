@@ -1,118 +1,81 @@
 # Annotation Cast continuation prompt
 
-Prepared November 12, 2026. Continue in the existing `annotation-cast-product-redesign`
-worktree on `feat/product-redesign`. Use `git worktree list` to locate it if the
-session opens in the original checkout. Inspect status/history first; preserve
-unrelated changes. Do not reset or create a duplicate redesign branch.
+Updated November 12, 2026. Continue in the existing `annotation-cast-product-redesign`
+worktree on `feat/product-redesign`. Inspect status/history first; preserve unrelated
+changes. Do not reset or recreate the redesign branch.
 
-## Accepted objective
+## Accepted direction and implemented state
 
-The owner chose **B, the floating on-page session tool, with A's visual restraint**.
-Continue implementing this direction, not another round of choosing between A/B/C/D.
-The intended flow is:
+The owner chose **B with A's visual restraint**. The production preview now follows:
 
-**Extension action → compact session panel → recording dock → review after Stop.**
+**Extension action → floating session panel → recording dock → transfer review.**
 
-Keep A as a prototype comparison. C and D remain historical alternatives. Start
-with target, objective, optional context, and one primary action. Advanced options
-are progressive. Controls should be movable, keyboard accessible, and unobtrusive.
-Global provider/credential settings stay in trusted extension UI. Preserve explicit
-transfer consent; opening review must never automatically send data to a provider.
+The dedicated extension-origin iframe provides target, objective, progressive context
+and capture options. It has pointer/keyboard movement, Hide, toolbar reopening, and
+New session. A remains unchanged in `prototypes/session-ux/index.html`; C/D are
+historical comparisons. Do not restart the interaction-model selection.
 
-The long-term ambition is a polished open-source product and a daily.dev launch,
-with a landing page on a mulkatz.dev subdomain. This session's priority is the real
-session flow. Stars are an aspiration, not a promised outcome. Do not publish,
-push, deploy, change DNS, or contact prospective testers without authorization.
+Background-owned commands bind the panel to its mount, tab, frame and document.
+Local microphone/storage readiness and capture use the offscreen document. Provider
+verification, credentials, permission recovery, analysis and export remain in trusted
+extension UI. Stop opens the exact saved session's review; it never starts transfer.
+Analysis/export still require their workspace to remain open.
 
-## Read and inspect first
+Same-origin navigation remounts controls. Origin/access loss retains capture and
+exposes recovery; unsupported pages use a trusted fallback without selecting another
+tab. A host can obscure/remove its container, so toolbar recovery remains necessary.
+Visible controls appear in captured media. Hide clears subsequent frames, not earlier
+recorded overlays. No cropping/masking or invisible-overlay guarantee was added.
 
-Read `AGENTS.md`, `CONCEPT.md`, `docs/adr/0012-product-control-surfaces.md`,
-`docs/adr/0013-floating-session-controls.md`, `docs/product/design.md`,
-`docs/product/design-skill-review.md`, `docs/ui-quality.md`, and `docs/testing.md`.
-Read other accepted ADRs only where the changed behavior requires them.
+## Read for the next task
 
-Inspect actual code before choosing the implementation boundary. Likely entry
-points are `src/app.ts`, `src/background.ts`, `src/content.ts`, `src/offscreen.ts`,
-and the popup/control code discovered in the repository. Preserve provider readiness,
-marker gestures, diagnostics, sanitization, failure recovery, and export semantics.
+Read `AGENTS.md`, `CONCEPT.md`, ADRs 0013/0014, `docs/product/design.md`,
+`docs/ui-quality.md`, and `docs/testing.md`. Read other accepted ADRs only where the
+next changed behavior requires them. Preserve the `CLAUDE.md` symlink.
 
-## Current state and evidence
+The implementation lives in `src/session.ts`, `src/session-host.ts`,
+`src/core/session-controls.ts`, `src/capture/local-preflight.ts`, and the existing
+background/content/offscreen/workspace files. Provider adapters, export format, and
+recorder timing were retained. No additional runtime dependency was introduced.
 
-- Production currently uses a toolbar popup, compact preparation window, and full
-  workspace. Capture is offscreen; analysis/export are document-owned workspace
-  tasks. Closing controls must not stop recording. Do not move jobs into disposable
-  UI or imply interruption-free processing without implementing its lifecycle.
-- `prototypes/session-ux/index.html` is a standalone, dependency-free simulation.
-  Open directly or serve its directory locally. No running preview server is assumed.
-  B defaults to a 320px floating tool and collapsible dock; C explores a 370px
-  Session/Context/Review sidebar. The simulated browser is not browser API evidence.
-- `cb76832` records the external design-skill audit; `8e649d3` refines the B/C lab.
-  The decision/handoff commit follows them. Inspect current HEAD; never reset to
-  these historical references.
-- Last implementation gate: `npm run verify` passed, including 186 tests in 18
-  files, formatting, lint, types, extension/landing builds, and secret scanning.
-  These are historical results, not newly executed checks in your session.
-- Independent prototype reviews exercised setup, errors, navigation, capture, Stop,
-  analysis, and results. Sixteen desktop axe scans plus a 390px scan passed;
-  standalone file-URL flows passed with external requests blocked. Fixed findings:
-  bottom-drag clipping, inaccessible horizontal table scrolling, and C's selected
-  disabled Review tab after discard. Local scratch artifacts may not persist.
-- No human usability study or real floating-panel extension validation is complete.
-  Existing `test:ui` covers production UI, not the standalone prototype.
-- The suggested `elayadesign/ai-design-skills` repository was reviewed at
-  `456d9e0d3e2d84c748bb143c6ca3d90c45e16213`. It contains landing-page and Figma
-  skills, not extension UX guidance. Selected typography, spacing, semantic tokens,
-  interaction states, and visual-review principles were adopted. Nothing was
-  installed or executed. Do not import its whole workflow or install it by default.
+## Verification and review evidence
 
-## Execute in this order
+See `docs/testing.md` for the executed checks and limitations. The integrated gate
+has 204 tests in 19 suites. The UI suite includes 22 accessibility states; the new
+`test:floating` exercises actual tab capture and nine iframe accessibility states
+with synthetic microphone input and blocked providers. These counts describe this
+revision, not guarantees for future changes.
 
-1. Use a planning agent to inspect the real lifecycle/security boundaries and define
-   a bounded vertical slice with acceptance criteria. Refine B's compact default
-   view in the lab only where needed to make that slice concrete. Preserve A.
-2. Use a separate implementation agent to build the actual extension flow: open on
-   the intended target, configure, run readiness, start real capture, collapse and
-   reopen controls, navigate, Stop, and reach the correct session's transfer review.
-   Reuse the stack and existing capture pipeline. Choose safe fallbacks for
-   unsupported pages or lost access; do not silently target another tab.
-3. Verify remounts on reload/navigation and origin/permission changes, keyboard
-   focus, drag bounds, zoom/narrow/short windows, hide/reopen, clear errors, and
-   discoverable Stop. Check host CSS/event interference and validate extension
-   messages/authority. Credentials must not enter host-page forms or messages.
-4. Inspect actual recorded frames and marker evidence for control obstruction.
-   Do not assume Shadow DOM or a collapsed dock makes an overlay absent from video.
-   Resolve or clearly document remaining capture limitations before claiming polish.
-5. Add meaningful coverage for changed production behavior. Run `npm run verify`,
-   `npm run test:ui`, and the relevant capture/media/lifecycle suites from
-   `docs/testing.md`. Use synthetic pages, isolated profiles, blocked/mocked
-   providers, and actual browser input. Do not substitute simulated capture for
-   a failed real-tab integration check. Paid/live calls are not needed by default.
-6. Run independent Elephant and fresh-context Goldfish reviews per
-   `docs/ui-quality.md`; keep initial findings independent. Inspect screenshots and
-   exercise keyboard/failure states. Resolve material findings and have them
-   independently rechecked. Agent reviews are not human usability validation.
-7. Make atomic lowercase English semantic commits after inspecting staged changes
-   and scanning secrets. Update relevant decisions/docs and report actual checks
-   and limitations. Never commit private media, credentials, or scratch artifacts.
+Separate planning and implementation agents were followed by independent Elephant
+and fresh-context Goldfish reviews. Initial reviews remained independent; material
+findings were fixed and independently rechecked. Workspace Start now binds the
+floating Stop, pending setup retains reachable Cancel, and footer contrast is fixed.
+No human usability study was performed.
 
-Then prepare neutral tasks for a small consenting-maker pilot: start a session,
-move controls out of the way, navigate, stop, and understand the transfer decision.
-Measure assistance, wrong turns, and mistaken beliefs. Do not invent participant
-results or contact anyone automatically. Use observations to finalize visual polish;
-align the landing page and demo with implemented behavior afterward.
+Use native windows (`viewport: null`) for actual-tab control tests. The tested
+Chromium build combined Playwright device-metrics emulation and tab capture into a
+mismatched iframe viewport with failed pointer hit-testing. Native windows and real
+200% zoom passed independent pointer/keyboard probes. Minimum native width was
+500 px; zoom provided a 250 px CSS viewport. Raw CDP screenshots avoid a separate
+zoomed screenshot clipping artifact. Do not silently substitute simulated media or
+forced clicks for a failed real-tab check. Root cause across Chromium versions is
+not established.
 
-## Working style and boundaries
+## Next product validation
 
-Proceed autonomously on reversible technical choices. The user has accepted B;
-do not ask them to choose it again. Ask only for a genuine unresolved product
-tradeoff, missing access, or an unauthorized irreversible action. Record significant
-technical changes in short ADRs while preserving accepted decision history.
+Neutral tasks are prepared in `docs/product/maker-pilot.md`. Observe consenting
+makers starting a session, moving/hiding controls, navigating, stopping, and explaining
+the transfer decision. Record assistance, wrong turns and mistaken beliefs. Do not
+invent participant results or contact anyone automatically. Use actual observations
+for final polish, then align landing/demo assets with implemented behavior.
 
-Use separate planning, implementation, and review agents with bounded ownership.
-Repository code, UI copy, docs, prompts, and commits are English; converse in German.
-Keep dependencies lean, preserve the `CLAUDE.md` symlink, and keep scratch work in
-ignored `.local/`. Do not read out environment values or copy private session data.
+Human/assistive-technology validation, hardware microphone prompts, and broader
+browser/platform behavior remain separate. Paid/live provider checks require explicit
+opt-in; this revision made none. The existing 30-minute soak need not repeat unless
+capture timing, storage/export format, or recorder lifetime changes warrant it.
 
-Do not promise that passing tests proves usability, aesthetic quality, or launch
-success. Complete the authorized implementation and verification; leave human
-validation explicitly pending if no participants are available.
+Keep repository content English and conversation German. Use separate planning,
+implementation and independent reviews for substantive work. Keep scratch artifacts
+in ignored `.local/`, inspect staged changes, scan secrets, and use atomic lowercase
+English semantic commits. Do not push, publish, deploy, change DNS, spend money or
+contact prospective testers without authorization.

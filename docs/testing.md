@@ -27,6 +27,7 @@ npm run verify          # formatting, lint, strict types, synthetic tests, build
 npm run format          # apply formatting
 npx playwright install chromium
 npm run test:ui         # accessibility, keyboard, reflow, and UI state contracts
+npm run test:floating   # actual floating-panel capture, remount, and transfer-review entry
 npm run test:browser    # setup, microphone, toolbar, page access, provider cache
 npm run test:media      # canvas/microphone, mocked AI, checkpoints, streamed ZIP
 npm run test:selection  # DOM ranges, hidden/form text omission, traversal limits
@@ -48,6 +49,33 @@ the half-hour soak remain opt-in.
 
 See the [user guide](user-guide.md) for operating instructions and the
 [continuation prompt](continuation-prompt.md) for a new development session.
+
+## Floating controller checks
+
+`npm run test:floating` invokes the real toolbar, drives the dedicated session frame
+with browser pointer/keyboard input, and uses actual tab video plus a synthetic
+microphone. It seeds only the cached provider receipt; local Start checks and capture
+remain production operations. Provider traffic is blocked. It exercises draft
+remounts, denied microphone recovery, keyboard/pointer movement, short/narrow views,
+browser zoom, hide/reopen, origin loss/restoration, markers, Stop, and exact-session
+transfer review. It scans the iframe directly with axe, including revealed states.
+
+Ignored `.local/floating/run-*` contains synthetic screenshots, two frames sampled
+from the real capture (dock visible and hidden), and a bounded summary. Inspect the
+images manually; they are not approved visual regression baselines. The test removes
+its isolated profile and copied extension. A passing journey does not prove invisible
+controls, hardware permission behavior, or human usability. The existing workspace,
+media, export, and crash suites continue to exercise their own lifecycle boundaries.
+
+The floating suite uses `viewport: null`, native browser window bounds, and actual
+browser zoom. In the tested Chromium build, combining tab capture with Playwright's
+emulated device metrics changed the iframe's internal viewport without changing its
+host size and broke hit-testing. Native windows reproduced correct geometry and
+pointer input; no forced clicks or simulated-video substitute is used. Chromium's
+native minimum window width was 500 pixels; 200% zoom tests the narrower CSS view.
+Raw CDP screenshots avoid a separate clipped screenshot artifact at browser zoom.
+Record actual viewport dimensions rather than labeling requested window bounds as
+observed dimensions. This does not establish behavior on every browser/platform.
 
 ## Documentation demo
 
@@ -358,3 +386,42 @@ remain separate product validation steps. Publication preparation is documented 
 
 UI reviews, context separation, manual acceptance, and visual-testing limits are
 documented in [UI and UX quality checks](ui-quality.md).
+
+## Floating-controller reference run — November 12, 2026
+
+The integrated `npm run verify` gate passed 204 tests in 19 suites, formatting,
+lint, strict types, extension/landing builds and repository secret scanning.
+`test:ui` passed 22 accessibility states, including requested older/missing-session
+routing. `test:floating` passed nine iframe accessibility states and the actual
+native-window capture journey, with denied microphone/diagnostics recovery,
+trusted settings permission recovery, document-bound authority, draft remounts,
+keyboard/pointer movement, real 200% zoom, Hide/reopen, navigation/origin recovery,
+markers, Stop to the exact session, and preparation of another session.
+
+Actual captured frames were inspected: the visible dock appears in the image;
+a later hidden-controls frame does not contain it. Two trusted point markers
+retained page evidence. No provider requests occurred. This is an obstruction
+check, not automatic removal of controls from existing media.
+
+The existing browser, media, selection and trusted-marker suites passed. A fresh
+native 65-second actual-tab capture/export produced 65,043 ms, 33 frames, 773,045
+video bytes and a 1,615,706-byte ZIP. Video/image hashes matched and every ZIP
+checksum passed. Processing used two mocked transcriptions and one mocked analysis.
+The sampled offscreen JavaScript heap was 24.5 MiB initially/peak and 13.6 MiB
+finally; native/media/GPU/process memory was not measured.
+
+Crash-inclusive lifecycle acceptance passed after destroying both the workspace
+and floating control document: origin-gap/restoration, clean tab closure,
+three playable Start/Stop cycles, simulated microphone loss, visible retained
+failure and browser-crash recovery. Immediate Stop at 98 ms retained an explicit
+zero-video interruption rather than claiming a usable recording. Crash-interrupted
+media playability and physical microphone disconnection were not asserted.
+
+Independent Elephant and fresh-context Goldfish reviews kept their initial
+findings separate. They verified fixes for Workspace Start/floating Stop binding
+and pending-setup Cancel reachability. Native pointer/keyboard/zoom rechecks
+resolved the emulated-viewport finding as a testing boundary; no speculative CSS
+fix was applied. A new full-workspace footer contrast failure was corrected and
+independently rechecked at 5.43:1. Human/assistive-technology validation, a new paid
+provider check, and a repeated 30-minute soak were not performed. Neutral pilot
+tasks are prepared; landing/demo alignment awaits observations.

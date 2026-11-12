@@ -7,19 +7,20 @@ recording, processing, and history shared a single screen. Frequent and infreque
 choices competed for attention. Analysis and export were document-owned tasks,
 so copying that interface into a dismissible popup would interrupt work.
 
-## Implemented exploration
+## Implemented session flow
 
-The toolbar now presents status and a next action over the target page. A compact
-persistent window handles session preparation, while Record, Sessions, and Settings
-separate the workspace by task. Optional context is collapsed. General setup remains
-trusted extension UI, never a host-page form. The toolbar can stop an active capture.
+The toolbar opens a dedicated extension-origin floating panel over the target page.
+Target and objective lead; context and capture options are progressive. Recording
+collapses the panel to a movable dock with Stop, Open, and Hide. Stop opens the
+specific saved session's transfer review in the trusted workspace, without starting
+analysis. A remains a comparison in the standalone lab.
 
-This is a browser-owned popup plus a separate compact window, not an in-page panel.
-The selected next direction is the floating panel described below; it is not yet
-implemented or validated in the extension. Production work needs origin-change
-remounts, focus restoration, credential isolation, and evidence-occlusion tests.
-Analysis/export remain document-owned with a closure warning; recording remains
-offscreen. See ADR 0012 for the precise lifecycle boundary.
+The host is layout-neutral; credentials and provider settings stay outside its
+session form. Local readiness and capture are offscreen. Analysis/export remain
+workspace-owned with a closure warning. Navigation restores controls where access
+permits; unavailable access has a trusted fallback. Visible controls can obstruct
+recorded evidence, so Hide and toolbar recovery are part of the workflow. See
+ADR 0014 for the security/lifecycle boundary and testing.md for actual verification.
 
 ## Visual exploration
 
@@ -34,8 +35,8 @@ The direction is provisional until the owner reviews the concrete alternatives.
 
 Observe first-run and returning makers with their consent. Measure ability to
 identify the next action, complete setup, capture the correct page, inspect transfer
-contents, and hand off a report. Compare the compact window with an in-page prototype
-before claiming the popover question is resolved. No user study has been completed.
+contents, and hand off a report. Use the neutral [maker pilot tasks](maker-pilot.md) to inspect the implemented
+floating flow. No user study has been completed.
 
 ## Session interaction lab
 
@@ -80,9 +81,8 @@ Reveal advanced options progressively. Keep the panel movable and unobtrusive;
 global provider and credential settings stay in trusted extension UI. Preserve
 the explicit transfer decision and existing analysis/export lifecycle guarantees.
 
-Next refine B, implement one real end-to-end slice, and verify navigation recovery,
-control reachability, and evidence obstruction. Then observe consenting makers
-before finalizing visual polish and aligning the landing page with the real flow.
-This is an accepted product direction, not proof of feasibility or human usability.
+The production slice follows this direction. Observe consenting makers before
+finalizing visual polish and aligning the landing page/demo with the real flow.
+Technical checks and agent reviews do not establish human usability.
 See [ADR 0013](../adr/0013-floating-session-controls.md) and the
 [continuation prompt](../continuation-prompt.md).

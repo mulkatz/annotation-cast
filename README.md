@@ -53,12 +53,14 @@ npm run verify
 
 1. Open `chrome://extensions`, enable **Developer mode**, and select **Load unpacked → dist**.
 2. Pin **Annotation Cast**, open the web app you want to test, and click the extension toolbar button.
-3. Choose **Set up your connection** in the popup. Save your OpenRouter key and select **Verify connection**. Sample API requests may incur charges.
+3. Choose **Set up connection** in the floating panel. Save your OpenRouter key and select **Verify connection**. Sample API requests may incur charges.
    A verified connection is reused for up to 24 hours; microphone, tab, and storage are checked
    before each recording.
-4. Use **Prepare session** to open compact recording controls. Select **Start recording**,
-   speak during the microphone check, then return to the app and narrate.
-5. Reopen the toolbar popup to stop recording. In **Sessions**, review the transfer overview,
+4. Return to the target and reopen the toolbar panel. Add an objective and optional context.
+   Select **Start recording**, speak during the microphone check, and keep working as the
+   panel collapses to a recording dock. First microphone access may need **Settings**.
+5. Select **Stop** in the dock. The saved session's transfer review opens automatically.
+   Review the transfer overview,
    select **Start analysis**, inspect the findings, then **Download ZIP**. Keep the workspace
    open during analysis and export; completed processing checkpoints are retained for retries.
 
@@ -116,8 +118,12 @@ Licensed under the [MIT License](LICENSE).
 
 ## Product preview
 
-The toolbar popup provides quick controls. A persistent compact window handles
-session preparation; the workspace separates Record, Sessions, and Settings.
+The toolbar opens a compact floating session panel over the selected page. Recording
+collapses it to a movable dock; Stop opens that session's transfer review. Hide controls
+for unobstructed subsequent frames, then reopen them with the toolbar. Visible controls
+can appear in the recording. Restricted pages use a trusted fallback window.
+Settings, analysis, and export remain in the extension workspace. A is retained as a
+comparison in the standalone interaction lab; no human pilot results are claimed.
 
 `npm run build:landing` prepares the marketing site in `dist/landing` after the
 extension build. `landing/design.html` compares two art directions.
