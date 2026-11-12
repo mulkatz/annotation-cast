@@ -75,9 +75,12 @@ observations, not a fresh redesign or speculative feature expansion:
 
 1. Inspect the worktree, branch and recent commits, then read the sources above.
    Treat previous test results as recorded evidence, not newly executed checks.
-2. Prepare a local walkthrough of the actual extension with a synthetic target.
-   Use the existing blocked/mocked-provider setup and native browser windows.
-   Help the owner exercise setup, Start, movement/Hide, navigation, Stop and review.
+2. The local walkthrough launcher is prepared: build the extension, then run
+   `npm run walkthrough` and follow [the local guide](product/local-walkthrough.md).
+   It opens the actual extension with a synthetic target, blocked providers, a fake
+   microphone, and a native browser window; its temporary sessions are deleted on
+   exit. Help the owner exercise setup, Start, movement/Hide, navigation, Stop and
+   review. Ad hoc technical probes passed; owner/human validation remains pending.
    Do not trigger a paid connection verification without explicit authorization.
 3. Use the pilot tasks below when consenting participants are available. Without
    participants, keep human validation pending and prepare the walkthrough/materials;

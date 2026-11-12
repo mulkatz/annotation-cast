@@ -2,6 +2,10 @@
 
 Status: prepared; no participants contacted and no results collected.
 
+The [local owner walkthrough](local-walkthrough.md) prepares a visible, synthetic,
+provider-blocked extension environment. Its coached sequence is not the pilot's
+neutral task script; do not show those steps before observing participant tasks.
+
 Observe five consenting makers using a synthetic test app and sample narration.
 Explain recording and planned data transfers before consent. Do not ask for a
 personal key, private page, or recording as research material. Arrange any paid

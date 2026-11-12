@@ -23,7 +23,8 @@
     "verify": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build && npm run build:landing && npm run secrets",
     "build:landing": "node scripts/build-landing.mjs",
     "package:extension": "npm run verify && node scripts/package-extension.mjs",
-    "test:floating": "node scripts/floating-test.mjs"
+    "test:floating": "node scripts/floating-test.mjs",
+    "walkthrough": "node scripts/walkthrough.mjs"
   },
   "dependencies": {
     "@zip.js/zip.js": "^2.8.7",

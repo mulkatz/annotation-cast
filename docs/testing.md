@@ -49,6 +49,20 @@ the half-hour soak remain opt-in.
 
 See the [user guide](user-guide.md) for operating instructions and the
 [continuation prompt](continuation-prompt.md) for a new development session.
+For a visible, owner-operated synthetic extension session, build and run
+`npm run walkthrough`; follow the [local walkthrough](product/local-walkthrough.md).
+It blocks providers and deletes its temporary sessions on exit.
+
+The prepared launcher passed headed, native-window ad hoc probes on November 12,
+2026: actual captured frames, Hide/reopen, same-origin and changed-origin recovery,
+and Stop to the exact session's review. Worker provider requests and requests to an
+unrelated loopback server were blocked; the latter received zero requests. Closing
+through the launcher during capture finalized it as stopped, cleared active capture,
+and removed the temporary directory. Independent review also checked cleanup after
+startup SIGINT and a missing build. These ignored scratch probes are not a permanent
+test suite or human study. Fresh `verify` passed 204 tests in 19 suites and all gate
+checks; `test:ui` passed 22 accessibility states and `test:floating` nine scans with
+actual tab capture. No live provider calls or hardware-microphone checks were made.
 
 ## Floating controller checks
 
