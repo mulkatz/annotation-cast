@@ -272,6 +272,25 @@
             </p>
           </details>
         </details>
+        <details>
+          <summary>Microphone &amp; optional diagnostics access</summary>
+          <p id="microphone-permission-status" class="hint">
+            If the floating panel cannot request microphone access, allow it
+            here once. This check saves no recording and makes no provider
+            requests.
+          </p>
+          <button id="allow-microphone" class="secondary">
+            Allow microphone
+          </button>
+          <div id="microphone-cancel-slot" class="cancel-slot"></div>
+          <p class="hint">
+            Optional diagnostics need browser debugger permission. Enable this
+            access here, then choose whether to include diagnostics per session.
+          </p>
+          <button id="allow-diagnostics" class="secondary">
+            Allow diagnostics
+          </button>
+        </details>
         <details class="marker-settings">
           <summary>Tap timing &amp; fallback shortcuts</summary>
           <label for="shift-tap-interval">Maximum tap interval · ms</label>

@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Annotation Cast session</title>
+    <link rel="stylesheet" href="session.css" />
+    <script src="session.js" defer></script>
+  </head>
+  <body>
+    <section id="session-panel" aria-label="Annotation Cast session">
+      <header>
+        <button
+          id="session-move"
+          class="move"
+          aria-describedby="move-help"
+          title="Drag to move, or use arrow keys when focused"
+        >
+          <span class="sr-only">Move </span><span class="brand-mark">ac</span
+          ><span> Annotation Cast</span
+          ><span class="grip" aria-hidden="true">⠿</span>
+        </button>
+        <button
+          id="session-hide"
+          class="quiet"
+          title="Hide controls. Reopen with the extension toolbar."
+        >
+          Hide
+        </button>
+      </header>
+      <main>
+        <p class="eyebrow" id="session-heading">YOUR NEXT SESSION</p>
+        <p id="session-target" class="target">
+          Connecting to the selected page…
+        </p>
+        <div
+          id="session-error"
+          class="error"
+          role="alert"
+          tabindex="-1"
+          hidden
+        ></div>
+        <div id="session-setup">
+          <label for="objective">What are you testing?</label>
+          <textarea
+            id="objective"
+            maxlength="2000"
+            rows="2"
+            placeholder="An observation starts with a little context…"
+          ></textarea>
+          <details id="session-context">
+            <summary>
+              Add context <span class="optional">Optional</span>
+            </summary>
+            <label for="project">Project</label>
+            <input
+              id="project"
+              maxlength="500"
+              placeholder="Project or app name"
+            />
+            <label for="environment">Environment</label>
+            <input
+              id="environment"
+              maxlength="500"
+              placeholder="Staging, desktop…"
+            />
+            <label for="reference">Build / commit</label>
+            <input
+              id="reference"
+              maxlength="500"
+              placeholder="Optional reference"
+            />
+          </details>
+          <details id="session-options">
+            <summary>Capture options</summary>
+            <label class="check"
+              ><input id="session-diagnostics" type="checkbox" />Include console
+              and network metadata</label
+            >
+            <p class="hint">
+              Optional debugger permission is managed in Settings. No request
+              bodies, headers, or form values.
+            </p>
+            <p class="hint">
+              Microphone and this tab only. No tab audio. Up to 30 minutes.
+            </p>
+          </details>
+        </div>
+        <div id="session-live" hidden>
+          <p class="live-time">
+            <span class="recording-dot" aria-hidden="true"></span
+            ><span id="session-timer">00:00</span>
+          </p>
+          <p class="hint">
+            Keep working on this page. Speak freely, or mark an observation.
+          </p>
+          <p class="shortcut"><kbd>Control × 2</kbd> Point at the pointer</p>
+          <p class="shortcut"><kbd>Shift × 2</kbd> Draw a rectangle</p>
+          <p id="session-capture-status" class="hint"></p>
+          <button id="session-collapse" class="secondary wide">
+            Collapse to recording dock
+          </button>
+        </div>
+        <p id="session-status" class="status" role="status" aria-live="polite">
+          Checking session state…
+        </p>
+        <p class="capture-note">
+          Visible controls appear in the recording. Move or hide them to keep
+          evidence clear. The extension toolbar reopens them.
+        </p>
+      </main>
+      <footer>
+        <button id="session-start" class="primary wide" disabled>
+          Start recording
+        </button>
+        <button id="session-stop" class="danger wide" hidden>
+          Stop &amp; review
+        </button>
+        <button id="session-cancel" class="secondary wide" hidden>
+          Cancel setup
+        </button>
+        <button id="session-review" class="primary wide" hidden>
+          Review saved session ↗
+        </button>
+        <button id="session-new" class="secondary wide" hidden>
+          New session
+        </button>
+        <div class="footer-links">
+          <button id="session-settings" class="quiet">Settings ↗</button
+          ><button id="workspace" class="quiet">Workspace ↗</button>
+        </div>
+        <p class="privacy">Nothing is sent for analysis until you choose.</p>
+      </footer>
+    </section>
+    <section id="session-dock" aria-label="Recording dock" hidden>
+      <button
+        id="dock-move"
+        class="move dock-time"
+        aria-describedby="move-help"
+        title="Drag to move, or use arrow keys when focused"
+      >
+        <span class="sr-only">Move recording dock </span
+        ><span class="recording-dot" aria-hidden="true"></span
+        ><span id="dock-timer">00:00</span>
+      </button>
+      <div class="dock-actions">
+        <button id="session-expand" class="secondary">Open</button
+        ><button id="dock-stop" class="danger">Stop</button
+        ><button
+          id="dock-hide"
+          class="quiet"
+          title="Hide controls. The extension toolbar reopens them."
+        >
+          Hide
+        </button>
+      </div>
+      <p id="dock-status" class="dock-status" role="status">
+        Recording · toolbar reopens controls
+      </p>
+    </section>
+    <p id="move-help" class="sr-only">
+      Drag this handle or use arrow keys to move the controls. Hold Shift to
+      move further. Home returns to the top corner. Hide returns focus to the
+      page. The extension toolbar reopens controls.
+    </p>
+    <p id="move-status" class="sr-only" role="status" aria-live="polite"></p>
+  </body>
+</html>

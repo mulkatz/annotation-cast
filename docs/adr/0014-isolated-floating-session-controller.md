@@ -1,0 +1,53 @@
+# 0014 — Isolate floating controls and keep readiness durable
+
+Status: Accepted · Date: 2026-11-12
+
+## Context
+
+ADR 0013 selects an on-page session panel. Host pages are untrusted, navigation
+destroys their documents, and tab capture includes visible overlays. Reusing the
+full workspace in a web-accessible frame would expose unnecessary privileges and
+tie readiness to a disposable document.
+
+## Decision
+
+Use a dedicated extension-origin session frame in a layout-neutral content-script
+host. Only the dedicated control resources are web accessible; provider settings,
+credentials, analysis, and export stay in the trusted top-level workspace.
+
+The background owns target identity, bounded draft and presentation state. Bind
+the narrow control protocol to the current mount, tab, frame, and document; reject
+stale or unrelated senders before generic extension-page message handling. Derive
+the target from that binding and bind Stop to the current session. Do not accept
+privileged commands through host-page messages or return credentials to the panel.
+
+Run local microphone signal and storage checks in the offscreen document. The
+background validates provider verification, tab access, and optional diagnostics,
+then consumes fresh local readiness through the existing capture pipeline. No
+provider call is implicit in Start or opening review. A visible trusted setup page
+handles microphone permission recovery when offscreen access is unavailable.
+
+The toolbar opens or restores the floating controls. Same-origin navigation
+remounts them; unavailable page access uses an explicit trusted fallback while
+capture continues. Never silently select a different target. Stop opens the saved
+session's transfer review in the workspace. Analysis/export remain document-owned.
+
+Visible controls can appear in recorded video and evidence frames. Provide Hide,
+toolbar reopening, movable controls, and clear disclosure. Do not infer exclusion
+from Shadow DOM or iframe isolation, or alter evidence with speculative masking.
+
+## Alternatives
+
+- Host-page forms simplify rendering but expose session input to host handlers.
+- Embedding the full workspace unnecessarily exposes settings and job controls.
+- Moving all processing into a durable coordinator is a separate lifecycle change.
+- Cropping or masking controls risks altering evidence and needs separate validation.
+
+## Consequences
+
+The primary ready-user flow stays over the target. Restricted pages, lost access,
+and first-time permission recovery can still require trusted browser-owned UI.
+Isolation limits accidental interference; a hostile page can obscure or remove
+the host, so the toolbar remains the recovery route. Hidden controls cannot
+obstruct subsequent frames, but earlier recorded overlays remain in local media.
+Synthetic browser checks and independent reviews do not establish human usability.

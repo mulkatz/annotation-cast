@@ -1,4 +1,15 @@
 import { z } from 'zod';
+import { sanitize } from './core/sanitize';
+import {
+  SessionCommandSchema,
+  SessionMountSchema,
+  SessionPositionSchema,
+  acceptsSessionSender,
+  type SessionCommand,
+  type SessionMount,
+  type SessionControlState,
+  type SessionMountMessage,
+} from './core/session-controls';
 import type { NotesSchema } from './core/schema';
 import {
   MessageSchema,
@@ -184,6 +195,7 @@ async function start(
   notes: z.infer<typeof NotesSchema>,
   diagnostics: boolean,
   requestId?: string,
+  boundTarget?: { tabId: number; token: string; documentId: string },
 ): Promise<void> {
   if (starting) throw new Error('A recording is already active.');
   starting = true;
@@ -203,7 +215,8 @@ async function start(
     if (await active()) throw new Error('A recording is already active.');
     ownsStart = true;
     assertNotCanceled();
-    const tabId = await selectedTab();
+    const tabId = boundTarget?.tabId ?? (await selectedTab());
+    if (boundTarget) await assertCurrentMount(boundTarget);
     const tab = await chrome.tabs.get(tabId);
     if (!tab.url || !/^https?:/.test(tab.url))
       throw new Error('Select an ordinary HTTP or HTTPS tab.');
@@ -237,10 +250,12 @@ async function start(
     await chrome.storage.session.remove('readiness');
     await ensureOffscreen();
     assertNotCanceled();
+    if (boundTarget) await assertCurrentMount(boundTarget);
     const streamId = await chrome.tabCapture.getMediaStreamId({
       targetTabId: tabId,
     });
     assertNotCanceled();
+    if (boundTarget) await assertCurrentMount(boundTarget);
     const id = crypto.randomUUID();
     const lifecycle = { id, ended: false };
     pendingCaptureStart = lifecycle;
@@ -284,6 +299,17 @@ async function start(
       captureStatus: { microphone: 'preparing', recording: 'preparing' },
     });
     assertNotCanceled();
+    await editPanel(async (current) => {
+      if (
+        current?.tabId !== tabId ||
+        (boundTarget && current.token !== boundTarget.token)
+      )
+        return;
+      current.sessionId = id;
+      current.notes = notes;
+      current.diagnostics = diagnostics;
+      await chrome.storage.session.set({ sessionPanel: current });
+    });
     if (diagnostics) {
       try {
         await chrome.debugger.attach({ tabId }, '1.3');
@@ -375,6 +401,15 @@ async function cleanup(sessionId: string): Promise<void> {
     .setBadgeText({ text: interrupted ? 'ERR' : '', tabId: recording.tabId })
     .catch(() => undefined);
   await chrome.storage.session.remove('activeSession');
+  const controls = await editPanel(async (current) => {
+    if (current?.tabId !== recording.tabId) return undefined;
+    current.sessionId = recording.id;
+    current.presentation =
+      current.presentation === 'hidden' ? 'hidden' : 'panel';
+    await chrome.storage.session.set({ sessionPanel: current });
+    return current;
+  });
+  if (controls) await presentPanel(controls).catch(() => undefined);
   await detachDiagnostics(recording.tabId);
   try {
     const session = await getSession(sessionId);
@@ -407,23 +442,580 @@ async function stop(): Promise<void> {
     await cleanup(recording.id);
   }
 }
+let panelWrites: Promise<unknown> = Promise.resolve();
+let sessionSetup:
+  | {
+      id: string;
+      tabId: number;
+      token: string;
+      documentId: string;
+      canceled: boolean;
+      phase: 'checking' | 'starting';
+    }
+  | undefined;
+async function panel(): Promise<SessionMount | undefined> {
+  const parsed = SessionMountSchema.safeParse(
+    (await chrome.storage.session.get('sessionPanel')).sessionPanel,
+  );
+  return parsed.success ? parsed.data : undefined;
+}
+function editPanel<T>(
+  operation: (current: SessionMount | undefined) => Promise<T>,
+): Promise<T> {
+  const result = panelWrites.then(async () => operation(await panel()));
+  panelWrites = result.catch(() => undefined);
+  return result;
+}
+async function assertCurrentMount(bound: {
+  tabId: number;
+  token: string;
+  documentId: string;
+}): Promise<SessionMount> {
+  const current = await panel();
+  if (
+    !current ||
+    current.tabId !== bound.tabId ||
+    current.token !== bound.token ||
+    current.documentId !== bound.documentId
+  )
+    throw new Error(
+      'These controls are no longer attached to the selected page. Reopen Annotation Cast from the toolbar.',
+    );
+  return current;
+}
+async function safePanelError(error: unknown): Promise<string> {
+  const stored = SettingsSchema.safeParse(
+    (await chrome.storage.local.get('settings')).settings,
+  );
+  return sanitize(
+    error instanceof Error
+      ? error.message
+      : 'The session operation could not be completed.',
+    stored.success ? [stored.data.key] : [],
+  ).value.slice(0, 1800);
+}
+async function panelContent(
+  current: SessionMount,
+  message: SessionMountMessage,
+): Promise<void> {
+  const reply: unknown = await chrome.tabs.sendMessage(current.tabId, message, {
+    documentId: current.topDocumentId,
+  });
+  const geometry = z
+    .object({ position: SessionPositionSchema })
+    .safeParse(reply);
+  if (geometry.success)
+    await editPanel(async (latest) => {
+      if (latest?.token !== current.token) return;
+      latest.position = geometry.data.position;
+      await chrome.storage.session.set({ sessionPanel: latest });
+    });
+}
+async function presentPanel(
+  current: SessionMount,
+  focus = false,
+): Promise<void> {
+  await panelContent(current, {
+    target: 'content',
+    type: 'session-present',
+    presentation: current.presentation,
+    position: current.position,
+    focus,
+  });
+}
+async function openWorkspace(
+  current: { tabId?: number | undefined; sessionId?: string | undefined },
+  view: 'record' | 'settings' | 'sessions',
+  reason?: string,
+): Promise<void> {
+  const params = new URLSearchParams();
+  if (current.tabId) params.set('tab', String(current.tabId));
+  if (current.sessionId) params.set('session', current.sessionId);
+  if (reason) params.set('controlError', reason);
+  const url = chrome.runtime.getURL(`app.html?${params}#${view}`);
+  if (reason)
+    await chrome.windows.create({
+      url,
+      type: 'popup',
+      width: 500,
+      height: 780,
+    });
+  else await chrome.tabs.create({ url });
+}
+async function revokePanel(expectedToken?: string): Promise<void> {
+  const previous = await editPanel(async (current) => {
+    if (expectedToken && current?.token !== expectedToken) return undefined;
+    await chrome.storage.session.remove('sessionPanel');
+    return current;
+  });
+  if (previous)
+    await chrome.tabs
+      .sendMessage(previous.tabId, {
+        target: 'content',
+        type: 'session-remove',
+      })
+      .catch(() => undefined);
+}
+async function mountPanel(tabId: number, focus: boolean): Promise<void> {
+  const previous = await panel();
+  if (previous && previous.tabId !== tabId) await revokePanel();
+  else if (previous)
+    await editPanel(async (current) => {
+      if (!current) return;
+      current.token = crypto.randomUUID();
+      delete current.frameId;
+      delete current.documentId;
+      await chrome.storage.session.set({ sessionPanel: current });
+    });
+  const tab = await chrome.tabs.get(tabId);
+  if (!tab.url || !/^https?:/.test(tab.url))
+    throw new Error('This page does not allow floating controls.');
+  const injection = await chrome.scripting.executeScript({
+    target: { tabId },
+    files: ['content.js'],
+  });
+  const top = injection.find((result) => result.frameId === 0);
+  if (!top?.documentId)
+    throw new Error(
+      'The selected page could not be identified. Reopen Annotation Cast from the toolbar.',
+    );
+  const recording = await active();
+  const same = previous?.tabId === tabId ? previous : undefined;
+  const settings = SettingsSchema.safeParse(
+    (await chrome.storage.local.get('settings')).settings,
+  );
+  const current: SessionMount = {
+    token: crypto.randomUUID(),
+    tabId,
+    topDocumentId: top.documentId,
+    notes: same?.notes ?? {
+      project: '',
+      objective: '',
+      environment: '',
+      reference: '',
+    },
+    diagnostics:
+      same?.diagnostics ?? (settings.success && settings.data.diagnostics),
+    presentation: focus
+      ? recording
+        ? 'dock'
+        : 'panel'
+      : (same?.presentation ?? (recording ? 'dock' : 'panel')),
+    position: same?.position ?? null,
+    error: same?.error ?? '',
+    ...(recording?.tabId === tabId
+      ? { sessionId: recording.id }
+      : same?.sessionId
+        ? { sessionId: same.sessionId }
+        : {}),
+  };
+  await editPanel(async () => {
+    await chrome.storage.session.set({
+      sessionPanel: current,
+      selectedTabId: tabId,
+    });
+  });
+  await panelContent(current, {
+    target: 'content',
+    type: 'session-mount',
+    token: current.token,
+    presentation: current.presentation,
+    position: current.position,
+    focus,
+  });
+  // Host CSP or a removed iframe can prevent a usable mount despite successful injection.
+  // Only an authenticated extension-frame handshake establishes usable controls.
+  const until = Date.now() + 2500;
+  while (Date.now() < until) {
+    const connected = await panel();
+    if (connected?.token !== current.token)
+      throw new Error('The selected page changed while opening controls.');
+    if (connected.documentId) return;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  await revokePanel(current.token);
+  throw new Error('This page prevented floating controls from opening.');
+}
+async function sessionState(
+  current: SessionMount,
+): Promise<SessionControlState> {
+  const stored = await chrome.storage.local.get([
+    'settings',
+    'providerVerification',
+  ]);
+  const settings = SettingsSchema.safeParse(stored.settings);
+  const key = settings.success ? settings.data.key : '';
+  const ready =
+    !!key &&
+    providerVerificationValid(
+      stored.providerVerification,
+      await keyFingerprint(key),
+    );
+  const recording = await active();
+  const ownRecording =
+    recording?.tabId === current.tabId
+      ? await getSession(recording.id)
+      : undefined;
+  const retained =
+    !ownRecording && current.sessionId
+      ? await getSession(current.sessionId).catch(() => undefined)
+      : undefined;
+  const tab = await chrome.tabs.get(current.tabId).catch(() => undefined);
+  let origin = '';
+  try {
+    origin = tab?.url ? new URL(tab.url).origin : '';
+  } catch {
+    /* Missing target remains explicit. */
+  }
+  const states = await chrome.storage.session.get([
+    'captureStatus',
+    'contextStatus',
+    'diagnosticsStatus',
+  ]);
+  const capture = z
+    .object({ microphone: z.string().max(80), recording: z.string().max(80) })
+    .safeParse(states.captureStatus);
+  const status = (value: unknown, fallback: string) =>
+    typeof value === 'string' && value.length <= 80 ? value : fallback;
+  return {
+    tabId: current.tabId,
+    target: sanitize(
+      tab
+        ? `${(tab.title ?? 'Web app').slice(0, 300)} · ${origin}`
+        : 'Target tab is closed. Reopen Annotation Cast on a web page.',
+      [key],
+    ).value.slice(0, 700),
+    notes: current.notes,
+    diagnostics: current.diagnostics,
+    providerReady: ready,
+    ...(ownRecording
+      ? {
+          recording: { id: ownRecording.id, startedAt: ownRecording.startedAt },
+        }
+      : {}),
+    phase:
+      sessionSetup?.tabId === current.tabId
+        ? sessionSetup.phase
+        : ownRecording
+          ? 'recording'
+          : current.sessionId
+            ? 'stopped'
+            : 'ready',
+    error: sanitize(current.error || retained?.error || '', [key]).value.slice(
+      0,
+      1800,
+    ),
+    ...(current.sessionId ? { sessionId: current.sessionId } : {}),
+    presentation: current.presentation,
+    position: current.position,
+    status: {
+      microphone: capture.success ? capture.data.microphone : 'idle',
+      recording: capture.success ? capture.data.recording : 'idle',
+      context: status(states.contextStatus, 'not checked'),
+      diagnostics: status(states.diagnosticsStatus, 'disabled'),
+    },
+  };
+}
+async function authenticateSession(
+  message: SessionCommand,
+  sender: chrome.runtime.MessageSender,
+): Promise<SessionMount> {
+  return editPanel(async (current) => {
+    if (
+      !current ||
+      !acceptsSessionSender(current, message, sender, chrome.runtime.getURL(''))
+    )
+      throw new Error(
+        'These controls are no longer attached to the selected page. Reopen Annotation Cast from the toolbar.',
+      );
+    if (!current.documentId) {
+      current.documentId = sender.documentId;
+      current.frameId = sender.frameId;
+      await chrome.storage.session.set({ sessionPanel: current });
+    }
+    return current;
+  });
+}
+async function cancelSessionSetup(): Promise<void> {
+  const setup = sessionSetup;
+  if (!setup) return;
+  setup.canceled = true;
+  if (startCancellation?.requestId === setup.id)
+    startCancellation.canceled = true;
+  await sendOffscreen({
+    target: 'offscreen',
+    type: 'cancel-local',
+    requestId: setup.id,
+  }).catch(() => undefined);
+  if (startCancellation?.requestId === setup.id) await stop();
+}
+async function startFromPanel(
+  current: SessionMount,
+  command: Extract<SessionCommand['command'], { kind: 'start' }>,
+): Promise<void> {
+  const existing = await active();
+  if (sessionSetup || starting || existing)
+    throw new Error('A recording operation is already active.');
+  if (!current.documentId)
+    throw new Error('Reopen Annotation Cast from the toolbar.');
+  const setup = {
+    id: crypto.randomUUID(),
+    tabId: current.tabId,
+    token: current.token,
+    documentId: current.documentId,
+    canceled: false,
+    phase: 'checking' as const,
+  };
+  sessionSetup = setup;
+  const assertSetup = async () => {
+    if (setup.canceled)
+      throw new Error(
+        'Recording setup was canceled. No recording remains active.',
+      );
+    return assertCurrentMount(setup);
+  };
+  try {
+    await editPanel(async (latest) => {
+      if (latest?.token !== current.token)
+        throw new Error('Reopen Annotation Cast from the toolbar.');
+      latest.notes = command.notes;
+      latest.diagnostics = command.diagnostics;
+      latest.error = '';
+      await chrome.storage.session.set({ sessionPanel: latest });
+    });
+    await chrome.storage.session.remove('readiness');
+    const configuration = await chrome.storage.local.get([
+      'settings',
+      'providerVerification',
+    ]);
+    const settings = SettingsSchema.safeParse(configuration.settings);
+    if (
+      !settings.success ||
+      !settings.data.key ||
+      !providerVerificationValid(
+        configuration.providerVerification,
+        await keyFingerprint(settings.data.key),
+      )
+    )
+      throw new Error(
+        'Open Settings and verify your AI connection before recording. Connection checks require your explicit consent.',
+      );
+    if (
+      command.diagnostics &&
+      !(await chrome.permissions.contains({ permissions: ['debugger'] }))
+    )
+      throw new Error(
+        'Optional diagnostics permission is unavailable. Open Settings to allow diagnostics, or turn diagnostics off for this session.',
+      );
+    await ensureOffscreen();
+    await assertSetup();
+    await sendOffscreen({
+      target: 'offscreen',
+      type: 'check-local',
+      requestId: setup.id,
+    });
+    const liveMount = await assertSetup();
+    const checked = await chrome.scripting.executeScript({
+      target: { tabId: current.tabId, documentIds: [liveMount.topDocumentId] },
+      func: () => document.readyState,
+    });
+    if (
+      !checked.some((result) => result.documentId === liveMount.topDocumentId)
+    )
+      throw new Error(
+        'The selected page changed during setup. Reopen Annotation Cast and try again.',
+      );
+    if (command.diagnostics) {
+      await chrome.debugger.attach({ tabId: current.tabId }, '1.3');
+      try {
+        await chrome.debugger.sendCommand(
+          { tabId: current.tabId },
+          'Runtime.enable',
+        );
+      } finally {
+        await detachDiagnostics(current.tabId);
+      }
+    }
+    await assertSetup();
+    await chrome.storage.session.set({
+      readiness: {
+        checkedAt: Date.now(),
+        tabId: current.tabId,
+        keyFingerprint: await keyFingerprint(settings.data.key),
+      },
+    });
+    if (sessionSetup) sessionSetup.phase = 'starting';
+    await assertSetup();
+    await start(command.notes, command.diagnostics, setup.id, setup);
+    const recording = await active();
+    if (!recording || recording.tabId !== current.tabId)
+      throw new Error(
+        'Recording ended during setup. Open the workspace to inspect retained evidence.',
+      );
+    const updated = await editPanel(async (latest) => {
+      if (!latest || latest.tabId !== current.tabId) return undefined;
+      latest.sessionId = recording.id;
+      latest.presentation = 'dock';
+      latest.error = '';
+      await chrome.storage.session.set({ sessionPanel: latest });
+      return latest;
+    });
+    if (updated) await presentPanel(updated).catch(() => undefined);
+  } catch (error) {
+    const message = await safePanelError(error);
+    await editPanel(async (latest) => {
+      if (latest?.tabId !== current.tabId) return;
+      latest.error = message;
+      latest.presentation = 'panel';
+      await chrome.storage.session.set({ sessionPanel: latest });
+      await chrome.tabs
+        .sendMessage(
+          latest.tabId,
+          {
+            target: 'content',
+            type: 'session-present',
+            presentation: latest.presentation,
+            position: latest.position,
+            focus: false,
+          },
+          { documentId: latest.topDocumentId },
+        )
+        .catch(() => undefined);
+    });
+    throw new Error(message);
+  } finally {
+    if (sessionSetup?.id === setup.id) sessionSetup = undefined;
+  }
+}
+async function handleSession(
+  message: SessionCommand,
+  sender: chrome.runtime.MessageSender,
+): Promise<SessionControlState> {
+  await recovery();
+  const current = await authenticateSession(message, sender);
+  const command = message.command;
+  switch (command.kind) {
+    case 'read':
+      break;
+    case 'new': {
+      if (sessionSetup || (await active()))
+        throw new Error('Stop recording before preparing another session.');
+      const updated = await editPanel(async (latest) => {
+        if (latest?.token !== current.token)
+          throw new Error('Reopen Annotation Cast from the toolbar.');
+        delete latest.sessionId;
+        latest.error = '';
+        latest.presentation = 'panel';
+        await chrome.storage.session.set({ sessionPanel: latest });
+        return latest;
+      });
+      await presentPanel(updated, true);
+      break;
+    }
+    case 'save':
+      if (sessionSetup || (await active()))
+        throw new Error(
+          'Session options are locked during recording setup and capture.',
+        );
+      await editPanel(async (latest) => {
+        if (latest?.token !== current.token)
+          throw new Error('Reopen Annotation Cast from the toolbar.');
+        latest.notes = command.notes;
+        latest.diagnostics = command.diagnostics;
+        await chrome.storage.session.set({ sessionPanel: latest });
+      });
+      break;
+    case 'start':
+      await startFromPanel(current, command);
+      break;
+    case 'cancel':
+      if (sessionSetup?.tabId === current.tabId) await cancelSessionSetup();
+      break;
+    case 'stop': {
+      const recording = await active();
+      if (
+        !recording ||
+        recording.id !== command.sessionId ||
+        recording.id !== current.sessionId ||
+        recording.tabId !== current.tabId
+      )
+        throw new Error(
+          'This Stop control does not belong to the active session. Reopen Annotation Cast from the toolbar.',
+        );
+      await stop();
+      await openWorkspace(
+        { tabId: current.tabId, sessionId: recording.id },
+        'sessions',
+      );
+      break;
+    }
+    case 'present': {
+      const updated = await editPanel(async (latest) => {
+        if (latest?.token !== current.token)
+          throw new Error('Reopen Annotation Cast from the toolbar.');
+        latest.presentation = command.presentation;
+        if (command.position !== undefined) latest.position = command.position;
+        await chrome.storage.session.set({ sessionPanel: latest });
+        return latest;
+      });
+      await presentPanel(updated, true);
+      break;
+    }
+    case 'move':
+      await panelContent(current, {
+        target: 'content',
+        type: 'session-move',
+        dx: command.dx,
+        dy: command.dy,
+      });
+      break;
+    case 'settings':
+      await openWorkspace(current, 'settings');
+      break;
+    case 'workspace':
+      await openWorkspace(current, 'record');
+      break;
+    case 'review':
+      if (!current.sessionId)
+        throw new Error('There is no saved session to review.');
+      await getSession(current.sessionId);
+      await openWorkspace(current, 'sessions');
+      break;
+  }
+  return sessionState((await panel()) ?? current);
+}
+
 chrome.action.onClicked.addListener((tab) => {
   void (async () => {
     await recovery();
+    await cancelSessionSetup();
     const recording = await active();
-    if (recording) {
-      if (tab.id === recording.tabId) await initialize(recording.tabId);
-      await chrome.tabs.create({
-        url: chrome.runtime.getURL(`app.html?session=${recording.id}`),
-      });
+    if (recording && tab.id !== recording.tabId) {
+      await openWorkspace(
+        { tabId: recording.tabId, sessionId: recording.id },
+        'record',
+        'other-tab',
+      );
       return;
     }
-    if (!tab.id || !tab.url || !/^https?:/.test(tab.url)) return;
+    if (!tab.id || !tab.url || !/^https?:/.test(tab.url)) {
+      await chrome.storage.session.remove('selectedTabId');
+      await revokePanel();
+      await openWorkspace({}, 'record', 'unsupported');
+      return;
+    }
     await chrome.storage.session.set({ selectedTabId: tab.id });
-    await chrome.tabs.create({
-      url: chrome.runtime.getURL(`app.html?tab=${tab.id}`),
-    });
-  })();
+    try {
+      if (recording) await initialize(recording.tabId);
+      await mountPanel(tab.id, true);
+    } catch {
+      await openWorkspace(
+        { tabId: tab.id, ...(recording ? { sessionId: recording.id } : {}) },
+        'record',
+        'unavailable',
+      );
+    }
+  })().catch(() => undefined);
 });
 chrome.commands.onCommand.addListener((command) => {
   void (async () => {
@@ -447,6 +1039,24 @@ chrome.commands.onCommand.addListener((command) => {
   })();
 });
 chrome.runtime.onMessage.addListener((raw: unknown, sender, reply) => {
+  if (sender.id !== chrome.runtime.id) return false;
+  const sessionMessage = SessionCommandSchema.safeParse(raw);
+  if (sessionMessage.success) {
+    void handleSession(sessionMessage.data, sender).then(
+      (state) => reply({ ok: true, state }),
+      async (error: unknown) =>
+        reply({ ok: false, error: await safePanelError(error) }),
+    );
+    return true;
+  }
+  // A web-accessible iframe never inherits the broad extension-page authority.
+  if (sender.url?.startsWith(chrome.runtime.getURL('session.html'))) {
+    reply({
+      ok: false,
+      error: 'Floating controls require their scoped session commands.',
+    });
+    return false;
+  }
   const parsed = MessageSchema.safeParse(raw);
   if (
     !parsed.success ||
@@ -456,7 +1066,8 @@ chrome.runtime.onMessage.addListener((raw: unknown, sender, reply) => {
     return false;
   const message = parsed.data;
   const fromExtension =
-    sender.url?.startsWith(chrome.runtime.getURL('')) === true;
+    sender.url?.startsWith(chrome.runtime.getURL('')) === true &&
+    (sender.frameId === undefined || sender.frameId === 0);
   if (
     message.type !== 'event' &&
     message.type !== 'open-controls' &&
@@ -627,13 +1238,38 @@ chrome.tabs.onUpdated.addListener((tabId, change, tab) => {
     void (async () => {
       if ((await active())?.tabId === tabId)
         await chrome.storage.session.set({ contextStatus: 'pending' });
-    })();
-  if (change.status === 'complete') void initialize(tabId);
+      await editPanel(async (current) => {
+        if (current?.tabId !== tabId) return;
+        current.token = crypto.randomUUID();
+        current.topDocumentId = '';
+        delete current.frameId;
+        delete current.documentId;
+        await chrome.storage.session.set({ sessionPanel: current });
+      });
+      if (sessionSetup?.tabId === tabId) await cancelSessionSetup();
+    })().catch(() => undefined);
+  if (change.status === 'complete')
+    void (async () => {
+      await initialize(tabId);
+      if ((await panel())?.tabId === tabId) await mountPanel(tabId, false);
+    })().catch(async () => {
+      await editPanel(async (current) => {
+        if (current?.tabId !== tabId) return;
+        current.error =
+          'Floating controls are unavailable on this page. Use the Annotation Cast toolbar to restore access or stop recording.';
+        await chrome.storage.session.set({ sessionPanel: current });
+      });
+    });
 });
 chrome.tabs.onRemoved.addListener((tabId) => {
   void (async () => {
+    if (sessionSetup?.tabId === tabId) await cancelSessionSetup();
     if ((await active())?.tabId === tabId) await stop();
-  })();
+    await editPanel(async (current) => {
+      if (current?.tabId === tabId)
+        await chrome.storage.session.remove('sessionPanel');
+    });
+  })().catch(() => undefined);
 });
 function debuggerDetached(
   source: chrome.debugger.Debuggee,

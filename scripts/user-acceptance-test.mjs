@@ -250,11 +250,13 @@ async function main() {
   context = await chromium.launchPersistentContext(profile, {
     channel: 'chromium',
     headless: true,
+    viewport: null,
     acceptDownloads: true,
     args: [
       `--load-extension=${extension}`,
       `--disable-extensions-except=${extension}`,
       '--enable-unsafe-extension-debugging',
+      '--window-size=1280,900',
       '--use-fake-device-for-media-stream',
       `--use-file-for-fake-audio-capture=${resolve('public/readiness.wav')}`,
       '--autoplay-policy=no-user-gesture-required',

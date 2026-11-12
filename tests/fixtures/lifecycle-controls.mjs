@@ -93,6 +93,8 @@ export async function startSynthetic(app) {
   );
 }
 export async function point(page) {
+  // The floating frame owns focus after toolbar activation; return to the page.
+  await page.locator('#cancel').click();
   await page.locator('#cancel').hover();
   for (let index = 0; index < 2; index++) {
     await page.keyboard.down('Control');

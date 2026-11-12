@@ -17,6 +17,7 @@ jobs:
       - run: npm run verify
       - run: npx playwright install --with-deps chromium
       - run: npm run test:ui
+      - run: npm run test:floating
       - run: BROWSER_CAPTURE=1 BROWSER_RECORD_SECONDS=65 BROWSER_EXPORT=1 npm run test:browser
       - run: npm run test:media
       - run: npm run test:selection

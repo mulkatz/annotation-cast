@@ -205,6 +205,16 @@ export const MessageSchema = z.discriminatedUnion('type', [
   }),
   z.object({ target: z.literal('offscreen'), type: z.literal('finish') }),
   z.object({
+    target: z.literal('offscreen'),
+    type: z.literal('check-local'),
+    requestId: z.string().uuid(),
+  }),
+  z.object({
+    target: z.literal('offscreen'),
+    type: z.literal('cancel-local'),
+    requestId: z.string().uuid(),
+  }),
+  z.object({
     target: z.literal('content'),
     type: z.literal('initialize'),
     sessionId: z.string(),

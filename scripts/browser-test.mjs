@@ -1,4 +1,4 @@
-import { prepareFromPopup } from '../tests/fixtures/popup-controls.mjs';
+import { openAcceptanceControls } from '../tests/fixtures/acceptance-controls.mjs';
 import { chromium } from 'playwright';
 import { relative, resolve } from 'node:path';
 import { cp, mkdir, mkdtemp, rm } from 'node:fs/promises';
@@ -91,10 +91,12 @@ try {
   context = await chromium.launchPersistentContext(profile, {
     channel: 'chromium',
     headless: true,
+    viewport: null,
     args: [
       `--disable-extensions-except=${extension}`,
       `--load-extension=${extension}`,
       '--enable-unsafe-extension-debugging',
+      '--window-size=1280,900',
       '--use-fake-device-for-media-stream',
       '--autoplay-policy=no-user-gesture-required',
     ],
@@ -267,25 +269,8 @@ try {
   );
   const page = await context.newPage();
   await page.goto(fixtureUrl);
-  const browserCdp = await context.browser().newBrowserCDPSession();
-  const { targetInfos } = await browserCdp.send('Target.getTargets', {
-    filter: [{}],
-  });
-  const tab = targetInfos.find(
-    (target) => target.type === 'tab' && target.url === fixtureUrl,
-  );
-  assert.ok(tab, 'The synthetic fixture must have a browser tab target.');
-  const opened = context.waitForEvent('page');
-  void opened.catch(() => undefined);
-  await browserCdp.send('Extensions.triggerAction', {
-    id,
-    targetId: tab.targetId,
-  });
-  await prepareFromPopup(browserCdp, id);
   const previous = app;
-  app = await opened;
-  await app.locator('[data-view="record"][aria-disabled="false"]').click();
-  await app.locator('[data-panel="record"]').waitFor();
+  app = await openAcceptanceControls(context, worker, page);
   await previous.close();
   const contextCheck = await send({ target: 'background', type: 'check-tab' });
   assert.equal(contextCheck.ok, true, contextCheck.error);
@@ -587,22 +572,7 @@ try {
   );
   const otherPage = await context.newPage();
   await otherPage.goto(`${fixtureUrl}second`);
-  const { targetInfos: otherTargets } = await browserCdp.send(
-    'Target.getTargets',
-    { filter: [{}] },
-  );
-  const otherTab = otherTargets.find(
-    (target) => target.type === 'tab' && target.url === `${fixtureUrl}second`,
-  );
-  assert.ok(otherTab, 'The second synthetic fixture must have a tab target.');
-  const otherOpened = context.waitForEvent('page');
-  void otherOpened.catch(() => undefined);
-  await browserCdp.send('Extensions.triggerAction', {
-    id,
-    targetId: otherTab.targetId,
-  });
-  await prepareFromPopup(browserCdp, id);
-  const otherApp = await otherOpened;
+  const otherApp = await openAcceptanceControls(context, worker, otherPage);
   await otherApp.locator('[data-panel="record"]').waitFor();
   await otherApp.waitForFunction(
     () => !document.querySelector('#start').disabled,
@@ -644,23 +614,8 @@ try {
   await otherApp.close();
   await otherPage.close();
   await page.bringToFront();
-  const { targetInfos: restoreTargets } = await browserCdp.send(
-    'Target.getTargets',
-    { filter: [{}] },
-  );
-  const restoreTab = restoreTargets.find(
-    (target) => target.type === 'tab' && target.url === fixtureUrl,
-  );
-  assert.ok(restoreTab, 'The original fixture tab must remain available.');
-  const reopened = context.waitForEvent('page');
-  void reopened.catch(() => undefined);
-  await browserCdp.send('Extensions.triggerAction', {
-    id,
-    targetId: restoreTab.targetId,
-  });
-  await prepareFromPopup(browserCdp, id);
   const oldApp = app;
-  app = await reopened;
+  app = await openAcceptanceControls(context, worker, page);
   await app.locator('[data-panel="record"]').waitFor();
   await waitForStart();
   await oldApp.close();
@@ -677,6 +632,7 @@ try {
       'Capture is a separate explicit check: BROWSER_CAPTURE=1 BROWSER_RECORD_SECONDS=65 npm run test:browser. Provider calls remain blocked.',
     );
   } else {
+    const browserCdp = await context.browser().newBrowserCDPSession();
     // Only this isolated test profile receives synthetic readiness. No production bypass exists.
     // This validates capture independently of paid provider compatibility and is not a live readiness check.
     await app.evaluate(async () => {
@@ -720,6 +676,9 @@ try {
       'Real tab capture and synthetic microphone recording started through the toolbar action.',
     );
     await page.waitForTimeout(2500);
+    await page.bringToFront();
+    // Return keyboard focus from floating controls to the synthetic target.
+    await page.locator('#issue').click();
     await page.locator('#issue').hover();
     await page.evaluate(() => {
       const range = document.createRange();

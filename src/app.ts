@@ -46,6 +46,8 @@ const button = (id: string) => element(id, HTMLButtonElement);
 const input = (id: string) => element(id, HTMLInputElement);
 const keyInput = input('key');
 const sessionsSelect = element('sessions', HTMLSelectElement);
+let requestedSession =
+  new URLSearchParams(location.search).get('session') || undefined;
 const compact =
   new URLSearchParams(location.search).get('surface') === 'compact';
 document.body.classList.toggle('compact', compact);
@@ -92,6 +94,7 @@ let targetTabId: number | undefined;
 let providerReady = false;
 let operationPhase: Failure['phase'] = 'setup';
 let checkingRecording = false;
+let checkingMicrophonePermission = false;
 let startingRequestId: string | undefined;
 let detailsSignature = '';
 let aborter: AbortController | undefined;
@@ -191,6 +194,8 @@ function updateButtons(): void {
   button('readiness').disabled = busy || !!active;
   button('save-key').disabled = busy || !!active;
   button('save-markers').disabled = busy || !!active;
+  button('allow-microphone').disabled = busy || !!active;
+  button('allow-diagnostics').disabled = busy || !!active;
   input('shift-tap-interval').disabled = busy || !!active;
   keyInput.disabled = busy || !!active;
   button('stop').disabled = !active || stopping;
@@ -222,19 +227,23 @@ function updateButtons(): void {
   button('cancel').disabled = !aborter;
   const cancel = button('cancel');
   const cancelSlot = element(
-    checkingRecording
-      ? 'capture-cancel-slot'
-      : busy && operationPhase === 'setup' && aborter
-        ? 'provider-cancel-slot'
-        : 'analysis-actions',
+    checkingMicrophonePermission
+      ? 'microphone-cancel-slot'
+      : checkingRecording
+        ? 'capture-cancel-slot'
+        : busy && operationPhase === 'setup' && aborter
+          ? 'provider-cancel-slot'
+          : 'analysis-actions',
     HTMLDivElement,
   );
   if (cancel.parentElement !== cancelSlot) cancelSlot.append(cancel);
-  cancel.textContent = checkingRecording
-    ? 'Cancel recording setup'
-    : busy && operationPhase === 'setup' && aborter
-      ? 'Cancel connection check'
-      : 'Cancel';
+  cancel.textContent = checkingMicrophonePermission
+    ? 'Cancel microphone request'
+    : checkingRecording
+      ? 'Cancel recording setup'
+      : busy && operationPhase === 'setup' && aborter
+        ? 'Cancel connection check'
+        : 'Cancel';
   button('grant').disabled = busy || !targetTabId;
   if (!providerReady && !active)
     button('start').title = 'Verify the AI connection in New recording first.';
@@ -504,9 +513,10 @@ async function refresh(): Promise<void> {
           'Capture is no longer active. Retained evidence may be incomplete; retry analysis if usable or delete this session.';
       }
     const prior =
-      active && active.id !== previousActive
+      requestedSession ??
+      (active && active.id !== previousActive
         ? active.id
-        : sessionsSelect.value || selected?.id;
+        : sessionsSelect.value || selected?.id);
     const options = sessions.map((session) => ({
       id: session.id,
       label: `${new Date(session.createdAt).toLocaleString()} · ${session.notes.project || 'Untitled'} · ${session.status}`,
@@ -520,8 +530,16 @@ async function refresh(): Promise<void> {
         sessionsSelect.add(new Option(option.label, option.id));
       sessionOptions = signature;
     }
-    if (prior && sessions.some((session) => session.id === prior))
+    if (prior && sessions.some((session) => session.id === prior)) {
       sessionsSelect.value = prior;
+      requestedSession = undefined;
+    } else if (requestedSession) {
+      sessionsSelect.value = '';
+      notice(
+        'The requested session is unavailable. Choose a saved session explicitly.',
+        true,
+      );
+    }
     selected = sessions.find((session) => session.id === sessionsSelect.value);
     if (displayedSession && displayedSession !== selected?.id) clearResults();
     if (active) targetTabId = active.tabId;
@@ -786,6 +804,45 @@ keyInput.oninput = () => {
 };
 input('diagnostics').onchange = updateButtons;
 button('readiness').onclick = () => void run(readiness);
+button('allow-microphone').onclick = () =>
+  void run(async () => {
+    await requireIdleSettings();
+    checkingMicrophonePermission = true;
+    aborter = new AbortController();
+    updateButtons();
+    notice(
+      'Allow microphone access in the browser prompt. No recording is saved or sent.',
+    );
+    try {
+      const stream = await acquireMedia(
+        { audio: true, video: false },
+        aborter.signal,
+      );
+      stream.getTracks().forEach((track) => track.stop());
+      element(
+        'microphone-permission-status',
+        HTMLParagraphElement,
+      ).textContent =
+        'Microphone access allowed. Return to your page and reopen Annotation Cast to record.';
+      notice(
+        'Microphone access allowed. Return to the floating session panel to start recording.',
+      );
+    } finally {
+      checkingMicrophonePermission = false;
+      aborter = undefined;
+    }
+  });
+button('allow-diagnostics').onclick = () =>
+  void run(async () => {
+    await requireIdleSettings();
+    if (!(await chrome.permissions.request({ permissions: ['debugger'] })))
+      throw new Error(
+        'Diagnostics permission was declined. Keep diagnostics off or allow access.',
+      );
+    notice(
+      'Optional diagnostics permission allowed. Enable it for a session in Capture options.',
+    );
+  });
 button('start').onclick = () =>
   void run(async () => {
     operationPhase = 'setup';
@@ -966,6 +1023,7 @@ button('copy-diagnostics').onclick = () =>
     );
   });
 sessionsSelect.onchange = () => {
+  requestedSession = undefined;
   displayedSession = '';
   void refresh().catch((error: unknown) => notice(errorMessage(error), true));
 };
@@ -1029,6 +1087,22 @@ async function initialize(): Promise<void> {
       'Ready to record. Microphone, tab, and storage are checked when you start.',
     );
   else if (key) notice('Verify the AI connection before starting a recording.');
+  const controlError = new URLSearchParams(location.search).get('controlError');
+  const fallbackCopy: Record<string, string> = {
+    unsupported:
+      'This page cannot host recording controls. Open an ordinary web page, then use the Annotation Cast toolbar action. No other tab was selected.',
+    unavailable:
+      'Floating controls are unavailable on the selected page. This window is a fallback. Restore page access or reopen Annotation Cast on the intended tab.',
+    'other-tab':
+      'A recording is already active in another tab. These controls refer to that recording. Stop remains available here.',
+  };
+  const fallbackMessage = controlError ? fallbackCopy[controlError] : undefined;
+  if (fallbackMessage) notice(fallbackMessage, controlError !== 'other-tab');
+  if (requestedSession)
+    notice(
+      'The requested session is unavailable. Choose a saved session explicitly.',
+      true,
+    );
   setInterval(() => {
     if (!busy)
       void refreshProviderStatus()

@@ -19,8 +19,7 @@
     "service_worker": "background.js"
   },
   "action": {
-    "default_title": "Annotation Cast",
-    "default_popup": "popup.html"
+    "default_title": "Annotation Cast"
   },
   "commands": {
     "point-marker": {
@@ -38,5 +37,11 @@
   },
   "content_security_policy": {
     "extension_pages": "script-src 'self'; object-src 'none'; connect-src 'self' https://openrouter.ai"
-  }
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["session.html", "session.js", "session.css"],
+      "matches": ["http://*/*", "https://*/*"]
+    }
+  ]
 }

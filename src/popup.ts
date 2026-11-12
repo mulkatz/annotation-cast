@@ -20,6 +20,7 @@ const activeSchema = z.object({
 let target: number | undefined;
 let ready = false;
 let recording = false;
+let sessionId: string | undefined;
 let opening = false;
 let initialized = false;
 for (const id of ['open-settings', 'open-sessions'])
@@ -40,6 +41,7 @@ async function open(
   try {
     const params = new URLSearchParams();
     if (target) params.set('tab', String(target));
+    if (sessionId) params.set('session', sessionId);
     if (compact) params.set('surface', 'compact');
     const url = chrome.runtime.getURL(`app.html?${params}#${view}`);
     if (compact)
@@ -79,6 +81,7 @@ async function initialize(): Promise<void> {
   const runtime = await chrome.storage.session.get('activeSession');
   const active = activeSchema.safeParse(runtime.activeSession);
   recording = active.success;
+  sessionId = active.success ? active.data.id : undefined;
   target = active.success
     ? active.data.tabId
     : tab?.id && tab.url && /^https?:/.test(tab.url)

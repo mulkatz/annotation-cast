@@ -57,6 +57,11 @@ const server = createServer(async (request, response) => {
   }
 });
 server.on('connect', (request, socket) => {
+  // Browsers can reset a deliberately refused proxy tunnel before its reply.
+  socket.on('error', (error) => {
+    if (error.code !== 'ECONNRESET')
+      failures.push(`Proxy socket failed: ${error.code ?? 'unknown'}`);
+  });
   if (request.url === 'openrouter.ai:443') {
     if (probingNetwork) blockedWorkerProbe = true;
     else
@@ -422,6 +427,32 @@ try {
     await noOverflow(app, `active-${view}-320`);
     await scan(app, `active-${view}-320`);
   }
+  // Deep links must select the requested record even when a newer record exists.
+  await app.evaluate(() => chrome.storage.session.remove('activeSession'));
+  await app.goto(
+    `${extensionOrigin}/app.html?session=synthetic-complete#sessions`,
+  );
+  await idle(app);
+  assert.equal(
+    await app.locator('#sessions').inputValue(),
+    'synthetic-complete',
+  );
+  await app
+    .getByRole('heading', { name: 'Synthetic previous finding' })
+    .waitFor();
+  await scan(app, 'requested-older-session');
+  await app.goto(
+    `${extensionOrigin}/app.html?session=synthetic-missing#sessions`,
+  );
+  await idle(app);
+  await app.waitForTimeout(1700);
+  assert.equal(await app.locator('#sessions').inputValue(), '');
+  assert.match(
+    await app.locator('#notice').innerText(),
+    /requested session is unavailable/i,
+  );
+  assert.equal(await app.locator('#results').innerText(), '');
+  await scan(app, 'requested-missing-session');
   assert.equal(
     failures.length,
     0,

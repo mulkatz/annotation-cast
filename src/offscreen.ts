@@ -13,6 +13,7 @@ import {
 } from './core/store';
 import { sessionTime } from './capture/timeline';
 import { acquireMedia } from './core/media';
+import { checkLocalRecording } from './capture/local-preflight';
 import { OperationError, appendFailure, failureDetail } from './core/failures';
 
 interface Capture {
@@ -35,6 +36,19 @@ interface Capture {
   error: string;
 }
 let capture: Capture | undefined;
+let localCheck: { id: string; controller: AbortController } | undefined;
+async function checkLocal(requestId: string): Promise<void> {
+  if (capture || pendingStart || finishing || localCheck)
+    throw new Error('Another recording operation is already active.');
+  const check = { id: requestId, controller: new AbortController() };
+  localCheck = check;
+  try {
+    await checkLocalRecording(check.controller.signal);
+  } finally {
+    if (localCheck === check) localCheck = undefined;
+  }
+}
+
 let finishing: Promise<void> | undefined;
 let pendingStart:
   { canceled: boolean; controller: AbortController } | undefined;
@@ -599,25 +613,35 @@ chrome.runtime.onMessage.addListener((raw: unknown, sender, reply) => {
     !parsed.success ||
     parsed.data.target !== 'offscreen' ||
     sender.id !== chrome.runtime.id ||
-    !sender.url?.startsWith(chrome.runtime.getURL(''))
+    sender.url !== chrome.runtime.getURL('background.js')
   )
     return false;
   const message = parsed.data;
   const operation =
     message.type === 'record'
       ? begin(message.sessionId, message.streamId)
-      : finish();
+      : message.type === 'check-local'
+        ? checkLocal(message.requestId)
+        : message.type === 'cancel-local'
+          ? Promise.resolve().then(() => {
+              if (localCheck?.id === message.requestId)
+                localCheck.controller.abort();
+            })
+          : finish();
   void operation.then(
     () => reply({ ok: true }),
     (error: unknown) =>
       reply({
         ok: false,
-        error: safeCaptureFailure(
-          error,
-          message.type === 'record' ? 'setup' : 'finalization',
-          'capture-operation',
-          'Capture could not start or finalize. Check microphone permission, tab availability, and local storage.',
-        ).message,
+        error:
+          message.type === 'check-local' && error instanceof Error
+            ? error.message.slice(0, 1800)
+            : safeCaptureFailure(
+                error,
+                message.type === 'record' ? 'setup' : 'finalization',
+                'capture-operation',
+                'Capture could not start or finalize. Check microphone permission, tab availability, and local storage.',
+              ).message,
       }),
   );
   return true;

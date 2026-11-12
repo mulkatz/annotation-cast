@@ -2,6 +2,7 @@ import { MessageSchema, type SessionEvent } from './core/schema';
 import { sessionTime } from './capture/timeline';
 import { captureSelectedText } from './capture/selection';
 import { ModifierGesture } from './capture/shift-gesture';
+import { installSessionHost } from './session-host';
 
 const isolatedGlobal = globalThis as typeof globalThis & {
   annotationCastInstalled?: boolean;
@@ -11,6 +12,7 @@ if (!isolatedGlobal.annotationCastInstalled) {
   install();
 }
 function install(): void {
+  const controls = installSessionHost();
   let sessionId = '';
   let startedAt = 0;
   let pointer: { x: number; y: number } | undefined;
@@ -171,6 +173,7 @@ function install(): void {
         depth++, element = element.parentElement
       ) {
         if (
+          controls.isControl(element) ||
           element === overlay ||
           element === noticeHost ||
           element === document.documentElement
@@ -217,6 +220,8 @@ function install(): void {
     return { host, box };
   }
   function freezePoint(): SessionEvent | undefined {
+    if (document.activeElement && controls.isControl(document.activeElement))
+      return undefined;
     const position = pointer;
     const event = createEvent(position ? 'point' : 'gap', {});
     if (!event) return undefined;
@@ -255,6 +260,8 @@ function install(): void {
     if (event) publishPoint(event);
   }
   function rectangleMarker(): void {
+    if (document.activeElement && controls.isControl(document.activeElement))
+      return;
     const { host, box } = makeOverlay();
     host.style.setProperty('pointer-events', 'auto', 'important');
     host.style.setProperty('cursor', 'crosshair', 'important');
@@ -336,6 +343,10 @@ function install(): void {
   });
   const keyboard = (event: KeyboardEvent, down: boolean) => {
     if (!event.isTrusted) return;
+    if (controls.contains(event)) {
+      gesture.reset();
+      return;
+    }
     if (!sessionId || document.hidden) {
       gesture.reset();
       return;
@@ -371,7 +382,7 @@ function install(): void {
   window.addEventListener(
     'pointermove',
     (event) => {
-      if (!event.isTrusted) return;
+      if (!event.isTrusted || controls.contains(event)) return;
       pointer = { x: event.clientX, y: event.clientY };
       if (
         performance.now() - lastPointer >= 500 &&
@@ -388,6 +399,7 @@ function install(): void {
     (event) => {
       if (!event.isTrusted) return;
       if (
+        controls.contains(event) ||
         (overlay && event.composedPath().includes(overlay)) ||
         (noticeHost && event.composedPath().includes(noticeHost))
       )

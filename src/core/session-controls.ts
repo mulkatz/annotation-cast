@@ -1,0 +1,133 @@
+import { z } from 'zod';
+import { NotesSchema } from './schema';
+
+export const SessionPresentationSchema = z.enum(['panel', 'dock', 'hidden']);
+export const SessionPositionSchema = z
+  .object({
+    x: z.number().finite().min(0).max(100000),
+    y: z.number().finite().min(0).max(100000),
+  })
+  .nullable();
+export const SessionCommandSchema = z.object({
+  target: z.literal('background'),
+  type: z.literal('session-command'),
+  token: z.string().uuid(),
+  command: z.discriminatedUnion('kind', [
+    z.object({ kind: z.literal('read') }),
+    z.object({ kind: z.literal('new') }),
+    z.object({
+      kind: z.literal('save'),
+      notes: NotesSchema,
+      diagnostics: z.boolean(),
+    }),
+    z.object({
+      kind: z.literal('start'),
+      notes: NotesSchema,
+      diagnostics: z.boolean(),
+    }),
+    z.object({ kind: z.literal('cancel') }),
+    z.object({ kind: z.literal('stop'), sessionId: z.string() }),
+    z.object({
+      kind: z.literal('present'),
+      presentation: SessionPresentationSchema,
+      position: SessionPositionSchema.optional(),
+    }),
+    z.object({
+      kind: z.literal('move'),
+      dx: z.number().finite().min(-10000).max(10000),
+      dy: z.number().finite().min(-10000).max(10000),
+    }),
+    z.object({ kind: z.literal('settings') }),
+    z.object({ kind: z.literal('workspace') }),
+    z.object({ kind: z.literal('review') }),
+  ]),
+});
+export type SessionCommand = z.infer<typeof SessionCommandSchema>;
+export const SessionControlStateSchema = z.object({
+  tabId: z.number().int().positive(),
+  target: z.string().max(700),
+  notes: NotesSchema,
+  diagnostics: z.boolean(),
+  providerReady: z.boolean(),
+  recording: z.object({ id: z.string(), startedAt: z.number() }).optional(),
+  phase: z.enum(['ready', 'checking', 'starting', 'recording', 'stopped']),
+  error: z.string().max(1800),
+  sessionId: z.string().optional(),
+  presentation: SessionPresentationSchema,
+  position: SessionPositionSchema,
+  status: z.object({
+    microphone: z.string().max(80),
+    recording: z.string().max(80),
+    context: z.string().max(80),
+    diagnostics: z.string().max(80),
+  }),
+});
+export type SessionControlState = z.infer<typeof SessionControlStateSchema>;
+export const SessionControlReplySchema = z.object({
+  ok: z.boolean(),
+  error: z.string().optional(),
+  state: SessionControlStateSchema.optional(),
+});
+export const SessionMountMessageSchema = z.discriminatedUnion('type', [
+  z.object({
+    target: z.literal('content'),
+    type: z.literal('session-mount'),
+    focus: z.boolean().default(false),
+    token: z.string().uuid(),
+    presentation: SessionPresentationSchema,
+    position: SessionPositionSchema,
+  }),
+  z.object({
+    target: z.literal('content'),
+    type: z.literal('session-present'),
+    focus: z.boolean().default(false),
+    presentation: SessionPresentationSchema,
+    position: SessionPositionSchema,
+  }),
+  z.object({
+    target: z.literal('content'),
+    type: z.literal('session-move'),
+    dx: z.number().finite().min(-10000).max(10000),
+    dy: z.number().finite().min(-10000).max(10000),
+  }),
+  z.object({ target: z.literal('content'), type: z.literal('session-remove') }),
+]);
+export type SessionMountMessage = z.infer<typeof SessionMountMessageSchema>;
+
+/** Only this one mount generation may claim one extension document inside its tab. */
+export const SessionMountSchema = z.object({
+  token: z.string().uuid(),
+  tabId: z.number().int().positive(),
+  topDocumentId: z.string(),
+  frameId: z.number().int().positive().optional(),
+  documentId: z.string().optional(),
+  notes: NotesSchema,
+  diagnostics: z.boolean(),
+  presentation: SessionPresentationSchema,
+  position: SessionPositionSchema,
+  sessionId: z.string().optional(),
+  error: z.string().max(1800).default(''),
+});
+export type SessionMount = z.infer<typeof SessionMountSchema>;
+
+export function acceptsSessionSender(
+  mount: SessionMount,
+  message: SessionCommand,
+  sender: chrome.runtime.MessageSender,
+  extensionUrl: string,
+): boolean {
+  if (
+    message.token !== mount.token ||
+    sender.tab?.id !== mount.tabId ||
+    !sender.documentId ||
+    !sender.frameId ||
+    sender.documentLifecycle === 'prerender' ||
+    sender.documentLifecycle === 'cached' ||
+    sender.url !== `${extensionUrl}session.html?token=${mount.token}`
+  )
+    return false;
+  return (
+    (!mount.documentId || mount.documentId === sender.documentId) &&
+    (mount.frameId === undefined || mount.frameId === sender.frameId)
+  );
+}

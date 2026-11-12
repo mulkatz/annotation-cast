@@ -1,6 +1,6 @@
 # 0013 — Use floating session controls as the next product direction
 
-Status: Accepted direction; implementation pending · Date: 2026-11-12
+Status: Accepted; implemented preview · Date: 2026-11-12
 
 ## Context
 
@@ -37,7 +37,9 @@ reuse a stale target. Choose bounded technical details after inspecting existing
 
 ## Consequences
 
-The production extension still implements ADR 0012 until this work lands. The
-accepted direction is not a claim of uninterrupted analysis or invisible overlays.
-Observe consenting makers after technical validation, then finish visual polish
-and align the landing page with implemented behavior. Publication is not authorized.
+The preview implements this direction using the isolated controller and durable
+readiness boundary in [ADR 0014](0014-isolated-floating-session-controller.md).
+Analysis/export still require the workspace; visible controls remain in captured
+media. See testing.md for actual verification and its limits. Observe consenting
+makers before final visual polish and landing/demo alignment. No publication is
+authorized. The standalone A comparison remains unchanged.

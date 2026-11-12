@@ -10,6 +10,7 @@ await build({
     'src/content.ts',
     'src/app.ts',
     'src/popup.ts',
+    'src/session.ts',
   ],
   outdir: 'dist',
   bundle: true,

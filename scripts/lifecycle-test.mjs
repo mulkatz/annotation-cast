@@ -55,11 +55,13 @@ async function launch() {
   context = await chromium.launchPersistentContext(profile, {
     channel: 'chromium',
     headless: true,
+    viewport: null,
     timeout: 20_000,
     args: [
       `--load-extension=${extension}`,
       `--disable-extensions-except=${extension}`,
       '--enable-unsafe-extension-debugging',
+      '--window-size=1280,900',
       '--use-fake-device-for-media-stream',
       '--autoplay-policy=no-user-gesture-required',
     ],
@@ -147,6 +149,10 @@ try {
   const before = await stored(worker, sessionId);
   currentStage = 'control-page-close-reopen';
   await app.close();
+  // Destroy the floating document too: the host page can remove its container.
+  await testedPage.evaluate(() =>
+    document.querySelector('[data-annotation-cast-controls]')?.remove(),
+  );
   await testedPage.bringToFront();
   await until(
     async () =>
