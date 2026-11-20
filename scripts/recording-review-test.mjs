@@ -1,0 +1,521 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { cp, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { build } from 'esbuild';
+import { chromium } from 'playwright';
+
+const work = resolve('.local/recording-review');
+await mkdir(work, { recursive: true });
+const run = await mkdtemp(resolve(work, 'test-'));
+const extension = resolve(run, 'extension');
+const profile = resolve(run, 'profile');
+const longMedia = process.env.REVIEW_LONG === '1';
+let context;
+
+try {
+  await cp('dist', extension, { recursive: true });
+  await writeFile(
+    resolve(extension, 'review-fixture.html'),
+    '<!doctype html><title>Synthetic recording review</title><body><script src="review-fixture.js"></script>',
+  );
+  await build({
+    entryPoints: ['tests/fixtures/recording-review.ts'],
+    outfile: resolve(extension, 'review-fixture.js'),
+    bundle: true,
+    target: 'chrome120',
+  });
+  if (longMedia) {
+    execFileSync(
+      'ffmpeg',
+      [
+        '-nostdin',
+        '-hide_banner',
+        '-loglevel',
+        'error',
+        '-f',
+        'lavfi',
+        '-i',
+        'color=c=0x2442a0:s=160x90:r=1',
+        '-t',
+        '1800',
+        '-c:v',
+        'libvpx',
+        '-g',
+        '20',
+        resolve(extension, 'synthetic-long.webm'),
+      ],
+      { timeout: 30_000, stdio: 'inherit' },
+    );
+  }
+  context = await chromium.launchPersistentContext(profile, {
+    channel: 'chromium',
+    headless: true,
+    viewport: { width: 1440, height: 900 },
+    args: [
+      `--disable-extensions-except=${extension}`,
+      `--load-extension=${extension}`,
+      '--autoplay-policy=no-user-gesture-required',
+      '--host-resolver-rules=MAP * ~NOTFOUND',
+    ],
+  });
+  const blocked = [];
+  await context.route(/^https?:\/\//, (route) => {
+    blocked.push(new URL(route.request().url()).origin);
+    return route.abort();
+  });
+  const worker =
+    context.serviceWorkers()[0] ??
+    (await context.waitForEvent('serviceworker'));
+  const origin = `chrome-extension://${new URL(worker.url()).host}`;
+  const fixture = await context.newPage();
+  await fixture.goto(`${origin}/review-fixture.html`);
+  await fixture.evaluate(
+    (long) => globalThis.seedRecordingReview(long),
+    longMedia,
+  );
+  await fixture.close();
+
+  await context.addInitScript(() => {
+    if (!location.href.endsWith('/app.html')) return;
+    const created = new Map();
+    const revoked = new Set();
+    const create = URL.createObjectURL.bind(URL);
+    const revoke = URL.revokeObjectURL.bind(URL);
+    URL.createObjectURL = (file) => {
+      const url = create(file);
+      created.set(url, file.type);
+      return url;
+    };
+    URL.revokeObjectURL = (url) => {
+      revoked.add(url);
+      return revoke(url);
+    };
+    const handles = FileSystemFileHandle.prototype;
+    const getFile = handles.getFile;
+    let deferRecording = false;
+    let releaseRecording;
+    handles.getFile = async function () {
+      const file = await getFile.call(this);
+      if (deferRecording && file.name === 'recording.webm') {
+        deferRecording = false;
+        await new Promise((resolve) => {
+          releaseRecording = resolve;
+        });
+        releaseRecording = undefined;
+      }
+      return file;
+    };
+    const requestFrame = window.requestAnimationFrame.bind(window);
+    let frameCount = 0;
+    window.requestAnimationFrame = (callback) =>
+      requestFrame((time) => {
+        frameCount++;
+        callback(time);
+      });
+    Object.assign(globalThis, {
+      reviewProbe: {
+        activeVideos: () =>
+          [...created]
+            .filter(([url, type]) => type === 'video/webm' && !revoked.has(url))
+            .map(([url]) => url),
+        deferVideo: () => {
+          deferRecording = true;
+        },
+        videoDeferred: () => !!releaseRecording,
+        releaseVideo: () => releaseRecording?.(),
+        frames: () => frameCount,
+      },
+    });
+  });
+
+  const page = await context.newPage();
+  page.setDefaultTimeout(6_000);
+  const pageErrors = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+  await page.goto(`${origin}/app.html`);
+  const review = page.locator('#recording-review');
+  const video = page.locator('#review-video');
+  const sources = page.locator('#review-transcript');
+  const detail = page.locator('#review-detail');
+  const mode = page.locator('#review-mode');
+  const jump = page.locator('#review-jump');
+  const follow = page.locator('#review-follow');
+  const back = page.locator('#review-back');
+  const viewer = page.locator('#review-viewer');
+  const entry = page.locator('#review-recording');
+  const savedImages = page.locator('#review-images');
+  const source = (key) => sources.locator(`button[data-source-key="${key}"]`);
+  const activeVideos = () =>
+    page.evaluate(() => globalThis.reviewProbe.activeVideos());
+  const selectSession = (id) => page.locator('#sessions').selectOption(id);
+  const open = async (id) => {
+    await selectSession(id);
+    await entry.click();
+    await review.waitFor({ state: 'visible' });
+  };
+  const waitForTime = (time) =>
+    page.waitForFunction((seconds) => {
+      const video = document.querySelector('#review-video');
+      return (
+        video && !video.seeking && Math.abs(video.currentTime - seconds) < 0.025
+      );
+    }, time);
+  const ready = () =>
+    page.waitForFunction(() => {
+      const video = document.querySelector('#review-video');
+      return (
+        video &&
+        video.readyState >= HTMLMediaElement.HAVE_METADATA &&
+        video.seekable.length > 0
+      );
+    });
+  const setTime = async (time) => {
+    await video.evaluate((node, seconds) => {
+      node.currentTime = seconds;
+    }, time);
+    await waitForTime(time);
+  };
+  const close = async () => {
+    await back.click();
+    await review.waitFor({ state: 'hidden' });
+    await page.waitForFunction(
+      () => globalThis.reviewProbe.activeVideos().length === 0,
+    );
+  };
+
+  await open('review-complete');
+  await ready();
+  assert.equal(await activeVideos().then((urls) => urls.length), 1);
+  assert.equal(await video.evaluate((node) => node.duration), Infinity);
+  await page.waitForFunction(() =>
+    document
+      .querySelector('#review-detail')
+      .textContent.includes('Open the release checklist.'),
+  );
+  const playerBox = await video.boundingBox();
+  const transcriptBox = await sources.boundingBox();
+  assert.ok(
+    playerBox.x + playerBox.width <= transcriptBox.x,
+    'Wide layout places the video beside the transcript.',
+  );
+  await page.screenshot({ path: resolve(work, 'desktop.png'), fullPage: true });
+
+  await video.focus();
+  await video.evaluate((node) => node.play());
+  await page.waitForFunction(() =>
+    document
+      .querySelector('#review-detail')
+      .textContent.includes('The active tab shows the checklist.'),
+  );
+  assert.equal(
+    await video.evaluate((node) => document.activeElement === node),
+    true,
+  );
+  await video.evaluate((node) => node.pause());
+  await setTime(2.2);
+  await page.waitForFunction(() =>
+    document
+      .querySelector('#review-detail')
+      .textContent.includes('confirmation appeared'),
+  );
+
+  const earlier = source('transcript:quote-earlier');
+  await earlier.focus();
+  await earlier.press('Enter');
+  assert.match(await mode.innerText(), /Reading/i);
+  assert.match(await detail.innerText(), /release notes are unchecked/);
+  assert.equal(await video.evaluate((node) => node.currentTime), 2.2);
+  assert.ok(await source('marker:point-1').isVisible());
+  assert.ok(await source('marker:area-1').isVisible());
+  const image = detail.locator('[data-frame-id="frame-cited"]');
+  await image.waitFor({ state: 'visible' });
+  await page.screenshot({
+    path: resolve(work, 'earlier-source.png'),
+    fullPage: true,
+  });
+  assert.match(await detail.innerText(), /Model.cited/i);
+  const imageChoices = detail.getByRole('combobox');
+  const chooseImage = async (id) =>
+    imageChoices.selectOption(
+      await imageChoices
+        .locator('option')
+        .filter({ hasText: id })
+        .getAttribute('value'),
+    );
+  await chooseImage('frame-nearby');
+  assert.match(await detail.innerText(), /Temporal candidate/i);
+  await chooseImage('frame-cited');
+  await image.waitFor({ state: 'visible' });
+  await image.focus();
+  const originalReading = await detail.evaluate((node) => node.scrollTop);
+  const originalTranscript = await sources.evaluate((node) => node.scrollTop);
+  await image.press('Enter');
+  await viewer.waitFor({ state: 'visible' });
+  const viewerImage = viewer.locator('img');
+  await viewerImage.evaluate((img) => img.decode());
+  assert.equal(await viewerImage.evaluate((img) => img.naturalWidth), 960);
+  const imagePixel = await viewerImage.evaluate((img) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    const paint = canvas.getContext('2d');
+    paint.drawImage(img, 0, 0);
+    return [...paint.getImageData(62, 190, 1, 1).data];
+  });
+  assert.ok(
+    imagePixel[2] > imagePixel[1] * 2,
+    'Viewer must show the blue cited image, not the green nearby image.',
+  );
+  await viewer.getByRole('button', { name: 'Original size' }).click();
+  assert.equal(
+    await viewerImage.evaluate((img) => img.getBoundingClientRect().width),
+    960,
+  );
+  await viewer.getByRole('button', { name: 'Fit to window' }).click();
+  await page.keyboard.press('Escape');
+  await viewer.waitFor({ state: 'hidden' });
+  assert.equal(
+    await image.evaluate((node) => document.activeElement === node),
+    true,
+  );
+  assert.equal(
+    await detail.evaluate((node) => node.scrollTop),
+    originalReading,
+  );
+  assert.equal(
+    await sources.evaluate((node) => node.scrollTop),
+    originalTranscript,
+  );
+  assert.equal(await video.evaluate((node) => node.currentTime), 2.2);
+
+  await jump.click();
+  await waitForTime(0.62);
+  assert.equal(await video.evaluate((node) => node.paused), true);
+  assert.match(await mode.innerText(), /Reading/i);
+  await setTime(2.7);
+  assert.match(await detail.innerText(), /release notes are unchecked/);
+  const beforeFollow = await page.evaluate(() => scrollY);
+  await follow.click();
+  assert.match(await mode.innerText(), /Following/i);
+  assert.equal(await video.evaluate((node) => node.currentTime), 2.7);
+  assert.equal(await video.evaluate((node) => node.paused), true);
+  assert.equal(await page.evaluate(() => scrollY), beforeFollow);
+  assert.match(
+    await page.locator('#review-page-context').innerText(),
+    /Page (details|context) unavailable/i,
+  );
+  await setTime(3.2);
+  await review
+    .getByText(/No (transcript|text) at this (video )?time/i)
+    .first()
+    .waitFor();
+  await setTime(3.62);
+  await page.waitForFunction(() =>
+    document
+      .querySelector('#review-detail')
+      .textContent.includes('page is available again'),
+  );
+
+  await source('marker:point-1').click();
+  assert.match(await detail.innerText(), /No linked text/i);
+  assert.match(await detail.innerText(), /Temporal candidate/i);
+  await source('marker:area-1').click();
+  assert.match(await detail.innerText(), /No linked text/i);
+  assert.match(await detail.innerText(), /No image for this item/i);
+  await savedImages.click();
+  await source('frame:frame-absent').click();
+  await page
+    .getByText(
+      /Image unavailable|Image file is unavailable|Image could not be loaded/i,
+    )
+    .first()
+    .waitFor();
+  assert.equal(await video.evaluate((node) => node.currentTime), 3.62);
+  await video.evaluate((node) => node.play());
+  await jump.click();
+  await page.waitForFunction(() => {
+    const video = document.querySelector('#review-video');
+    return (
+      !video.seeking &&
+      !video.paused &&
+      video.currentTime >= 1.4 &&
+      video.currentTime < 2
+    );
+  });
+  await video.evaluate((node) => node.pause());
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  assert.equal(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+    true,
+  );
+  assert.ok((await sources.boundingBox()).y > (await video.boundingBox()).y);
+  await savedImages.click();
+  await earlier.click();
+  await detail.locator('[data-frame-id="frame-cited"]').click();
+  await viewer.getByRole('button', { name: 'Original size' }).click();
+  assert.equal(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+    true,
+  );
+  await page.screenshot({ path: resolve(work, 'mobile-image.png') });
+  await page.keyboard.press('Escape');
+  await waitForTime(await video.evaluate((node) => node.currentTime));
+  const startFrames = await page.evaluate(() =>
+    globalThis.reviewProbe.frames(),
+  );
+  await page.waitForTimeout(180);
+  assert.equal(
+    await page.evaluate(() => globalThis.reviewProbe.frames()),
+    startFrames,
+    'A visible, paused player must stop scheduling idle samples.',
+  );
+  const previousPlayer = await video.elementHandle();
+  await video.evaluate((node) => node.play());
+  await close();
+  assert.equal(
+    await previousPlayer.evaluate(
+      (node) => node.paused && !node.hasAttribute('src') && !node.isConnected,
+    ),
+    true,
+  );
+  await previousPlayer.dispose();
+  await page
+    .locator('#results h3')
+    .filter({ hasText: 'Checklist state' })
+    .waitFor();
+  assert.equal(
+    await entry.evaluate((node) => document.activeElement === node),
+    true,
+  );
+
+  await open('review-partial');
+  await ready();
+  await source('transcript:quote-past-media').click();
+  assert.match(await review.innerText(), /recording may be incomplete/i);
+  await jump.click();
+  await page.waitForFunction(() =>
+    /could not (jump|reach)|outside|unavailable/i.test(
+      document.querySelector('#review-jump-status').textContent,
+    ),
+  );
+  assert.equal(await video.evaluate((node) => node.paused), true);
+  assert.ok(await video.evaluate((node) => node.currentTime < 2.5));
+  assert.match(await detail.innerText(), /Retained text beyond/);
+  await close();
+
+  await open('review-processing');
+  await savedImages.click();
+  await source('frame:frame-cited').click();
+  assert.match(await review.innerText(), /Analysis is incomplete/i);
+  await page
+    .getByText(/Video unavailable|Video file is unavailable|No video/i)
+    .first()
+    .waitFor();
+  await detail.locator('[data-frame-id="frame-cited"]').click();
+  await viewer.locator('img').evaluate((img) => img.decode());
+  await page.keyboard.press('Escape');
+  await close();
+
+  await open('review-empty');
+  await page
+    .getByText(/Video unavailable|Video file is unavailable|No video/i)
+    .first()
+    .waitFor();
+  assert.equal(await sources.locator('[data-source-key]').count(), 0);
+  await close();
+
+  await page.evaluate(() => globalThis.reviewProbe.deferVideo());
+  await open('review-complete');
+  await page.waitForFunction(() => globalThis.reviewProbe.videoDeferred());
+  await close();
+  await open('review-processing');
+  await savedImages.click();
+  await page.evaluate(() => globalThis.reviewProbe.releaseVideo());
+  await page.waitForFunction(() => !globalThis.reviewProbe.videoDeferred());
+  await source('frame:frame-cited').waitFor();
+  const settledVideos = await activeVideos();
+  assert.deepEqual(
+    settledVideos,
+    [],
+    'No stale video is installed after switching sessions.',
+  );
+  await close();
+
+  if (longMedia) {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open('review-long');
+    await ready();
+    assert.equal(
+      Math.floor(await video.evaluate((node) => node.duration)),
+      1800,
+    );
+    await video.scrollIntoViewIfNeeded();
+    const native = await video.boundingBox();
+    assert.ok(native);
+    const scrub = (fraction) =>
+      page.mouse.move(
+        native.x + 55 + (native.width - 110) * fraction,
+        native.y + native.height - 21,
+      );
+    await page.mouse.move(
+      native.x + native.width / 2,
+      native.y + native.height - 45,
+    );
+    await scrub(0.1);
+    await page.mouse.down();
+    for (const position of [0.75, 0.25, 0.6]) await scrub(position);
+    await page.mouse.up();
+    await page.waitForFunction(() => {
+      const node = document.querySelector('#review-video');
+      return node.paused && !node.seeking && node.currentTime > 500;
+    });
+    await page.waitForTimeout(60);
+    const afterDrag = await page.evaluate(() =>
+      globalThis.reviewProbe.frames(),
+    );
+    await page.waitForTimeout(120);
+    assert.equal(
+      await page.evaluate(() => globalThis.reviewProbe.frames()),
+      afterDrag,
+    );
+    const preKeyboard = await video.evaluate((node) => node.currentTime);
+    await video.focus();
+    await page.keyboard.press('ArrowRight');
+    await page.waitForFunction((previous) => {
+      const node = document.querySelector('#review-video');
+      return node.paused && !node.seeking && node.currentTime > previous;
+    }, preKeyboard);
+    await source('transcript:quote-long-897').click();
+    await jump.click();
+    await waitForTime(1792);
+    await setTime(4.2);
+    await follow.click();
+    assert.match(await detail.innerText(), /Synthetic statement 3\./);
+    await setTime(1798.1);
+    await page.waitForFunction(() =>
+      document
+        .querySelector('#review-detail')
+        .textContent.includes('Synthetic statement 900.'),
+    );
+    const last = await source('transcript:quote-long-900').boundingBox();
+    const list = await sources.boundingBox();
+    assert.ok(last.y >= list.y && last.y < list.y + list.height);
+    await close();
+  }
+
+  assert.deepEqual(blocked, []);
+  assert.deepEqual(pageErrors, []);
+  console.log(
+    `Recording review passed in Chromium with raw, truncated and missing WebM${longMedia ? ' and a 30-minute synthetic seekable WebM' : ''}.`,
+  );
+} finally {
+  await context?.close();
+  await rm(run, { recursive: true, force: true });
+}

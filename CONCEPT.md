@@ -15,7 +15,8 @@ The product delivers an analyzed session as a ZIP file. The extension manages re
 3. **Record:** Capture one selected tab and the microphone. Navigation within that tab is supported. Console and network metadata can be enabled per session. Optional session notes include project, test objective, environment, and build/commit reference.
 4. **Narrate and mark:** Speak freely, tap Control twice rapidly for a point marker, or Shift twice for a rectangle. Existing Alt+Shift+P/R shortcuts remain available. Spoken observations also work without markers.
 5. **Analyze:** After recording stops, the extension shows the provider, planned data transfers, and local sanitization results. Selecting “Start analysis” begins AI processing in segments.
-6. **Export:** View the results and download the complete ZIP. The initial version has no results editor; findings are labeled as automatically generated and unreviewed.
+6. **Review:** Open a saved recording from its session results. The video follows its native time while the transcript and details show the current source. Selecting a source holds it for reading, and jumping to its video time is an explicit action. Saved images retain their measured timestamps and association provenance.
+7. **Export:** View the results and download the complete ZIP. The initial version has no results editor; findings are labeled as automatically generated and unreviewed.
 
 The target session length is up to 30 minutes. Only the selected tab is recorded; new tabs and other windows do not automatically become part of the session. Microphone, recording, and diagnostics have separate status indicators. Tab audio is not included initially.
 
@@ -23,7 +24,7 @@ The target session length is up to 30 minutes. Only the selected tab is recorded
 
 The extension uses Manifest V3. A service worker coordinates browser actions; an offscreen document handles tab capture through `tabCapture`, microphone access through `getUserMedia`, and recording through `MediaRecorder`. Content scripts capture markers and page context. A dedicated extension page handles setup, analysis progress, and results. Recording does not depend on an open popup.
 
-Media and events are saved continuously to local extension storage. Recording, events, and transcript share a session timeline with an explicit mapping to media time. Navigation, recording interruptions, and context changes are accounted for. Recorder chunk numbers do not replace time measurement.
+Media and events are saved continuously to local extension storage. Session times are measured from the recorder start and give the nominal positions of events and transcript in the recording. Review uses the browser’s playable ranges and reports unavailable jumps. Navigation, recording interruptions, and context changes are recorded separately. Recorder chunk numbers do not replace time measurement. See [ADR 0012](docs/adr/0012-local-recording-review.md).
 
 - **Point marker:** Two rapid, isolated Control taps mark the current pointer position without triggering a click. The second key release freezes the marker timestamp, URL, coordinates, viewport, DOM/style candidates, and explicit text selection. Publication is immediate at the second release. Alt+Shift+P remains a fallback.
 - **Rectangle:** Two rapid, isolated Shift taps enable drawing a region without creating a point. Its border remains visible for about two seconds; normal interaction then resumes. Escape cancels. Alt+Shift+R remains a fallback. The overlay must not change layout or focus.

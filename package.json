@@ -13,6 +13,7 @@
     "test": "vitest run",
     "test:browser": "node scripts/browser-test.mjs",
     "test:media": "node scripts/media-integration-test.mjs",
+    "test:review": "node scripts/recording-review-test.mjs",
     "test:selection": "node tests/selection.browser.mjs",
     "test:markers": "node tests/markers.browser.mjs",
     "test:live": "node scripts/user-acceptance-test.mjs",

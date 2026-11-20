@@ -32,6 +32,7 @@ import {
   ProviderVerificationSchema,
 } from './core/provider-readiness';
 import { failureDetail, failureAction, OperationError } from './core/failures';
+import { openRecordingReview } from './review/recording-review';
 
 function element<T extends HTMLElement>(
   id: string,
@@ -59,8 +60,11 @@ let aborter: AbortController | undefined;
 let key = '';
 let displayedSession = '';
 let refreshInProgress = false;
+let pendingSessionSelection = false;
 let sessionOptions = '';
 let stopping = false;
+let recordingReview:
+  { id: string; dispose: () => void; scroll: number } | undefined;
 const previewUrls = new Map<string, string>();
 function notice(message: string, error = false): void {
   const node = element('notice', HTMLDivElement);
@@ -156,6 +160,11 @@ function updateButtons(): void {
       ? 'Retry incomplete steps'
       : 'Start analysis';
   button('export').disabled = busy || selected?.status !== 'complete';
+  button('review-recording').disabled =
+    busy ||
+    !selected ||
+    selected.status === 'recording' ||
+    sessionsSelect.value !== selected.id;
   button('copy-diagnostics').disabled = busy || !selected;
   button('delete').disabled =
     busy || !selected || selected.status === 'recording';
@@ -467,6 +476,8 @@ async function refresh(): Promise<void> {
     if (prior && sessions.some((session) => session.id === prior))
       sessionsSelect.value = prior;
     selected = sessions.find((session) => session.id === sessionsSelect.value);
+    if (recordingReview && recordingReview.id !== selected?.id)
+      closeRecordingReview();
     if (active) targetTabId = active.tabId;
     if (targetTabId) {
       const tab = await chrome.tabs.get(targetTabId).catch(() => undefined);
@@ -528,7 +539,7 @@ async function refresh(): Promise<void> {
       clearResults();
       element('transfer', HTMLDivElement).textContent =
         'Stop a recording to review its transfer overview.';
-    } else if (!active && !busy) {
+    } else if (!active && !busy && !recordingReview) {
       const overview = transferOverview(
         selected,
         await getEvents(selected.id),
@@ -554,9 +565,15 @@ async function refresh(): Promise<void> {
         await renderResults(selected);
     }
     renderSessionDetails();
-    updateButtons();
   } finally {
     refreshInProgress = false;
+    updateButtons();
+    if (pendingSessionSelection) {
+      pendingSessionSelection = false;
+      void refresh().catch((error: unknown) =>
+        notice(errorMessage(error), true),
+      );
+    }
   }
 }
 function renderSessionDetails(): void {
@@ -671,25 +688,31 @@ async function renderResults(session: Session): Promise<void> {
     for (const { frame, provenance } of imageEvidence.slice(0, 6)) {
       let url = previewUrls.get(frame.id);
       if (!url) {
-        url = URL.createObjectURL(
-          await getMedia(`${session.id}/${frame.path}`),
+        const file = await getMedia(`${session.id}/${frame.path}`).catch(
+          () => undefined,
         );
-        previewUrls.set(frame.id, url);
+        if (file?.size) {
+          url = URL.createObjectURL(file);
+          previewUrls.set(frame.id, url);
+        }
       }
-      const image = document.createElement('img');
-      image.alt = `${frame.id} at ${frame.time} ms`;
-      image.loading = 'lazy';
-      image.src = url;
-      const link = document.createElement('a');
-      link.href = url;
-      link.target = '_blank';
-      link.rel = 'noopener';
-      link.append(image);
       const figure = document.createElement('figure');
       const caption = document.createElement('figcaption');
       caption.className = 'muted';
-      caption.textContent = `${frame.id} · ${(frame.time / 1000).toFixed(2)} s · ${provenance === 'model-cited' ? 'Model-cited image' : 'Automatically selected temporal candidate; visual support unconfirmed'}`;
-      figure.append(link, caption);
+      caption.textContent = `${frame.id} · ${(frame.time / 1000).toFixed(2)} s · ${provenance === 'model-cited' ? 'Model-cited image' : 'Automatically selected temporal candidate; visual support unconfirmed'}${url ? '' : ' · Image unavailable'}`;
+      if (url) {
+        const image = document.createElement('img');
+        image.alt = `${frame.id} at ${frame.time} ms`;
+        image.loading = 'lazy';
+        image.src = url;
+        const link = document.createElement('a');
+        link.href = url;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.append(image);
+        figure.append(link);
+      }
+      figure.append(caption);
       article.append(figure);
     }
     const evidence = document.createElement('p');
@@ -699,6 +722,43 @@ async function renderResults(session: Session): Promise<void> {
     results.append(article);
   }
 }
+function closeRecordingReview(restoreFocus = false): void {
+  if (!recordingReview) return;
+  const { dispose, scroll } = recordingReview;
+  recordingReview = undefined;
+  dispose();
+  element('recording-review', HTMLElement).hidden = true;
+  element('session-results', HTMLElement).hidden = false;
+  element('app-header', HTMLElement).hidden = false;
+  window.scrollTo({ top: scroll, behavior: 'instant' });
+  if (restoreFocus) button('review-recording').focus({ preventScroll: true });
+}
+button('review-recording').onclick = () => {
+  if (
+    !selected ||
+    selected.status === 'recording' ||
+    sessionsSelect.value !== selected.id ||
+    recordingReview
+  )
+    return;
+  const host = element('recording-review', HTMLElement);
+  const scroll = window.scrollY;
+  host.hidden = false;
+  element('session-results', HTMLElement).hidden = true;
+  element('app-header', HTMLElement).hidden = true;
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  recordingReview = {
+    id: selected.id,
+    scroll,
+    dispose: openRecordingReview(host, selected, [key, keyInput.value], () => {
+      closeRecordingReview(true);
+      void refresh().catch((error: unknown) =>
+        notice(errorMessage(error), true),
+      );
+    }),
+  };
+};
+window.addEventListener('pagehide', () => closeRecordingReview());
 button('save-key').onclick = () =>
   void run(async () => {
     await saveKey();
@@ -901,8 +961,12 @@ button('copy-diagnostics').onclick = () =>
     );
   });
 sessionsSelect.onchange = () => {
+  closeRecordingReview();
+  button('review-recording').disabled = true;
   displayedSession = '';
-  void refresh().catch((error: unknown) => notice(errorMessage(error), true));
+  if (refreshInProgress) pendingSessionSelection = true;
+  else
+    void refresh().catch((error: unknown) => notice(errorMessage(error), true));
 };
 async function initialize(): Promise<void> {
   await chrome.storage.local.setAccessLevel({
