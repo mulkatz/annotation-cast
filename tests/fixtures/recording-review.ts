@@ -1,4 +1,11 @@
-import { SessionSchema, type Frame, type Session } from '../../src/core/schema';
+import { validateSession } from '../../src/core/integrity';
+import {
+  SessionSchema,
+  type AudioSegment,
+  type Frame,
+  type Session,
+  type SessionEvent,
+} from '../../src/core/schema';
 import {
   addEvent,
   closeMedia,
@@ -58,6 +65,21 @@ async function record(context: CanvasRenderingContext2D) {
   const recorder = new MediaRecorder(stream, {
     mimeType: 'video/webm;codecs=vp8,opus',
   });
+  const audioRecorder = new MediaRecorder(destination.stream, {
+    mimeType: 'audio/webm;codecs=opus',
+  });
+  const audioChunks: Blob[] = [];
+  audioRecorder.addEventListener('dataavailable', (event) => {
+    if (event.data.size) audioChunks.push(event.data);
+  });
+  const audioStopped = new Promise<void>((resolve, reject) => {
+    audioRecorder.addEventListener('stop', () => resolve(), { once: true });
+    audioRecorder.addEventListener(
+      'error',
+      () => reject(new Error('Synthetic audio recording failed.')),
+      { once: true },
+    );
+  });
   const chunks: Blob[] = [];
   recorder.addEventListener('dataavailable', (event) => {
     if (event.data.size) chunks.push(event.data);
@@ -72,6 +94,7 @@ async function record(context: CanvasRenderingContext2D) {
   });
   const startedAt = Date.now();
   recorder.start(1000);
+  audioRecorder.start();
   const timer = setInterval(() => {
     const elapsed = Date.now() - startedAt;
     draw(
@@ -83,10 +106,15 @@ async function record(context: CanvasRenderingContext2D) {
   try {
     await new Promise((resolve) => setTimeout(resolve, 4_700));
     recorder.stop();
-    await stopped;
+    audioRecorder.stop();
+    await Promise.all([stopped, audioStopped]);
     if (chunks.length < 3)
       throw new Error('Synthetic recording must have multiple chunks.');
-    return { chunks, duration: Date.now() - startedAt };
+    return {
+      chunks,
+      narration: new Blob(audioChunks, { type: 'audio/webm' }),
+      duration: Date.now() - startedAt,
+    };
   } finally {
     clearInterval(timer);
     for (const track of stream.getTracks()) track.stop();
@@ -124,9 +152,19 @@ function fixture(
   });
 }
 
+function audioSegment(
+  session: Session,
+  index: number,
+  start: number,
+  end: number,
+): AudioSegment {
+  const id = `audio-${index + 1}`;
+  return { id, path: `${session.id}/audio/${id}.webm`, start, end };
+}
+
 async function seed(longMedia = false) {
   if (!paint) throw new Error('Synthetic canvas is unavailable.');
-  const { chunks, duration } = await record(paint);
+  const { chunks, narration, duration } = await record(paint);
   const session = fixture(
     'review-complete',
     'Synthetic release',
@@ -136,6 +174,8 @@ async function seed(longMedia = false) {
   for (const chunk of chunks)
     await writeMedia(session.recordingPath, chunk, true);
   await closeMedia(session.recordingPath);
+  const completeAudio = audioSegment(session, 0, 0, duration);
+  await writeMedia(completeAudio.path, narration);
 
   const frames: Frame[] = [
     {
@@ -166,98 +206,117 @@ async function seed(longMedia = false) {
     time: number,
     type: 'context' | 'point' | 'rectangle' | 'gap',
     reason?: string,
-  ) =>
-    addEvent({
-      id,
-      sessionId: session.id,
-      time,
-      type,
-      url: type === 'gap' ? '' : session.url,
-      data: reason ? { reason } : {},
-    });
-  await event('page-start', 0, 'context', 'page context initialized');
-  await event('point-1', 940, 'point');
-  await event('area-1', 940, 'rectangle');
-  await event(
-    'gap-1',
-    2_500,
-    'gap',
-    'Page context is unavailable. An origin change may require renewed site permission; video and microphone capture continue.',
-  );
-  await event('page-return', 3_500, 'context', 'page context initialized');
-  await saveSession({
-    ...session,
-    transcript: [
-      {
-        id: 'quote-first',
-        start: 0,
-        end: 500,
-        text: 'Open the release checklist.',
-      },
-      {
-        id: 'quote-earlier',
-        start: 620,
-        end: 1_500,
-        text: 'The release notes are unchecked.',
-      },
-      {
-        id: 'quote-overlap',
-        start: 900,
-        end: 1_850,
-        text: 'The active tab shows the checklist.',
-      },
-      {
-        id: 'quote-later',
-        start: 2_000,
-        end: 2_850,
-        text: 'The confirmation appeared after saving.',
-      },
-      {
-        id: 'quote-last',
-        start: 3_500,
-        end: 4_500,
-        text: 'The page is available again.',
-      },
-    ],
-    frames,
-    findings: [
-      {
-        id: 'issue-1',
-        title: 'Checklist state',
-        description: 'Synthetic result.',
-        start: 620,
-        end: 1_500,
-        page: session.url,
-        quoteIds: ['quote-earlier'],
-        evidenceIds: ['frame-cited', 'point-1'],
-        association: 'uncertain',
-        hypotheses: [],
-        reproduction: [],
-        expectedBehavior: null,
-      },
-    ],
+  ): SessionEvent => ({
+    id,
+    sessionId: session.id,
+    time,
+    type,
+    url: type === 'gap' ? '' : session.url,
+    data: reason ? { reason } : {},
   });
+  const events = [
+    event('page-start', 0, 'context', 'page context initialized'),
+    event('point-1', 940, 'point'),
+    event('area-1', 940, 'rectangle'),
+    event(
+      'gap-1',
+      2_500,
+      'gap',
+      'Page context is unavailable. An origin change may require renewed site permission; video and microphone capture continue.',
+    ),
+    event('page-return', 3_500, 'context', 'page context initialized'),
+  ];
+  for (const entry of events) await addEvent(entry);
+  await saveSession(
+    validateSession(
+      {
+        ...session,
+        audio: [completeAudio],
+        completedSegments: [completeAudio.id],
+        completedBatches: ['batch-0'],
+        transcript: [
+          {
+            id: 'audio-1-quote-1',
+            start: 0,
+            end: 500,
+            text: 'Open the release checklist.',
+          },
+          {
+            id: 'audio-1-quote-2',
+            start: 1_001,
+            end: 1_500,
+            text: 'The release notes are unchecked.',
+          },
+          {
+            id: 'audio-1-quote-3',
+            start: 900,
+            end: 1_850,
+            text: 'The active tab shows the checklist.',
+          },
+          {
+            id: 'audio-1-quote-4',
+            start: 2_000,
+            end: 2_850,
+            text: 'The confirmation appeared after saving.',
+          },
+          {
+            id: 'audio-1-quote-5',
+            start: 3_500,
+            end: 4_500,
+            text: 'The page is available again.',
+          },
+        ],
+        frames,
+        findings: [
+          {
+            id: 'issue-1',
+            title: 'Checklist state',
+            description: 'Synthetic result.',
+            start: 1_001,
+            end: 1_500,
+            page: session.url,
+            quoteIds: ['audio-1-quote-2'],
+            evidenceIds: ['frame-cited', 'point-1'],
+            association: 'uncertain',
+            hypotheses: [],
+            reproduction: [],
+            expectedBehavior: null,
+          },
+        ],
+      },
+      events,
+    ),
+  );
   const partial = fixture(
     'review-partial',
     'Partial synthetic release',
     'interrupted',
     duration,
   );
-  const firstChunk = chunks[0];
-  if (!firstChunk)
-    throw new Error('Synthetic first media chunk is unavailable.');
-  await writeMedia(partial.recordingPath, firstChunk);
-  await saveSession({
-    ...partial,
-    transcript: [
+  await writeMedia(
+    partial.recordingPath,
+    new Blob(chunks.slice(0, 3), { type: 'video/webm' }),
+  );
+  const partialAudio = audioSegment(partial, 0, 0, duration);
+  await writeMedia(partialAudio.path, narration);
+  await saveSession(
+    validateSession(
       {
-        id: 'quote-past-media',
-        start: 2_500,
-        end: 3_000,
-        text: 'Retained text beyond the writing interruption.',
+        ...partial,
+        audio: [partialAudio],
+        completedSegments: [partialAudio.id],
+        transcript: [
+          {
+            id: 'audio-1-quote-1',
+            start: 4_250,
+            end: 4_500,
+            text: 'Retained text beyond the writing interruption.',
+          },
+        ],
       },
-    ],
-  });
+      [],
+    ),
+  );
   const missing = fixture(
     'review-processing',
     'Incomplete synthetic release',
@@ -265,30 +324,56 @@ async function seed(longMedia = false) {
     duration,
   );
   await writeMedia(`${missing.id}/screenshots/cited.jpg`, await image());
-  await saveSession({ ...missing, frames: frames.slice(0, 1) });
   await saveSession(
-    fixture('review-empty', 'Empty synthetic release', 'stopped', 0),
+    validateSession({ ...missing, frames: frames.slice(0, 1) }, []),
+  );
+  await saveSession(
+    validateSession(
+      fixture('review-empty', 'Empty synthetic release', 'stopped', 0),
+      [],
+    ),
   );
 
   if (longMedia) {
     const long = fixture(
       'review-long',
       'Long synthetic release',
-      'stopped',
+      'interrupted',
       1_800_000,
     );
     const response = await fetch('synthetic-long.webm');
     if (!response.ok) throw new Error('Synthetic long video is unavailable.');
     await writeMedia(long.recordingPath, await response.blob());
-    await saveSession({
-      ...long,
-      transcript: Array.from({ length: 900 }, (_, index) => ({
-        id: `quote-long-${index + 1}`,
-        start: index * 2_000,
-        end: index * 2_000 + 1_300,
-        text: `Synthetic statement ${index + 1}.`,
-      })),
-    });
+    const audio = Array.from({ length: 31 }, (_, index) =>
+      audioSegment(
+        long,
+        index,
+        index * 59_000,
+        Math.min(index * 59_000 + 60_000, long.duration),
+      ),
+    );
+    await saveSession(
+      validateSession(
+        {
+          ...long,
+          audio,
+          completedSegments: audio.map((segment) => segment.id),
+          transcript: Array.from({ length: 900 }, (_, index) => {
+            const start = index * 2_000;
+            const segment = audio[Math.floor(start / 59_000)];
+            if (!segment)
+              throw new Error('Synthetic audio checkpoint is missing.');
+            return {
+              id: `${segment.id}-quote-${index + 1}`,
+              start,
+              end: Math.min(start + 1_300, segment.end),
+              text: `Synthetic statement ${index + 1}.`,
+            };
+          }),
+        },
+        [],
+      ),
+    );
   }
 }
 

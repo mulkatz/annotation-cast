@@ -144,6 +144,34 @@ describe('recording review sources', () => {
     ]);
     expect(images('frame:cited')).toEqual([['cited', 'saved', undefined]]);
   });
+
+  test('resolves simultaneous browser and content navigation by source evidence', () => {
+    const session = fixtureSession(sessionId);
+    const target = 'https://example.test/next';
+    const model = makeReviewModel(session, [
+      event(
+        'a-content',
+        1000,
+        'navigation',
+        { navigation: 'history traversal' },
+        target,
+      ),
+      event('z-browser', 1000, 'navigation', { title: 'Next page' }, target),
+      event('a-gap', 2000, 'gap', { reason: pageGap }, ''),
+      event('z-pointer', 2000, 'pointer', { x: 10, y: 20 }, target),
+      event(
+        'restore',
+        2100,
+        'context',
+        { reason: 'page context initialized' },
+        target,
+      ),
+    ]);
+
+    expect(model.pageAt(1000)).toEqual({ kind: 'known', url: target });
+    expect(model.pageAt(2000).kind).toBe('gap');
+    expect(model.pageAt(2100)).toEqual({ kind: 'known', url: target });
+  });
 });
 
 describe('explicit jumps to saved sources', () => {

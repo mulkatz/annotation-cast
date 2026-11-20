@@ -93,16 +93,23 @@ try {
     };
     const handles = FileSystemFileHandle.prototype;
     const getFile = handles.getFile;
-    let deferRecording = false;
-    let releaseRecording;
+    const getEvents = IDBIndex.prototype.getAll;
+    let failEventsFor;
+    IDBIndex.prototype.getAll = function (query, ...rest) {
+      if (this.name === 'sessionId' && query === failEventsFor)
+        throw new DOMException('Synthetic event read failure.');
+      return getEvents.call(this, query, ...rest);
+    };
+    let deferredFilename;
+    let releaseFile;
     handles.getFile = async function () {
       const file = await getFile.call(this);
-      if (deferRecording && file.name === 'recording.webm') {
-        deferRecording = false;
+      if (file.name === deferredFilename) {
+        deferredFilename = undefined;
         await new Promise((resolve) => {
-          releaseRecording = resolve;
+          releaseFile = resolve;
         });
-        releaseRecording = undefined;
+        releaseFile = undefined;
       }
       return file;
     };
@@ -119,11 +126,14 @@ try {
           [...created]
             .filter(([url, type]) => type === 'video/webm' && !revoked.has(url))
             .map(([url]) => url),
-        deferVideo: () => {
-          deferRecording = true;
+        deferFile: (filename) => {
+          deferredFilename = filename;
         },
-        videoDeferred: () => !!releaseRecording,
-        releaseVideo: () => releaseRecording?.(),
+        fileDeferred: () => !!releaseFile,
+        releaseFile: () => releaseFile?.(),
+        failEvents: (sessionId) => {
+          failEventsFor = sessionId;
+        },
         frames: () => frameCount,
       },
     });
@@ -220,7 +230,7 @@ try {
       .textContent.includes('confirmation appeared'),
   );
 
-  const earlier = source('transcript:quote-earlier');
+  const earlier = source('transcript:audio-1-quote-2');
   await earlier.focus();
   await earlier.press('Enter');
   assert.match(await mode.innerText(), /Reading/i);
@@ -290,9 +300,14 @@ try {
   assert.equal(await video.evaluate((node) => node.currentTime), 2.2);
 
   await jump.click();
-  await waitForTime(0.62);
+  await waitForTime(1.001);
   assert.equal(await video.evaluate((node) => node.paused), true);
   assert.match(await mode.innerText(), /Reading/i);
+  await follow.click();
+  assert.match(await mode.innerText(), /Following/i);
+  assert.match(await detail.innerText(), /release notes are unchecked/);
+  assert.equal(await video.evaluate((node) => node.paused), true);
+  await earlier.click();
   await setTime(2.7);
   assert.match(await detail.innerText(), /release notes are unchecked/);
   const beforeFollow = await page.evaluate(() => scrollY);
@@ -395,9 +410,76 @@ try {
     true,
   );
 
+  await selectSession('review-empty');
+  await page.waitForFunction(() =>
+    document
+      .querySelector('#session-summary')
+      .textContent.includes('review-empty'),
+  );
+  await page.evaluate(() => globalThis.reviewProbe.deferFile('cited.jpg'));
+  await selectSession('review-complete');
+  await page.waitForFunction(() => globalThis.reviewProbe.fileDeferred());
+  await selectSession('review-partial');
+  const guardedActions = await page.evaluate(() => {
+    const ids = [
+      'analyze',
+      'review-recording',
+      'export',
+      'delete',
+      'copy-diagnostics',
+    ];
+    const disabled = ids.every((id) => document.getElementById(id).disabled);
+    const confirm = window.confirm;
+    let confirmations = 0;
+    window.confirm = () => {
+      confirmations++;
+      return false;
+    };
+    try {
+      document.getElementById('delete').dispatchEvent(new MouseEvent('click'));
+    } finally {
+      window.confirm = confirm;
+    }
+    return { disabled, confirmations };
+  });
+  await page.evaluate(() => globalThis.reviewProbe.releaseFile());
+  assert.deepEqual(guardedActions, { disabled: true, confirmations: 0 });
+  await page.waitForFunction(
+    () =>
+      document
+        .querySelector('#session-summary')
+        .textContent.includes('review-partial') &&
+      !document.querySelector('#review-recording').disabled,
+  );
+  assert.equal(await page.locator('#results article').count(), 0);
+  assert.equal(await page.locator('#export').isDisabled(), true);
+
+  await selectSession('review-complete');
+  await page
+    .locator('#results h3')
+    .filter({ hasText: 'Checklist state' })
+    .waitFor();
+  await page.evaluate(() =>
+    globalThis.reviewProbe.failEvents('review-processing'),
+  );
+  await selectSession('review-processing');
+  await page.waitForFunction(
+    () => !document.querySelector('#review-recording').disabled,
+  );
+  assert.equal(await page.locator('#results article').count(), 0);
+  assert.equal(await page.locator('#analyze').isDisabled(), true);
+  await entry.click();
+  await review.getByText(/Saved page events could not be read/i).waitFor();
+  await savedImages.click();
+  await source('frame:frame-cited').click();
+  await detail.locator('[data-frame-id="frame-cited"]').waitFor();
+  await close();
+  await page.evaluate(() => globalThis.reviewProbe.failEvents(undefined));
+
   await open('review-partial');
   await ready();
-  await source('transcript:quote-past-media').click();
+  const partialSource = source('transcript:audio-1-quote-1');
+  await partialSource.click();
   assert.match(await review.innerText(), /recording may be incomplete/i);
   await jump.click();
   await page.waitForFunction(() =>
@@ -406,8 +488,56 @@ try {
     ),
   );
   assert.equal(await video.evaluate((node) => node.paused), true);
-  assert.ok(await video.evaluate((node) => node.currentTime < 2.5));
+  assert.ok(await video.evaluate((node) => node.currentTime < 4.25));
   assert.match(await detail.innerText(), /Retained text beyond/);
+  await close();
+
+  await open('review-partial');
+  await ready();
+  await partialSource.click();
+  await video.evaluate((node) => node.play());
+  await jump.click();
+  await page.waitForFunction(() => {
+    const video = document.querySelector('#review-video');
+    const status = document.querySelector('#review-jump-status').textContent;
+    return (
+      /playback resumed from the previous position|outside the seekable video/i.test(
+        status,
+      ) &&
+      !video.seeking &&
+      !video.paused &&
+      video.currentTime < 2
+    );
+  });
+  await close();
+
+  await open('review-partial');
+  await ready();
+  await partialSource.click();
+  await video.evaluate(async (node) => {
+    await node.play();
+    node.addEventListener(
+      'seeking',
+      () => {
+        document.getElementById('review-follow').click();
+      },
+      { once: true },
+    );
+  });
+  await jump.click();
+  await page.waitForFunction(() => {
+    const status = document.querySelector('#review-jump-status').textContent;
+    const following =
+      document.querySelector('#review-mode').textContent === 'Following video';
+    return following || /outside the seekable video/i.test(status);
+  });
+  if (await follow.isVisible()) await follow.click();
+  await page.waitForFunction(() => {
+    const video = document.querySelector('#review-video');
+    return !video.seeking && !video.paused && video.currentTime < 2;
+  });
+  assert.match(await mode.innerText(), /Following/i);
+  assert.equal(await page.locator('#review-jump-status').textContent(), '');
   await close();
 
   await open('review-processing');
@@ -431,14 +561,20 @@ try {
   assert.equal(await sources.locator('[data-source-key]').count(), 0);
   await close();
 
-  await page.evaluate(() => globalThis.reviewProbe.deferVideo());
+  await page.evaluate(() => globalThis.reviewProbe.deferFile('recording.webm'));
   await open('review-complete');
-  await page.waitForFunction(() => globalThis.reviewProbe.videoDeferred());
+  await page.waitForFunction(() => globalThis.reviewProbe.fileDeferred());
+  await earlier.click();
+  await jump.click();
+  assert.match(
+    await page.locator('#review-jump-status').innerText(),
+    /loading|waiting|not ready/i,
+  );
   await close();
   await open('review-processing');
   await savedImages.click();
-  await page.evaluate(() => globalThis.reviewProbe.releaseVideo());
-  await page.waitForFunction(() => !globalThis.reviewProbe.videoDeferred());
+  await page.evaluate(() => globalThis.reviewProbe.releaseFile());
+  await page.waitForFunction(() => !globalThis.reviewProbe.fileDeferred());
   await source('frame:frame-cited').waitFor();
   const settledVideos = await activeVideos();
   assert.deepEqual(
@@ -492,7 +628,9 @@ try {
       const node = document.querySelector('#review-video');
       return node.paused && !node.seeking && node.currentTime > previous;
     }, preKeyboard);
-    await source('transcript:quote-long-897').click();
+    await sources
+      .getByRole('button', { name: /Synthetic statement 897\./ })
+      .click();
     await jump.click();
     await waitForTime(1792);
     await setTime(4.2);
@@ -504,7 +642,9 @@ try {
         .querySelector('#review-detail')
         .textContent.includes('Synthetic statement 900.'),
     );
-    const last = await source('transcript:quote-long-900').boundingBox();
+    const last = await sources
+      .getByRole('button', { name: /Synthetic statement 900\./ })
+      .boundingBox();
     const list = await sources.boundingBox();
     assert.ok(last.y >= list.y && last.y < list.y + list.height);
     await close();

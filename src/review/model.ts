@@ -43,6 +43,8 @@ const pageEvidence = new Set<SessionEvent['type']>([
   'click',
   'scroll',
 ]);
+// Chromium's native clock can land a microsecond below a requested source time.
+const mediaPrecisionMs = 0.002;
 
 function compareTime(
   a: SourceBase | SessionEvent,
@@ -108,8 +110,9 @@ export function makeReviewModel(
     .sort(compareTime);
   const record: ReviewSource[] = [];
   const speech: (ReviewSource & { kind: 'transcript' })[] = [];
-  const pageChanges: { time: number; page: ReviewPage }[] = [];
-  const pointSources = new Map<number, ReviewSource>();
+  const pageChanges: { time: number; page: ReviewPage; priority: number }[] =
+    [];
+  const pointSources: ReviewSource[] = [];
   const byEvent = new Map<string, Frame[]>();
   const quotes = indexFindings(session.findings, (finding) => finding.quoteIds);
   const citedEvents = indexFindings(
@@ -120,6 +123,25 @@ export function makeReviewModel(
     Finding,
     ReturnType<typeof resolveFrameAssociations>
   >();
+
+  function changePage(time: number, page: ReviewPage, priority: number): void {
+    const previous = pageChanges.at(-1);
+    if (previous?.time !== time) {
+      pageChanges.push({ time, page, priority });
+      return;
+    }
+    if (priority > previous.priority) {
+      previous.page = page;
+      previous.priority = priority;
+    } else if (
+      priority === previous.priority &&
+      previous.page.kind === 'known' &&
+      page.kind === 'known' &&
+      previous.page.url !== page.url
+    ) {
+      previous.page = unknownPage;
+    }
+  }
 
   for (const quote of session.transcript) {
     const text = sanitize(quote.text, knownSecrets).value;
@@ -170,8 +192,7 @@ export function makeReviewModel(
             : 'A gap was recorded.',
       };
       record.push(source);
-      if (pageGap)
-        pageChanges.push({ time: event.time, page: { kind: 'gap', source } });
+      if (pageGap) changePage(event.time, { kind: 'gap', source }, 3);
       continue;
     }
     if (event.type === 'point' || event.type === 'rectangle') {
@@ -184,41 +205,53 @@ export function makeReviewModel(
       };
       record.push(source);
       // Stored marks are instants. Do not assign them a visibility duration.
-      if (!pointSources.has(event.time)) pointSources.set(event.time, source);
+      if (pointSources.at(-1)?.time !== event.time) pointSources.push(source);
     }
 
-    if (event.type === 'navigation' && !event.data.navigation)
-      pageChanges.push({ time: event.time, page: unknownPage });
+    // Background navigation observes a URL but cannot establish page access.
+    // Same-time content evidence can establish access while an explicit gap wins.
+    if (
+      event.type === 'navigation' &&
+      typeof event.data.navigation !== 'string'
+    )
+      changePage(event.time, unknownPage, 0);
     else if (event.url)
-      pageChanges.push({
-        time: event.time,
-        page: {
-          kind: 'known',
-          url: event.url,
-        },
-      });
+      changePage(
+        event.time,
+        { kind: 'known', url: event.url },
+        event.type === 'navigation' ||
+          event.data.reason === 'page context initialized'
+          ? 2
+          : 1,
+      );
   }
 
   function statementAt(time: number): ReviewSource | undefined {
+    const lookup = time + mediaPrecisionMs;
     for (
-      let index = afterTime(speech, time) - 1;
-      index >= 0 && (speechEnds[index] ?? -Infinity) > time;
+      let index = afterTime(speech, lookup) - 1;
+      index >= 0 && (speechEnds[index] ?? -Infinity) > lookup;
       index--
     ) {
       const entry = speech[index];
-      if (entry && time < entry.end) return entry;
+      if (entry && lookup < entry.end) return entry;
     }
     return undefined;
   }
 
   function pageAt(time: number): ReviewPage {
-    return pageChanges[afterTime(pageChanges, time) - 1]?.page ?? unknownPage;
+    return (
+      pageChanges[afterTime(pageChanges, time + mediaPrecisionMs) - 1]?.page ??
+      unknownPage
+    );
   }
 
   function sourceAt(time: number): ReviewSource | undefined {
     const page = pageAt(time);
+    const point =
+      pointSources[afterTime(pointSources, time + mediaPrecisionMs) - 1];
     return (
-      pointSources.get(time) ??
+      (point && point.time >= time - mediaPrecisionMs ? point : undefined) ??
       statementAt(time) ??
       (page.kind === 'gap' ? page.source : undefined)
     );

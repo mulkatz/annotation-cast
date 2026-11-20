@@ -80,6 +80,15 @@ function reviewStatus(session: Session): string {
     .join(' ');
 }
 
+interface PendingJump {
+  time: number;
+  target: number;
+  previous: number | undefined;
+  stage: 'jump' | 'awaiting-end' | 'restore' | 'resume';
+  showStatus: boolean;
+  timer: ReturnType<typeof setTimeout>;
+}
+
 export function openRecordingReview(
   host: HTMLElement,
   session: Session,
@@ -138,9 +147,7 @@ export function openRecordingReview(
   let viewerReading:
     | { trigger: HTMLButtonElement; y: number; detail: number; list: number }
     | undefined;
-  let pendingSeek:
-    | { time: number; target: number; timer: ReturnType<typeof setTimeout> }
-    | undefined;
+  let pendingSeek: PendingJump | undefined;
 
   const project = sanitize(session.notes.project, knownSecrets).value.trim();
   title.textContent = project || 'Saved session';
@@ -210,9 +217,11 @@ export function openRecordingReview(
     rows = new Map();
     if (!showImages && !model?.speech.length) {
       const noText = paragraph(
-        session.status === 'stopped'
-          ? 'A transcript will be available after analysis transcribes the audio.'
-          : 'No transcript is available for this session.',
+        !session.audio.length
+          ? 'No audio was saved for transcription in this session.'
+          : session.status === 'stopped'
+            ? 'The saved audio has not been transcribed yet.'
+            : 'No transcript is available for this session.',
       );
       noText.className = 'review-list-note';
       fragment.append(noText);
@@ -374,8 +383,7 @@ export function openRecordingReview(
     detail.dataset.sourceKey = identity;
     clearAnimation();
     clearImage();
-    clearPendingSeek();
-    setText(jumpStatus, '');
+    dismissJumpStatus();
     detail.replaceChildren();
     detail.scrollTop = 0;
     gapTranscript = undefined;
@@ -437,6 +445,115 @@ export function openRecordingReview(
   function clearPendingSeek(): void {
     if (pendingSeek) clearTimeout(pendingSeek.timer);
     pendingSeek = undefined;
+  }
+
+  function dismissJumpStatus(): void {
+    if (pendingSeek) pendingSeek.showStatus = false;
+    setText(jumpStatus, '');
+  }
+
+  function reportJump(attempt: PendingJump, text: string): void {
+    if (attempt.showStatus) setText(jumpStatus, text);
+  }
+
+  function interruptJump(): void {
+    if (!pendingSeek) return;
+    reportJump(pendingSeek, 'The jump was interrupted.');
+    clearPendingSeek();
+  }
+
+  function playableTime(time: number): number | undefined {
+    return videoSeekTarget(
+      time,
+      video.duration,
+      video.seekable,
+      session.duration,
+    );
+  }
+
+  function restorePlayback(attempt: PendingJump): void {
+    const { previous } = attempt;
+    if (
+      !video.paused ||
+      !video.ended ||
+      previous === undefined ||
+      playableTime(previous * 1000) === undefined
+    ) {
+      clearPendingSeek();
+      return;
+    }
+    attempt.stage = 'restore';
+    try {
+      video.currentTime = previous;
+    } catch {
+      clearPendingSeek();
+      reportJump(
+        attempt,
+        'Could not reach the source time or restore the previous position.',
+      );
+    }
+  }
+
+  function settleJump(): void {
+    const attempt = pendingSeek;
+    if (!attempt) return;
+    if (attempt.stage === 'restore') {
+      if (
+        attempt.previous === undefined ||
+        Math.abs(video.currentTime - attempt.previous) > 0.05 ||
+        video.ended
+      ) {
+        clearPendingSeek();
+        reportJump(
+          attempt,
+          'Could not reach the source time or restore the previous position.',
+        );
+        return;
+      }
+      attempt.stage = 'resume';
+      void video.play().then(
+        () => {
+          if (pendingSeek !== attempt) return;
+          clearPendingSeek();
+          reportJump(
+            attempt,
+            'Could not reach the source time. Playback resumed from the previous position.',
+          );
+        },
+        () => {
+          if (pendingSeek !== attempt) return;
+          clearPendingSeek();
+          reportJump(
+            attempt,
+            'Could not reach the source time. Playback could not resume.',
+          );
+        },
+      );
+      return;
+    }
+    if (attempt.stage !== 'jump') return;
+    if (
+      playableTime(attempt.time) !== undefined &&
+      Math.abs(video.currentTime - attempt.target) <= 0.05
+    ) {
+      clearPendingSeek();
+      reportJump(attempt, `Moved to ${timeLabel(attempt.time, true)}.`);
+      return;
+    }
+    reportJump(
+      attempt,
+      `Could not reach the source time. Video is at ${timeLabel(video.currentTime * 1000, true)}.`,
+    );
+    if (
+      attempt.previous !== undefined &&
+      Number.isFinite(video.duration) &&
+      attempt.target >= video.duration &&
+      Math.abs(video.currentTime - video.duration) <= 0.002
+    ) {
+      // Chromium can report the clamped seek before its automatic EOF pause.
+      attempt.stage = 'awaiting-end';
+      if (video.ended) restorePlayback(attempt);
+    } else clearPendingSeek();
   }
 
   function hasVideoTime(): boolean {
@@ -512,9 +629,14 @@ export function openRecordingReview(
   function unavailable(): void {
     videoUnavailable = true;
     if (pendingSeek)
+      reportJump(
+        pendingSeek,
+        'The jump could not finish because the video became unavailable.',
+      );
+    else if (jumpStatus.textContent)
       setText(
         jumpStatus,
-        'The jump could not finish because the video became unavailable.',
+        'Video unavailable. There is no video time to jump to.',
       );
     clearPendingSeek();
     video.hidden = true;
@@ -573,6 +695,7 @@ export function openRecordingReview(
         (entry) => entry.key === button.dataset.sourceKey,
       );
       if (!source) return;
+      dismissJumpStatus();
       holdSelection();
       renderContext(source);
       updateRows(currentStatement());
@@ -595,8 +718,7 @@ export function openRecordingReview(
     () => {
       contextHeading.focus({ preventScroll: true });
       following = true;
-      clearPendingSeek();
-      setText(jumpStatus, '');
+      dismissJumpStatus();
       if (showImages) {
         showImages = false;
         renderRows();
@@ -611,15 +733,22 @@ export function openRecordingReview(
     () => {
       if (!selectedSource) return;
       clearPendingSeek();
+      if (videoUnavailable) {
+        setText(
+          jumpStatus,
+          'Video unavailable. There is no video time to jump to.',
+        );
+        return;
+      }
+      if (!hasVideoTime()) {
+        setText(
+          jumpStatus,
+          'Video is still loading. Try again when it is ready.',
+        );
+        return;
+      }
       const { time } = selectedSource;
-      const target = videoUnavailable
-        ? undefined
-        : videoSeekTarget(
-            time,
-            video.duration,
-            video.seekable,
-            session.duration,
-          );
+      const target = playableTime(time);
       if (target === undefined) {
         setText(jumpStatus, 'This source time is outside the seekable video.');
         return;
@@ -629,16 +758,24 @@ export function openRecordingReview(
         return;
       }
       try {
+        const previous =
+          !video.paused && !video.ended ? video.currentTime : undefined;
         video.currentTime = target;
         pendingSeek = {
           time,
           target,
+          previous,
+          stage: 'jump',
+          showStatus: true,
           timer: setTimeout(() => {
-            pendingSeek = undefined;
-            setText(
-              jumpStatus,
-              'The video could not finish jumping to this source time.',
+            if (!pendingSeek) return;
+            reportJump(
+              pendingSeek,
+              pendingSeek.stage === 'jump'
+                ? 'The video could not finish jumping to this source time.'
+                : 'Could not reach the source time. Playback could not resume.',
             );
+            pendingSeek = undefined;
           }, 5000),
         };
         setText(jumpStatus, 'Moving to the source time…');
@@ -648,33 +785,37 @@ export function openRecordingReview(
     },
     { signal },
   );
+  video.addEventListener('seeked', settleJump, { signal });
   video.addEventListener(
-    'seeked',
+    'ended',
     () => {
-      if (!pendingSeek) return;
-      const { time, target } = pendingSeek;
-      clearPendingSeek();
-      const reached =
-        videoSeekTarget(
-          time,
-          video.duration,
-          video.seekable,
-          session.duration,
-        ) !== undefined && Math.abs(video.currentTime - target) <= 0.05;
-      setText(
-        jumpStatus,
-        reached
-          ? `Moved to ${timeLabel(time, true)}.`
-          : `Could not reach the source time. Video is at ${timeLabel(video.currentTime * 1000, true)}.`,
-      );
+      if (pendingSeek?.stage === 'awaiting-end') restorePlayback(pendingSeek);
     },
     { signal },
+  );
+  video.addEventListener(
+    'pause',
+    () => {
+      if (!video.ended && pendingSeek?.stage !== 'restore') interruptJump();
+    },
+    { signal },
+  );
+  const mediaInput = { capture: true, passive: true, signal };
+  video.addEventListener('pointerdown', interruptJump, mediaInput);
+  video.addEventListener('keydown', interruptJump, mediaInput);
+  video.addEventListener(
+    'pointermove',
+    (event) => {
+      if (event.buttons !== 0) interruptJump();
+    },
+    mediaInput,
   );
   video.addEventListener(
     'loadedmetadata',
     () => {
       videoPlaceholder.hidden = true;
       video.hidden = false;
+      if (!pendingSeek) setText(jumpStatus, '');
     },
     { signal },
   );
