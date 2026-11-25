@@ -45,6 +45,11 @@ const pageEvidence = new Set<SessionEvent['type']>([
 ]);
 // Chromium's native clock can land a microsecond below a requested source time.
 const mediaPrecisionMs = 0.002;
+/**
+ * Stored marks remain instants. Following shows one for a fixed review-only
+ * window [time, time + markDisplayMs); this is not a derived mark duration.
+ */
+export const markDisplayMs = 2000;
 
 function compareTime(
   a: SourceBase | SessionEvent,
@@ -204,7 +209,7 @@ export function makeReviewModel(
         page: event.url,
       };
       record.push(source);
-      // Stored marks are instants. Do not assign them a visibility duration.
+      // Simultaneous marks share one display window; the first in order wins.
       if (pointSources.at(-1)?.time !== event.time) pointSources.push(source);
     }
 
@@ -246,15 +251,28 @@ export function makeReviewModel(
     );
   }
 
+  /** Latest-starting mark whose fixed display window contains the time. */
+  function markAt(time: number): ReviewSource | undefined {
+    const lookup = time + mediaPrecisionMs;
+    const point = pointSources[afterTime(pointSources, lookup) - 1];
+    // Windows share one length, so an earlier mark cannot outlast a later one.
+    return point && lookup < point.time + markDisplayMs ? point : undefined;
+  }
+
+  /**
+   * Latest start wins: a mark overrides statements already running at its
+   * instant until a later statement begins, which ends the mark's display.
+   */
+  function currentAt(time: number): ReviewSource | undefined {
+    const mark = markAt(time);
+    const latestStart =
+      speech[afterTime(speech, time + mediaPrecisionMs) - 1]?.time ?? -Infinity;
+    return mark && latestStart <= mark.time ? mark : statementAt(time);
+  }
+
   function sourceAt(time: number): ReviewSource | undefined {
     const page = pageAt(time);
-    const point =
-      pointSources[afterTime(pointSources, time + mediaPrecisionMs) - 1];
-    return (
-      (point && point.time >= time - mediaPrecisionMs ? point : undefined) ??
-      statementAt(time) ??
-      (page.kind === 'gap' ? page.source : undefined)
-    );
+    return currentAt(time) ?? (page.kind === 'gap' ? page.source : undefined);
   }
 
   function imagesFor(source: ReviewSource): ReviewImage[] {
@@ -310,7 +328,37 @@ export function makeReviewModel(
   }
 
   const sources = [...speech, ...record].sort(compareTime);
-  return { sources, speech, statementAt, sourceAt, pageAt, imagesFor };
+  return {
+    sources,
+    speech,
+    statementAt,
+    markAt,
+    currentAt,
+    sourceAt,
+    pageAt,
+    imagesFor,
+  };
+}
+
+export function transcriptionPending(session: Session): boolean {
+  return session.audio.some(
+    (segment) => !session.completedSegments.includes(segment.id),
+  );
+}
+
+/** Truthful list note for a session without usable transcript text. */
+export function missingTranscriptNote(session: Session): string {
+  if (!session.audio.length)
+    return 'No audio was saved for transcription in this session.';
+  if (session.status === 'stopped')
+    return 'The saved audio has not been transcribed yet.';
+  if (transcriptionPending(session)) {
+    if (session.status === 'processing')
+      return 'Transcription is not complete yet. Text may appear when processing finishes.';
+    if (session.status === 'failed')
+      return 'Transcription did not complete. Saved audio may not be transcribed yet.';
+  }
+  return 'No transcript is available for this session.';
 }
 
 export function videoSeekTarget(

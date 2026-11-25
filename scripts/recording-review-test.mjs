@@ -113,6 +113,12 @@ try {
       }
       return file;
     };
+    const animate = Element.prototype.animate;
+    let detailFades = 0;
+    Element.prototype.animate = function (...args) {
+      if (this.id === 'review-detail') detailFades++;
+      return animate.apply(this, args);
+    };
     const requestFrame = window.requestAnimationFrame.bind(window);
     let frameCount = 0;
     window.requestAnimationFrame = (callback) =>
@@ -126,6 +132,20 @@ try {
           [...created]
             .filter(([url, type]) => type === 'video/webm' && !revoked.has(url))
             .map(([url]) => url),
+        activeImages: () =>
+          [...created].filter(
+            ([url, type]) => type.startsWith('image/') && !revoked.has(url),
+          ).length,
+        fades: () => detailFades,
+        setHidden: (hidden) => {
+          if (hidden)
+            Object.defineProperty(document, 'hidden', {
+              configurable: true,
+              get: () => true,
+            });
+          else delete document.hidden;
+          document.dispatchEvent(new Event('visibilitychange'));
+        },
         deferFile: (filename) => {
           deferredFilename = filename;
         },
@@ -211,23 +231,64 @@ try {
   );
   await page.screenshot({ path: resolve(work, 'desktop.png'), fullPage: true });
 
+  const fades = () => page.evaluate(() => globalThis.reviewProbe.fades());
+  const fadesBeforePlay = await fades();
   await video.focus();
+  await setTime(3.7);
   await video.evaluate((node) => node.play());
-  await page.waitForFunction(() =>
-    document
-      .querySelector('#review-detail')
-      .textContent.includes('The active tab shows the checklist.'),
-  );
+  // During playback a mark inside a running statement starts later and takes
+  // over for its display window; its list row becomes current.
+  const markWhilePlaying = await page.waitForFunction(() => {
+    const node = document.querySelector('#review-video');
+    const row = document.querySelector(
+      '#review-transcript [data-source-key="marker:point-2"]',
+    );
+    return (
+      !node.paused &&
+      document.querySelector('#review-source-title').textContent ===
+        'Point mark · 00:04.000' &&
+      row?.getAttribute('aria-current') === 'time' &&
+      node.currentTime
+    );
+  });
+  const markSeenAt = await markWhilePlaying.jsonValue();
+  assert.ok(markSeenAt >= 4 && markSeenAt < 6, String(markSeenAt));
   assert.equal(
     await video.evaluate((node) => document.activeElement === node),
     true,
   );
   await video.evaluate((node) => node.pause());
+  assert.ok(
+    (await fades()) > fadesBeforePlay,
+    'Ordinary playback boundaries fade in the new context.',
+  );
+  const fadesBeforeScrub = await fades();
+  // The 940 ms mark overrides the statement running since 900 ms.
+  await setTime(0.97);
+  await page.waitForFunction(
+    () =>
+      document.querySelector('#review-source-title').textContent ===
+      'Area mark · 00:00.940',
+  );
+  assert.equal(
+    await source('marker:area-1').getAttribute('aria-current'),
+    'time',
+  );
+  // A statement starting later inside the mark window takes over.
   await setTime(2.2);
   await page.waitForFunction(() =>
     document
       .querySelector('#review-detail')
       .textContent.includes('confirmation appeared'),
+  );
+  assert.equal(
+    await source('marker:area-1').getAttribute('aria-current'),
+    null,
+  );
+  assert.equal(
+    await fades(),
+    fadesBeforeScrub,
+    'Scrubbing updates context immediately without a fade.',
   );
 
   const earlier = source('transcript:audio-1-quote-2');
@@ -305,6 +366,7 @@ try {
   assert.match(await mode.innerText(), /Reading/i);
   await follow.click();
   assert.match(await mode.innerText(), /Following/i);
+  // The statement starting at 1.001 s replaces the 940 ms mark.
   assert.match(await detail.innerText(), /release notes are unchecked/);
   assert.equal(await video.evaluate((node) => node.paused), true);
   await earlier.click();
@@ -391,6 +453,53 @@ try {
     startFrames,
     'A visible, paused player must stop scheduling idle samples.',
   );
+
+  // Automatic page-context changes must not move the narrow reading panes.
+  await follow.click();
+  const pageContext = page.locator('#review-page-context');
+  await setTime(1.2);
+  assert.equal(await pageContext.textContent(), '');
+  const panesWithPage = (await sources.boundingBox()).y;
+  await setTime(2.7);
+  assert.match(await pageContext.textContent(), /Page details unavailable/);
+  assert.equal((await sources.boundingBox()).y, panesWithPage);
+
+  // Reduced motion: ordinary playback boundaries update without a fade.
+  const reducedFades = await fades();
+  await setTime(3.7);
+  await video.evaluate((node) => node.play());
+  await page.waitForFunction(() =>
+    document
+      .querySelector('#review-source-title')
+      .textContent.startsWith('Point mark'),
+  );
+  await video.evaluate((node) => node.pause());
+  assert.equal(await fades(), reducedFades);
+  await setTime(0.5);
+
+  // Sampling stops when a drag is cleared by blur and while hidden.
+  const frames = () => page.evaluate(() => globalThis.reviewProbe.frames());
+  const assertIdle = async (message) => {
+    await page.waitForTimeout(60);
+    const start = await frames();
+    await page.waitForTimeout(150);
+    assert.equal(await frames(), start, message);
+  };
+  await video.dispatchEvent('pointerdown', { pointerId: 9, buttons: 1 });
+  const dragStart = await frames();
+  await page.waitForTimeout(120);
+  assert.ok((await frames()) > dragStart, 'A drag samples media time.');
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await assertIdle('Blur clears drag sampling on a paused player.');
+  await video.evaluate((node) => node.play());
+  await page.evaluate(() => globalThis.reviewProbe.setHidden(true));
+  await assertIdle('A hidden document stops playback sampling.');
+  await page.evaluate(() => globalThis.reviewProbe.setHidden(false));
+  const visibleStart = await frames();
+  await page.waitForTimeout(120);
+  assert.ok((await frames()) > visibleStart, 'Visible playback samples.');
+  await video.evaluate((node) => node.pause());
+
   const previousPlayer = await video.elementHandle();
   await video.evaluate((node) => node.play());
   await close();
@@ -498,14 +607,32 @@ try {
   const partialSource = source('transcript:audio-1-quote-1');
   await partialSource.click();
   assert.match(await review.innerText(), /recording may be incomplete/i);
+  // Before Chromium discovers the truncated end, the jump is attempted, clamps
+  // and returns; afterwards the target is refused. Either way it stays paused.
   await jump.click();
   await page.waitForFunction(() =>
-    /could not (jump|reach)|outside|unavailable/i.test(
+    /returned to the previous position|outside the seekable video/i.test(
       document.querySelector('#review-jump-status').textContent,
     ),
   );
+  await waitForTime(0);
   assert.equal(await video.evaluate((node) => node.paused), true);
-  assert.ok(await video.evaluate((node) => node.currentTime < 4.25));
+  await setTime(1.5);
+  // Deterministically present the unknown-duration, open-ended range that
+  // recorder WebM can advertise despite a truncated tail.
+  await video.evaluate((node) => {
+    const openEnded = { length: 1, start: () => 0, end: () => Infinity };
+    Object.defineProperty(node, 'seekable', { get: () => openEnded });
+    Object.defineProperty(node, 'duration', { get: () => Infinity });
+  });
+  await jump.click();
+  await page.waitForFunction(() =>
+    /could not reach the source time.*returned to the previous position/i.test(
+      document.querySelector('#review-jump-status').textContent,
+    ),
+  );
+  await waitForTime(1.5);
+  assert.equal(await video.evaluate((node) => node.paused), true);
   assert.match(await detail.innerText(), /Retained text beyond/);
   await close();
 
@@ -557,7 +684,83 @@ try {
   assert.equal(await page.locator('#review-jump-status').textContent(), '');
   await close();
 
+  // A stalled image read must not block a later image preview.
+  const activeImages = () =>
+    page.evaluate(() => globalThis.reviewProbe.activeImages());
+  await selectSession('review-complete');
+  await page
+    .locator('#results h3')
+    .filter({ hasText: 'Checklist state' })
+    .waitFor();
+  await page.waitForTimeout(100);
+  const imagesBeforeReview = await activeImages();
+  await open('review-complete');
+  await ready();
+  await page.evaluate(() => globalThis.reviewProbe.deferFile('cited.jpg'));
+  await earlier.click();
+  await page.waitForFunction(() => globalThis.reviewProbe.fileDeferred());
+  await savedImages.click();
+  await source('frame:frame-nearby').click();
+  await detail
+    .locator('[data-frame-id="frame-nearby"]')
+    .waitFor({ state: 'visible' });
+  const imagesWithPreview = await activeImages();
+  await page.evaluate(() => globalThis.reviewProbe.releaseFile());
+  await page.waitForFunction(() => !globalThis.reviewProbe.fileDeferred());
+  await page.waitForTimeout(100);
+  assert.equal(
+    await detail.locator('[data-frame-id="frame-cited"]').count(),
+    0,
+  );
+  assert.ok(
+    await detail.locator('[data-frame-id="frame-nearby"]').isVisible(),
+    'A released stale image read must not replace the current image.',
+  );
+  assert.equal(
+    await activeImages(),
+    imagesWithPreview,
+    'A stale image read must not create an object URL.',
+  );
+
+  // A video error while the player is focused keeps focus in the player area.
+  await video.focus();
+  const scrollBeforeError = await page.evaluate(() => scrollY);
+  await video.evaluate((node) => {
+    const broken = URL.createObjectURL(
+      new Blob(['not a video'], { type: 'text/plain' }),
+    );
+    node.src = broken;
+    node.addEventListener('error', () => URL.revokeObjectURL(broken), {
+      once: true,
+    });
+  });
+  await page.locator('#review-video-placeholder').waitFor({ state: 'visible' });
+  assert.equal(
+    await page.evaluate(() => document.activeElement?.id),
+    'review-video-placeholder',
+  );
+  assert.equal(await page.evaluate(() => scrollY), scrollBeforeError);
+  await close();
+  await page
+    .locator('#results h3')
+    .filter({ hasText: 'Checklist state' })
+    .waitFor();
+  await page.waitForTimeout(100);
+  assert.equal(
+    await activeImages(),
+    imagesBeforeReview,
+    'Closing the review releases its image object URLs.',
+  );
+
   await open('review-processing');
+  await review
+    .getByText(/Transcription is not complete yet/)
+    .first()
+    .waitFor();
+  assert.doesNotMatch(
+    await review.innerText(),
+    /No transcript is available for this session/,
+  );
   await savedImages.click();
   await source('frame:frame-cited').click();
   assert.match(await review.innerText(), /Analysis is incomplete/i);

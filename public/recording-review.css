@@ -130,6 +130,11 @@ html:has(#recording-review:not([hidden])) {
 .review-player .review-note:not(:empty) {
   margin-top: 7px;
 }
+/* Reserve the line so automatic page-context updates do not move content. */
+#review-page-context {
+  margin-top: 7px;
+  min-height: 1lh;
+}
 .review-reading {
   display: grid;
   grid-template-rows: minmax(150px, 0.37fr) minmax(258px, 0.63fr);

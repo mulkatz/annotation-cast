@@ -94,12 +94,15 @@ or uninstalling during capture interrupts it. Uninstalling removes local data.
 1. Open **Sessions**, choose a session under **Saved sessions**, and select
    **Review recording**.
 2. Use the video controls to watch the local recording. The detail card follows
-   the video while the transcript stays in view in its own scroll area.
+   the video while the transcript stays in view in its own scroll area. A mark
+   stays in the card for up to two seconds after its time, until a newer
+   statement begins; the mark itself keeps its single recorded time.
 3. Select an earlier transcript entry, mark, or saved image to hold it in the
    detail card. Open an available image to switch between **Fit to window** and
    **Original size**. Use **Close** or Escape to return to the same source.
 4. Choose **Jump to video time** to revisit the selected source in the video.
-   The jump preserves whether the video is playing or paused. Choose **Follow
+   The jump preserves whether the video is playing or paused; if the time cannot
+   be reached, the video returns to its previous position. Choose **Follow
    video** to make the card and transcript follow the player again.
 5. Choose **Back to results** to return to the selected session.
 
