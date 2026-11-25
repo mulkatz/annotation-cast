@@ -5,15 +5,16 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Annotation Cast</title>
     <link rel="stylesheet" href="app.css" />
+    <link rel="stylesheet" href="recording-review.css" />
     <script src="app.js" defer></script>
   </head>
   <body>
-    <header>
+    <header id="app-header">
       <a class="brand" href="app.html"
         ><span class="brand-mark">ac</span> Annotation Cast</a
       ><span class="local-badge">YOUR VOICE. YOUR CONTEXT.</span>
     </header>
-    <main>
+    <main id="session-results">
       <div
         id="recording-controls"
         class="recording-controls"
@@ -218,6 +219,9 @@
         <p id="progress" role="status" aria-live="polite" class="muted">
           Completed processing steps are saved locally.
         </p>
+        <button id="review-recording" class="secondary" disabled>
+          Review recording
+        </button>
         <div id="results"></div>
       </section>
       <section class="card settings-panel" data-panel="settings" hidden>
@@ -324,5 +328,114 @@
         Review the source statements and images before acting.
       </footer>
     </main>
+    <main id="recording-review" hidden></main>
+    <template id="recording-review-template">
+      <div class="review-brandbar">
+        <span>Annotation Cast</span>
+        <button type="button" id="review-back">← Back to results</button>
+      </div>
+      <div class="review-intro">
+        <h1 id="review-heading" tabindex="-1">Review recording</h1>
+        <p id="review-session-title"></p>
+        <p id="review-session-state"></p>
+      </div>
+      <div class="review-layout">
+        <section class="review-player" aria-labelledby="review-video-title">
+          <div class="review-video-heading">
+            <h2 id="review-video-title">Video</h2>
+            <span id="review-video-clock">—</span>
+          </div>
+          <video
+            id="review-video"
+            controls
+            playsinline
+            preload="metadata"
+            aria-label="Session recording"
+            hidden
+          ></video>
+          <div id="review-video-placeholder" class="review-video-placeholder">
+            <p>Loading saved video…</p>
+          </div>
+          <p id="review-video-state" class="review-note" role="status"></p>
+          <p id="review-page-context" class="review-note"></p>
+        </section>
+        <div class="review-reading">
+          <section
+            class="review-sources"
+            aria-labelledby="review-transcript-title"
+          >
+            <div class="review-strip">
+              <h2 id="review-transcript-title">Transcript &amp; marks</h2>
+              <button type="button" id="review-images" hidden>
+                Saved images
+              </button>
+            </div>
+            <div
+              id="review-transcript"
+              tabindex="0"
+              role="region"
+              aria-labelledby="review-transcript-title"
+            ></div>
+          </section>
+          <section class="review-context" aria-labelledby="review-source-title">
+            <div id="review-context-heading" class="review-strip" tabindex="-1">
+              <div>
+                <p id="review-mode" class="review-note">Following video</p>
+                <h2 id="review-source-title">Details</h2>
+              </div>
+              <button type="button" id="review-follow" hidden>
+                Follow video
+              </button>
+            </div>
+            <div class="review-jump-row" id="review-jump-row" hidden>
+              <button type="button" id="review-jump">Jump to video time</button>
+              <p id="review-jump-status" class="review-note" role="status"></p>
+            </div>
+            <div
+              id="review-detail"
+              tabindex="0"
+              role="region"
+              aria-labelledby="review-source-title"
+            ></div>
+          </section>
+        </div>
+      </div>
+      <dialog
+        id="review-viewer"
+        class="review-viewer"
+        aria-labelledby="review-viewer-title"
+      >
+        <div class="review-viewer-toolbar">
+          <div>
+            <h2 id="review-viewer-title">Image</h2>
+            <p id="review-viewer-caption" class="review-note"></p>
+          </div>
+          <div class="review-viewer-actions">
+            <button type="button" id="review-viewer-fit" aria-pressed="true">
+              Fit to window
+            </button>
+            <button
+              type="button"
+              id="review-viewer-original"
+              aria-pressed="false"
+            >
+              Original size
+            </button>
+            <button type="button" id="review-viewer-close" autofocus>
+              Close
+            </button>
+          </div>
+        </div>
+        <div
+          id="review-viewer-stage"
+          class="review-viewer-stage is-fit"
+          tabindex="0"
+          role="region"
+          aria-label="Saved image"
+        >
+          <img id="review-viewer-image" alt="" />
+        </div>
+      </dialog>
+    </template>
   </body>
 </html>

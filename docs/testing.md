@@ -30,6 +30,7 @@ npm run test:ui         # accessibility, keyboard, reflow, and UI state contract
 npm run test:floating   # actual floating-panel capture, remount, and transfer-review entry
 npm run test:browser    # setup, microphone, toolbar, page access, provider cache
 npm run test:media      # canvas/microphone, mocked AI, checkpoints, streamed ZIP
+npm run test:review     # recording review on synthetic local sessions
 npm run test:selection  # DOM ranges, hidden/form text omission, traversal limits
 npm run test:markers    # trusted gestures, frozen point context, rectangle and focus
 npm run test:quality    # synthetic response replay, context boundaries, report/ZIP integrity
@@ -225,6 +226,12 @@ The export check rejects an active profile and requires unprocessed synthetic
 capture data. Do not point it at a personal browser profile. CI runs the 65-second
 record/export case and the crash-inclusive lifecycle case; the half-hour soak is
 an explicit longer local check.
+
+To check recording review at 30-minute scale, build first and run
+`REVIEW_LONG=1 npm run test:review` with FFmpeg on `PATH`. The check adds an
+indexed synthetic WebM and 900 transcript entries to the raw browser-recorded
+fixture. It exercises a late seek and transcript following without a
+real-time 30-minute capture. The review runner blocks remote requests.
 
 Full-duration subjective playback/synchronization, hardware permissions, and
 total process memory still need separate assessment. Reference sessions should separately

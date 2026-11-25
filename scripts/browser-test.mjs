@@ -967,6 +967,38 @@ try {
         (event) => event.type === 'navigation' && event.url.endsWith('/next'),
       ),
     );
+    // A background-initiated stop leaves the workspace on its current view.
+    await app.getByRole('link', { name: 'Sessions' }).click();
+    await app.locator('[data-panel="sessions"]').waitFor();
+    await app.locator('#sessions').selectOption(result.session.id);
+    await app.getByRole('button', { name: 'Review recording' }).click();
+    const recordedVideo = app.locator('#review-video');
+    await recordedVideo.waitFor();
+    await app.waitForFunction(() => {
+      const video = document.querySelector('#review-video');
+      return video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA;
+    });
+    await app.locator(`button[data-source-key="marker:${marker.id}"]`).click();
+    await app.getByRole('button', { name: /Jump to video time/ }).click();
+    await app
+      .locator('#review-jump-status')
+      .filter({ hasText: 'Moved to' })
+      .waitFor();
+    assert.equal(await recordedVideo.evaluate((video) => video.paused), true);
+    assert.ok(
+      Math.abs(
+        (await recordedVideo.evaluate((video) => video.currentTime)) -
+          marker.time / 1_000,
+      ) < 0.05,
+    );
+    await app.getByRole('button', { name: /Back to results/ }).click();
+    assert.equal(
+      await app.locator('#sessions').inputValue(),
+      result.session.id,
+    );
+    console.log(
+      'Saved recording review opened the captured WebM and revisited its real marker while paused.',
+    );
     await app.screenshot({ path: '.local/browser/app.png', fullPage: true });
     assert.deepEqual(problems, []);
     recordingPassed = true;

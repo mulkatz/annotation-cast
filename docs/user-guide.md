@@ -89,6 +89,26 @@ or uninstalling during capture interrupts it. Uninstalling removes local data.
   DevTools can disconnect diagnostics independently of recording. Limits and gaps
   appear in status/event evidence.
 
+## Review a saved recording
+
+1. Open **Sessions**, choose a session under **Saved sessions**, and select
+   **Review recording**.
+2. Use the video controls to watch the local recording. The detail card follows
+   the video while the transcript stays in view in its own scroll area.
+3. Select an earlier transcript entry, mark, or saved image to hold it in the
+   detail card. Open an available image to switch between **Fit to window** and
+   **Original size**. Use **Close** or Escape to return to the same source.
+4. Choose **Jump to video time** to revisit the selected source in the video.
+   The jump preserves whether the video is playing or paused. Choose **Follow
+   video** to make the card and transcript follow the player again.
+5. Choose **Back to results** to return to the selected session.
+
+Video position, source time, and image capture time are shown separately.
+Images cited by a finding and nearby temporal candidates have their own labels.
+Saved text and images remain available to inspect when local video is missing
+or incomplete. A recording may play before the browser knows its duration,
+and some source times may fall outside the playable portion.
+
 ## Providers and privacy
 
 The initial combination is `openai/whisper-large-v3` for transcription and

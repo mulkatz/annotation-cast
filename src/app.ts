@@ -4,6 +4,7 @@ import {
   ShiftTapIntervalSchema,
   send,
   type Session,
+  type SessionEvent,
   FailureSchema,
   type Failure,
 } from './core/schema';
@@ -32,6 +33,7 @@ import {
   ProviderVerificationSchema,
 } from './core/provider-readiness';
 import { failureDetail, failureAction, OperationError } from './core/failures';
+import { openRecordingReview } from './review/recording-review';
 
 function element<T extends HTMLElement>(
   id: string,
@@ -105,10 +107,17 @@ window.addEventListener('beforeunload', (event) => {
   }
 });
 let key = '';
-let displayedSession = '';
+let displayedResults:
+  | { sessionId: string; status: Session['status']; hasEvents: boolean }
+  | undefined;
 let refreshInProgress = false;
+let refreshPending = false;
+let selectionRevision = 0;
+let consentOverview: { sessionId: string; key: string } | undefined;
 let sessionOptions = '';
 let stopping = false;
+let recordingReview:
+  { id: string; dispose: () => void; scroll: number } | undefined;
 const previewUrls = new Map<string, string>();
 function notice(message: string, error = false): void {
   const node = element('notice', HTMLDivElement);
@@ -126,6 +135,7 @@ function errorMessage(error: unknown): string {
 async function run(
   task: () => Promise<void>,
   phase: Failure['phase'] = 'setup',
+  sessionId?: string,
 ): Promise<void> {
   if (busy) return;
   busy = true;
@@ -142,8 +152,8 @@ async function run(
       key,
       keyInput.value,
     ]);
-    if (selected && operationPhase === 'analysis') {
-      const latest = await getSession(selected.id).catch(() => undefined);
+    if (sessionId && operationPhase === 'analysis') {
+      const latest = await getSession(sessionId).catch(() => undefined);
       const retained = latest?.failures?.at(-1);
       if (
         retained &&
@@ -180,12 +190,31 @@ for (const link of document.querySelectorAll<HTMLAnchorElement>(
     selectView();
   });
 }
+function chosenSession(): Session | undefined {
+  return selected?.id === sessionsSelect.value ? selected : undefined;
+}
+function canAnalyze(session: Session | undefined): boolean {
+  return Boolean(
+    session &&
+    consentOverview?.sessionId === session.id &&
+    consentOverview.key === key &&
+    session.status !== 'recording' &&
+    session.status !== 'complete' &&
+    !active &&
+    key &&
+    keyInput.value.trim() === key &&
+    session.audio.length &&
+    session.frames.length &&
+    session.failures?.at(-1)?.retryable !== false,
+  );
+}
 function updateButtons(): void {
   for (const link of document.querySelectorAll<HTMLAnchorElement>(
     '[data-view]',
   ))
     link.setAttribute('aria-disabled', String(busy));
   const unsavedKey = keyInput.value.trim() !== key;
+  const session = chosenSession();
   button('start').disabled =
     busy || !providerReady || unsavedKey || !targetTabId || !!active;
   button('start').textContent = checkingRecording
@@ -205,25 +234,17 @@ function updateButtons(): void {
     input(id).disabled = busy || !!active;
   element('objective', HTMLTextAreaElement).disabled = busy || !!active;
   button('start').hidden = !!active;
-  button('analyze').disabled =
-    busy ||
-    !selected ||
-    selected.status === 'recording' ||
-    selected.status === 'complete' ||
-    !!active ||
-    !key ||
-    unsavedKey ||
-    !selected.audio.length ||
-    !selected.frames.length ||
-    selected.failures?.at(-1)?.retryable === false;
+  button('analyze').disabled = busy || !canAnalyze(session);
   button('analyze').textContent =
-    selected?.status === 'failed' || selected?.status === 'processing'
+    session?.status === 'failed' || session?.status === 'processing'
       ? 'Retry incomplete steps'
       : 'Start analysis';
-  button('export').disabled = busy || selected?.status !== 'complete';
-  button('copy-diagnostics').disabled = busy || !selected;
+  button('export').disabled = busy || session?.status !== 'complete';
+  button('review-recording').disabled =
+    busy || !session || session.status === 'recording';
+  button('copy-diagnostics').disabled = busy || !session;
   button('delete').disabled =
-    busy || !selected || selected.status === 'recording';
+    busy || !session || session.status === 'recording';
   button('cancel').disabled = !aborter;
   const cancel = button('cancel');
   const cancelSlot = element(
@@ -492,7 +513,10 @@ async function checkRecordingSetup(signal: AbortSignal): Promise<void> {
   }
 }
 async function refresh(): Promise<void> {
-  if (refreshInProgress) return;
+  if (refreshInProgress) {
+    refreshPending = true;
+    return;
+  }
   refreshInProgress = true;
   try {
     const previousActive = active?.id;
@@ -540,8 +564,14 @@ async function refresh(): Promise<void> {
         true,
       );
     }
-    selected = sessions.find((session) => session.id === sessionsSelect.value);
-    if (displayedSession && displayedSession !== selected?.id) clearResults();
+    const next = sessions.find(
+      (session) => session.id === sessionsSelect.value,
+    );
+    if (selected?.id !== next?.id)
+      resetSessionPresentation(Boolean(next && !active));
+    selected = next;
+    if (recordingReview && recordingReview.id !== selected?.id)
+      closeRecordingReview();
     if (active) targetTabId = active.tabId;
     if (targetTabId) {
       const tab = await chrome.tabs.get(targetTabId).catch(() => undefined);
@@ -599,78 +629,106 @@ async function refresh(): Promise<void> {
           : 'SAVED'
         : 'IDLE';
     }
-    if (!selected) {
-      clearResults();
-      element('transfer', HTMLDivElement).textContent =
-        'Stop a recording to review its transfer overview.';
-    } else if (active) {
+    const session = chosenSession();
+    renderSessionDetails(session);
+    if (active) {
+      consentOverview = undefined;
       element('transfer', HTMLDivElement).textContent =
         'Recording in progress. Stop recording to review the transfer overview.';
-    } else if (!busy) {
-      const overview = transferOverview(
-        selected,
-        await getEvents(selected.id),
-        key,
-      );
-      const matches = Object.values(overview.counts).reduce(
-        (sum, count) => sum + count,
-        0,
-      );
-      const transferPlan =
-        selected.status === 'complete'
-          ? 'Analysis complete. No further transfers are planned.'
-          : `Remaining transfers: ${overview.pendingAudioSegments} audio segment(s) to transcribe and ${overview.pendingAnalysisBatches} evidence batch(es) to analyze. Completed steps are reused. Each remaining analysis batch sends up to 12 selected images, sanitized transcript, and limited page/diagnostic context.`;
-      element('transfer', HTMLDivElement).textContent =
-        `Provider: OpenRouter → Whisper Large v3 + Gemini 2.5 Flash\n${transferPlan}\nDetected text matches removed: ${matches}. ${Object.entries(
-          overview.counts,
-        )
-          .map(([kind, count]) => `${kind}: ${count}`)
-          .join(
-            ' · ',
-          )}\nThe returned transcript is checked again before analysis. Sanitized session notes are sent as analysis context and included in the export. Image/audio content is not automatically checked for secrets.`;
+    } else if (session && !busy && !recordingReview) {
+      const revision = selectionRevision;
+      const events = await getEvents(session.id).catch(() => undefined);
+      if (!isCurrentSelection(session.id, revision)) return;
+      showTransferOverview(session, events);
+      updateButtons();
       if (
-        selected.id !== displayedSession ||
-        (selected.status === 'complete' &&
-          !element('results', HTMLDivElement).childElementCount)
+        displayedResults?.sessionId !== session.id ||
+        displayedResults.status !== session.status ||
+        displayedResults.hasEvents !== Boolean(events)
       )
-        await renderResults(selected);
+        await renderResults(session, events, revision);
     }
-    renderSessionDetails();
-    updateButtons();
   } finally {
     refreshInProgress = false;
+    updateButtons();
+    if (refreshPending) {
+      refreshPending = false;
+      void refresh().catch((error: unknown) =>
+        notice(errorMessage(error), true),
+      );
+    }
   }
 }
-function renderSessionDetails(): void {
-  const signature = JSON.stringify(selected);
+function isCurrentSelection(id: string, revision: number): boolean {
+  return revision === selectionRevision && chosenSession()?.id === id;
+}
+function showTransferOverview(
+  session: Session,
+  events: SessionEvent[] | undefined,
+): void {
+  const transfer = element('transfer', HTMLDivElement);
+  consentOverview = undefined;
+  if (!events) {
+    transfer.textContent =
+      'The transfer overview is unavailable because the saved events could not be read. Refresh the session before starting analysis.';
+    return;
+  }
+  const overview = transferOverview(session, events, key);
+  const matches = Object.values(overview.counts).reduce(
+    (sum, count) => sum + count,
+    0,
+  );
+  const transferPlan =
+    session.status === 'complete'
+      ? 'Analysis complete. No further transfers are planned.'
+      : `Remaining transfers: ${overview.pendingAudioSegments} audio segment(s) to transcribe and ${overview.pendingAnalysisBatches} evidence batch(es) to analyze. Completed steps are reused. Each remaining analysis batch sends up to 12 selected images, sanitized transcript, and limited page/diagnostic context.`;
+  transfer.textContent = `Provider: OpenRouter → Whisper Large v3 + Gemini 2.5 Flash\n${transferPlan}\nDetected text matches removed: ${matches}. ${Object.entries(
+    overview.counts,
+  )
+    .map(([kind, count]) => `${kind}: ${count}`)
+    .join(
+      ' · ',
+    )}\nThe returned transcript is checked again before analysis. Sanitized session notes are sent as analysis context and included in the export. Image/audio content is not automatically checked for secrets.`;
+  consentOverview = { sessionId: session.id, key };
+}
+function resetSessionPresentation(loading: boolean): void {
+  consentOverview = undefined;
+  element('transfer', HTMLDivElement).textContent = loading
+    ? 'Loading the selected session’s transfer overview…'
+    : 'Stop a recording to review its transfer overview.';
+  clearResults();
+  renderSessionDetails(undefined);
+}
+function renderSessionDetails(session: Session | undefined): void {
+  const signature = session ? JSON.stringify(session) : '';
   if (signature === detailsSignature) return;
-  detailsSignature = signature ?? '';
+  detailsSignature = signature;
   const panel = element('session-error', HTMLDivElement);
   const summary = element('session-summary', HTMLParagraphElement);
   const history = element('failure-history', HTMLOListElement);
   history.replaceChildren();
   panel.hidden = true;
-  if (!selected) {
+  if (!session) {
     summary.textContent = 'Choose a session to inspect its processing status.';
     return;
   }
-  const failures = sanitize(selected.failures ?? [], [key]).value;
+  const failures = sanitize(session.failures ?? [], [key]).value;
   const last = failures.at(-1);
-  const state = `${selected.completedSegments.length}/${selected.audio.length} audio segments transcribed · ${selected.completedBatches.length}/${Math.max(1, Math.ceil(selected.duration / 120000))} evidence batches analyzed · ${selected.frames.length} frames retained.`;
-  summary.textContent = `Session ${selected.id} · ${selected.status}. ${state}`;
+  const state = `${session.completedSegments.length}/${session.audio.length} audio segments transcribed · ${session.completedBatches.length}/${Math.max(1, Math.ceil(session.duration / 120000))} evidence batches analyzed · ${session.frames.length} frames retained.`;
+  summary.textContent = `Session ${session.id} · ${session.status}. ${state}`;
   const missingMedia =
-    selected.status !== 'recording' &&
-    (!selected.audio.length || !selected.frames.length);
+    session.status !== 'recording' &&
+    (!session.audio.length || !session.frames.length);
   if (
-    selected.error ||
-    selected.status === 'failed' ||
-    selected.status === 'interrupted' ||
+    session.error ||
+    session.status === 'failed' ||
+    session.status === 'interrupted' ||
     missingMedia
   ) {
     panel.hidden = false;
     panel.textContent = missingMedia
       ? 'No usable audio or video evidence was saved. Analysis cannot recover missing media. Keep the retained session for diagnosis and start a new recording.'
-      : `${last ? `${failureHeadline(last)}. ` : ''}${sanitize(selected.error || 'The session did not complete. Inspect its details below.', [key]).value} ${last ? failureAction(last) : 'Retained evidence remains local. Inspect the saved media and processing status below.'}`;
+      : `${last ? `${failureHeadline(last)}. ` : ''}${sanitize(session.error || 'The session did not complete. Inspect its details below.', [key]).value} ${last ? failureAction(last) : 'Retained evidence remains local. Inspect the saved media and processing status below.'}`;
     element('session-details', HTMLDetailsElement).open = true;
   }
   for (const failure of failures.slice().reverse()) {
@@ -678,7 +736,7 @@ function renderSessionDetails(): void {
     item.textContent = `${new Date(failure.occurredAt).toLocaleString()} · ${failure.phase}${failure.stepId ? ` / ${failure.stepId}` : ''} · ${failure.code}${failure.httpStatus ? ` / HTTP ${failure.httpStatus}` : ''}: ${failure.message} ${failureAction(failure)}`;
     history.append(item);
   }
-  if (!failures.length && selected.error) {
+  if (!failures.length && session.error) {
     const item = document.createElement('li');
     item.textContent =
       'This older session has no detailed failure history. Its retained error is shown above.';
@@ -686,17 +744,28 @@ function renderSessionDetails(): void {
   }
 }
 function clearResults(): void {
-  displayedSession = '';
+  displayedResults = undefined;
   element('results', HTMLDivElement).replaceChildren();
   for (const url of previewUrls.values()) URL.revokeObjectURL(url);
   previewUrls.clear();
 }
-async function renderResults(session: Session): Promise<void> {
+async function renderResults(
+  session: Session,
+  storedEvents: SessionEvent[] | undefined,
+  revision: number,
+): Promise<void> {
   clearResults();
-  displayedSession = session.id;
+  const rendered = {
+    sessionId: session.id,
+    status: session.status,
+    hasEvents: Boolean(storedEvents),
+  };
   const results = element('results', HTMLDivElement);
-  if (session.status !== 'complete') return;
-  const events = sanitize(await getEvents(session.id), [key]).value;
+  if (session.status !== 'complete') {
+    displayedResults = rendered;
+    return;
+  }
+  const events = sanitize(storedEvents ?? [], [key]).value;
   if (!session.findings.length) {
     const p = document.createElement('p');
     p.textContent =
@@ -753,25 +822,32 @@ async function renderResults(session: Session): Promise<void> {
     for (const { frame, provenance } of imageEvidence.slice(0, 6)) {
       let url = previewUrls.get(frame.id);
       if (!url) {
-        url = URL.createObjectURL(
-          await getMedia(`${session.id}/${frame.path}`),
+        const file = await getMedia(`${session.id}/${frame.path}`).catch(
+          () => undefined,
         );
-        previewUrls.set(frame.id, url);
+        if (!isCurrentSelection(session.id, revision)) return;
+        if (file?.size) {
+          url = URL.createObjectURL(file);
+          previewUrls.set(frame.id, url);
+        }
       }
-      const image = document.createElement('img');
-      image.alt = `${frame.id} at ${frame.time} ms`;
-      image.loading = 'lazy';
-      image.src = url;
-      const link = document.createElement('a');
-      link.href = url;
-      link.target = '_blank';
-      link.rel = 'noopener';
-      link.append(image);
       const figure = document.createElement('figure');
       const caption = document.createElement('figcaption');
       caption.className = 'muted';
-      caption.textContent = `${frame.id} · ${(frame.time / 1000).toFixed(2)} s · ${provenance === 'model-cited' ? 'Model-cited image' : 'Automatically selected temporal candidate; visual support unconfirmed'}`;
-      figure.append(link, caption);
+      caption.textContent = `${frame.id} · ${(frame.time / 1000).toFixed(2)} s · ${provenance === 'model-cited' ? 'Model-cited image' : 'Automatically selected temporal candidate; visual support unconfirmed'}${url ? '' : ' · Image unavailable'}`;
+      if (url) {
+        const image = document.createElement('img');
+        image.alt = `${frame.id} at ${frame.time} ms`;
+        image.loading = 'lazy';
+        image.src = url;
+        const link = document.createElement('a');
+        link.href = url;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.append(image);
+        figure.append(link);
+      }
+      figure.append(caption);
       article.append(figure);
     }
     const evidence = document.createElement('p');
@@ -780,7 +856,51 @@ async function renderResults(session: Session): Promise<void> {
     article.append(evidence);
     results.append(article);
   }
+  displayedResults = rendered;
 }
+function closeRecordingReview(restoreFocus = false): void {
+  if (!recordingReview) return;
+  const { dispose, scroll } = recordingReview;
+  recordingReview = undefined;
+  dispose();
+  element('recording-review', HTMLElement).hidden = true;
+  element('session-results', HTMLElement).hidden = false;
+  element('app-header', HTMLElement).hidden = false;
+  // Another view does not share the sessions view's reading position.
+  window.scrollTo({
+    top: location.hash === '#sessions' ? scroll : 0,
+    behavior: 'instant',
+  });
+  if (restoreFocus) button('review-recording').focus({ preventScroll: true });
+}
+button('review-recording').onclick = () => {
+  const session = chosenSession();
+  if (busy || !session || session.status === 'recording' || recordingReview)
+    return;
+  const host = element('recording-review', HTMLElement);
+  const scroll = window.scrollY;
+  host.hidden = false;
+  element('session-results', HTMLElement).hidden = true;
+  element('app-header', HTMLElement).hidden = true;
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  recordingReview = {
+    id: session.id,
+    scroll,
+    dispose: openRecordingReview(host, session, [key, keyInput.value], () => {
+      closeRecordingReview(true);
+      void refresh().catch((error: unknown) =>
+        notice(errorMessage(error), true),
+      );
+    }),
+  };
+};
+window.addEventListener('pagehide', () => closeRecordingReview());
+// Browser history can leave the sessions view while the header is hidden.
+window.addEventListener('hashchange', () => {
+  if (location.hash === '#sessions' || !recordingReview) return;
+  closeRecordingReview();
+  void refresh().catch((error: unknown) => notice(errorMessage(error), true));
+});
 button('save-key').onclick = () =>
   void run(async () => {
     await saveKey();
@@ -919,38 +1039,44 @@ button('grant').onclick = () =>
     await send({ target: 'background', type: 'grant-context' });
     notice('Page access restored for this origin.');
   });
-button('analyze').onclick = () =>
-  void run(async () => {
-    if (!selected) return;
-    operationPhase = 'analysis';
-    notice('Analyzing the saved session. Completed steps will be reused.');
-    aborter = new AbortController();
-    updateButtons();
-    try {
-      selected = await processSession(
-        selected.id,
-        key,
-        aborter.signal,
-        progress,
-      );
-      displayedSession = '';
-      notice(
-        'Analysis complete. Review the findings and download the evidence ZIP.',
-      );
-    } catch (error) {
-      if (
-        ['provider-auth', 'provider-access', 'provider-compatibility'].includes(
-          error instanceof OperationError ? error.code : '',
-        )
-      ) {
-        await invalidateProviderVerification(await keyFingerprint(key));
-        await refreshProviderStatus();
+button('analyze').onclick = () => {
+  const session = chosenSession();
+  if (!session || !canAnalyze(session)) return;
+  const providerKey = key;
+  void run(
+    async () => {
+      notice('Analyzing the saved session. Completed steps will be reused.');
+      aborter = new AbortController();
+      updateButtons();
+      try {
+        await processSession(session.id, providerKey, aborter.signal, progress);
+        notice(
+          'Analysis complete. Review the findings and download the evidence ZIP.',
+        );
+      } catch (error) {
+        if (
+          [
+            'provider-auth',
+            'provider-access',
+            'provider-compatibility',
+          ].includes(error instanceof OperationError ? error.code : '')
+        ) {
+          await invalidateProviderVerification(
+            await keyFingerprint(providerKey),
+          );
+          await refreshProviderStatus();
+        }
+        throw error;
+      } finally {
+        aborter = undefined;
+        if (consentOverview?.sessionId === session.id)
+          consentOverview = undefined;
       }
-      throw error;
-    } finally {
-      aborter = undefined;
-    }
-  });
+    },
+    'analysis',
+    session.id,
+  );
+};
 button('cancel').onclick = () => {
   aborter?.abort();
   if (checkingRecording && startingRequestId)
@@ -960,53 +1086,63 @@ button('cancel').onclick = () => {
       requestId: startingRequestId,
     }).catch((error: unknown) => notice(errorMessage(error), true));
 };
-button('export').onclick = () =>
+button('export').onclick = () => {
+  const session = chosenSession();
+  if (session?.status !== 'complete') return;
+  const providerKey = key;
   void run(async () => {
-    if (!selected) return;
-    operationPhase = 'export';
-    const file = await exportZip(await getSession(selected.id), key, progress);
+    const file = await exportZip(
+      await getSession(session.id),
+      providerKey,
+      progress,
+    );
     const url = URL.createObjectURL(file);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `annotation-cast-${selected.id}.zip`;
+    link.download = `annotation-cast-${session.id}.zip`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
     progress('ZIP prepared. Check your browser downloads.');
-  });
-button('delete').onclick = () =>
+  }, 'export');
+};
+button('delete').onclick = () => {
+  const session = chosenSession();
+  if (!session || session.status === 'recording') return;
   void run(async () => {
     if (
-      !selected ||
       !confirm(
         'Delete this local session, recording, screenshots, and analysis permanently?',
       )
     )
       return;
-    await deleteSession(selected.id);
-    selected = undefined;
-    displayedSession = '';
-    clearResults();
+    await deleteSession(session.id);
+    if (selected?.id === session.id) {
+      selected = undefined;
+      resetSessionPresentation(Boolean(sessionsSelect.value));
+    }
     progress('Local session deleted.');
     notice('Local session deleted.');
   });
+};
 button('refresh').onclick = () =>
   void refresh().catch((error: unknown) => notice(errorMessage(error), true));
-button('copy-diagnostics').onclick = () =>
+button('copy-diagnostics').onclick = () => {
+  const session = chosenSession();
+  if (!session) return;
   void run(async () => {
-    if (!selected) return;
     const summary = {
       formatVersion: 1,
       extensionVersion: chrome.runtime.getManifest().version,
-      sessionStatus: selected.status,
-      durationMs: selected.duration,
+      sessionStatus: session.status,
+      durationMs: session.duration,
       counts: {
-        audioSegments: selected.audio.length,
-        transcribedSegments: selected.completedSegments.length,
-        frames: selected.frames.length,
-        completedAnalysisBatches: selected.completedBatches.length,
+        audioSegments: session.audio.length,
+        transcribedSegments: session.completedSegments.length,
+        frames: session.frames.length,
+        completedAnalysisBatches: session.completedBatches.length,
       },
-      legacyErrorPresent: !!selected.error && !selected.failures?.length,
-      failures: (selected.failures ?? []).map(
+      legacyErrorPresent: !!session.error && !session.failures?.length,
+      failures: (session.failures ?? []).map(
         ({ phase, code, retryable, occurredAt, stepId, httpStatus }) => ({
           phase,
           code,
@@ -1022,9 +1158,13 @@ button('copy-diagnostics').onclick = () =>
       'Diagnostic summary copied. It contains error codes and processing counts, not session content.',
     );
   });
+};
 sessionsSelect.onchange = () => {
   requestedSession = undefined;
-  displayedSession = '';
+  closeRecordingReview();
+  selectionRevision++;
+  resetSessionPresentation(Boolean(sessionsSelect.value));
+  updateButtons();
   void refresh().catch((error: unknown) => notice(errorMessage(error), true));
 };
 async function initialize(): Promise<void> {
