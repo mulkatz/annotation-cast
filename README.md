@@ -116,6 +116,11 @@ Default verification and CI block or mock providers; paid live checks require ex
 
 Licensed under the [MIT License](LICENSE).
 
+### Third-party assets
+
+The bundled Space Grotesk font (`public/fonts/space-grotesk.ttf`) is licensed under the
+[SIL Open Font License 1.1](public/fonts/space-grotesk-OFL.txt).
+
 ## Product preview
 
 The toolbar opens a compact floating session panel over the selected page. Recording

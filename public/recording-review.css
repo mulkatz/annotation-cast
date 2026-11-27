@@ -1,15 +1,9 @@
-@font-face {
-  font-family: 'Space Grotesk';
-  src: url('fonts/space-grotesk.ttf') format('truetype');
-  font-style: normal;
-  font-weight: 300 700;
-  font-display: swap;
-}
+/* Round-23 recording review; shared font and ink come from cutline.css. */
 html:has(#recording-review:not([hidden])) {
   background: #efedde;
 }
 #recording-review {
-  --review-ink: #171e2b;
+  --review-ink: var(--ac-ink, #191f2b);
   --review-paper: #fcfaef;
   --review-yellow: #f1cd47;
   --review-blue: #173b98;
@@ -21,7 +15,7 @@ html:has(#recording-review:not([hidden])) {
   margin: 24px auto 32px;
   padding: 0;
   border: 2px solid var(--review-ink);
-  box-shadow: 6px 6px 0 var(--review-ink);
+  box-shadow: var(--ac-shadow-large);
   background: var(--review-paper);
   color: var(--review-ink);
   font:
@@ -360,7 +354,7 @@ html:has(#recording-review:not([hidden])) {
   #recording-review {
     width: calc(100% - 22px);
     margin: 10px auto 20px;
-    box-shadow: 4px 4px 0 var(--review-ink);
+    box-shadow: var(--ac-shadow-small);
   }
   .review-brandbar,
   .review-intro,

@@ -24,12 +24,13 @@ ADR 0014 for the security/lifecycle boundary and testing.md for actual verificat
 
 ## Visual exploration
 
-Open `landing/design.html` to compare quiet precision with expressive maker styling.
-The implemented default combines warm paper, near-black type, coral emphasis, and
-restrained olive supporting surfaces. Marketing uses larger editorial typography;
-working controls retain familiar form semantics and restrained motion. Use local
-system fonts and CSS/SVG illustration, with no tracking or third-party embeds.
-The direction is provisional until the owner reviews the concrete alternatives.
+The extension UI adopts the accepted Cutline direction ([ADR 0016](../adr/0016-adopt-cutline-design-system.md)):
+warm paper, near-black ink, cobalt actions, a yellow signal band, hard offset shadows
+and the locally bundled Space Grotesk font (SIL OFL 1.1). It is light only. Shared
+tokens and primitives live in `public/cutline.css`; page stylesheets own layout.
+Working controls keep native form semantics and restrained motion. Use CSS/SVG
+illustration, with no remote fonts, tracking or third-party embeds.
+`landing/design.html` still compares the earlier marketing art directions.
 
 ### Separate visual exploration workshop
 
@@ -39,9 +40,8 @@ independent alternative. Colors, shapes, typography and graphic character may mo
 beyond the current restraint. The selected B interaction flow remains the product
 baseline; prototype A stays unchanged as a reference.
 
-Explore in an independent local web project, provisionally
-`annotation-cast-design-lab`, with its own scripts and history. It has not yet been
-created. Use synthetic content and simulated states, separate from extension capture,
+Explore in an independent local web project, `annotation-cast-design-lab`, with its
+own scripts and history. Use synthetic content and simulated states, separate from extension capture,
 storage and provider infrastructure. Keep successive iterations available in a
 gallery with side-by-side and focused previews.
 
@@ -51,7 +51,7 @@ Compare type hierarchy, color, shapes, density, contrast and interaction states,
 rather than recoloring one layout. Research current official references and separate
 marketing styling from product UI. The owner selects a direction before production
 integration. See [the continuation prompt](../continuation-prompt.md) for the scoped
-fresh-session task; no new visual direction is accepted by this handoff.
+fresh-session task. The owner later accepted Cutline from this workshop (ADR 0016).
 
 ## Next validation
 
