@@ -4,6 +4,7 @@ import {
   type SessionCommand,
   type SessionControlState,
 } from './core/session-controls';
+import { mountMarkerIllustrations } from './ui/marker-illustration';
 
 function element<T extends HTMLElement>(
   id: string,
@@ -29,10 +30,20 @@ let saveChain = Promise.resolve();
 let moveTimer: ReturnType<typeof setTimeout> | undefined;
 let pendingMove = { dx: 0, dy: 0 };
 let moveChain = Promise.resolve();
+// The host starts every mount without the dock status line.
+let fittedAttention = false;
+mountMarkerIllustrations(document);
+
+/** Writes only changes, so the 1s refresh never re-announces live regions. */
+function text(id: string, value: string): void {
+  const node = document.getElementById(id);
+  if (!node) throw new Error(`Missing session control: ${id}`);
+  if (node.textContent !== value) node.textContent = value;
+}
 
 function showError(message: string, focus = false): void {
   const error = element('session-error', HTMLDivElement);
-  error.textContent = message;
+  text('session-error-text', message);
   error.hidden = !message;
   if (message && focus) error.focus({ preventScroll: false });
 }
@@ -83,12 +94,8 @@ function timer(): void {
     : 0;
   const seconds = Math.floor(elapsed / 1000);
   const value = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
-  element('session-timer', HTMLSpanElement).textContent = value;
-  element('dock-timer', HTMLSpanElement).textContent = value;
-  button('dock-move').setAttribute(
-    'aria-label',
-    `Move recording dock ${value}`,
-  );
+  text('session-timer', value);
+  text('dock-timer', value);
 }
 function render(next: SessionControlState): void {
   const previous = state;
@@ -105,16 +112,47 @@ function render(next: SessionControlState): void {
     next.phase === 'checking' || next.phase === 'starting' || busy;
   const stopped = next.phase === 'stopped' && !!next.sessionId;
   const dock = recording && next.presentation === 'dock';
+  const notReady = !next.providerReady && !recording && !stopped;
   element('session-panel', HTMLElement).hidden = dock;
   element('session-dock', HTMLElement).hidden = !dock;
-  element('session-target', HTMLParagraphElement).textContent = next.target;
-  element('session-heading', HTMLParagraphElement).textContent = recording
-    ? 'RECORDING THIS TAB'
-    : stopped
-      ? 'SAVED ON THIS DEVICE'
-      : 'YOUR NEXT SESSION';
-  element('session-setup', HTMLDivElement).hidden = recording || stopped;
+  element('session-titlebar', HTMLElement).hidden = recording;
   element('session-live', HTMLDivElement).hidden = !recording;
+  element('session-main', HTMLElement).hidden = recording;
+  element('session-footer', HTMLElement).hidden = recording;
+  // One set of workspace links: the footer in setup, the details while recording.
+  // Move only on a mode change: re-appending a focused link would blur it.
+  const links = element('session-links', HTMLDivElement);
+  const slot = element(
+    recording ? 'live-links' : 'footer-links',
+    HTMLDivElement,
+  );
+  if (links.parentElement !== slot) slot.append(links);
+  text('session-target', next.target);
+  text(
+    'session-heading',
+    stopped ? 'Saved on this device' : 'Show what happens',
+  );
+  text(
+    'session-subheading',
+    stopped
+      ? 'Review what will leave your device before starting analysis.'
+      : 'Speak freely. Markers are optional.',
+  );
+  element('session-setup', HTMLDivElement).hidden = recording || stopped;
+  const notice = checking
+    ? [
+        'Checking local recording setup…',
+        'Speak now. Checking microphone signal, page access and local storage. No provider request.',
+      ]
+    : notReady
+      ? [
+          'Connect your provider before recording',
+          'Connect and verify your own OpenRouter key in Settings. Verification uses paid sample requests.',
+        ]
+      : undefined;
+  element('session-notice', HTMLDivElement).hidden = !notice;
+  text('session-notice-title', notice?.[0] ?? '');
+  text('session-notice-text', notice?.[1] ?? '');
   for (const id of [
     'project',
     'environment',
@@ -123,13 +161,18 @@ function render(next: SessionControlState): void {
   ])
     input(id).disabled = checking || recording;
   objective.disabled = checking || recording;
+  // Labels live in spans: the buttons also contain their visual face.
   button('session-start').hidden = recording || stopped;
   button('session-start').disabled = checking;
-  button('session-start').textContent = checking
-    ? 'Checking recording setup…'
-    : next.providerReady
-      ? 'Start recording'
-      : 'Set up connection ↗';
+  text(
+    'session-start-label',
+    checking
+      ? 'Checking recording setup…'
+      : next.providerReady
+        ? 'Start recording'
+        : 'Set up connection ↗',
+  );
+  element('session-start-icon', HTMLSpanElement).hidden = notReady && !checking;
   button('session-stop').hidden = !recording;
   button('session-stop').disabled = stopping;
   button('dock-stop').disabled = stopping;
@@ -139,26 +182,57 @@ function render(next: SessionControlState): void {
   button('session-settings').disabled = checking;
   button('workspace').disabled = checking;
   const media = next.status;
-  element('session-capture-status', HTMLParagraphElement).textContent =
-    `Microphone: ${media.microphone} · Video: ${media.recording} · Page context: ${media.context} · Diagnostics: ${media.diagnostics}`;
-  const warning =
-    recording &&
-    (media.microphone !== 'recording' ||
-      media.recording !== 'recording' ||
-      media.context !== 'available' ||
-      media.diagnostics === 'disconnected');
-  element('dock-status', HTMLParagraphElement).textContent = warning
-    ? 'Recording needs attention · open controls'
-    : 'Recording · toolbar reopens controls';
-  element('session-status', HTMLParagraphElement).textContent = checking
-    ? 'Speak now. Checking microphone signal, page access, and local storage…'
-    : recording
-      ? 'Recording continues when controls are hidden or closed.'
-      : stopped
-        ? 'Review what will leave your device before starting analysis.'
-        : next.providerReady
-          ? 'AI connection ready. Local checks run when you start.'
-          : 'Connect and verify your own OpenRouter key in Settings. Verification uses paid sample requests.';
+  text(
+    'session-capture-status',
+    [
+      media.microphone !== 'recording' && `Microphone: ${media.microphone}.`,
+      media.recording !== 'recording' && `Video: ${media.recording}.`,
+      `Page context: ${media.context}.`,
+      `Diagnostics: ${media.diagnostics}.`,
+    ]
+      .filter(Boolean)
+      .join(' '),
+  );
+  const capturing =
+    media.microphone === 'recording' && media.recording === 'recording';
+  const warning = !recording
+    ? ''
+    : !capturing
+      ? 'Recording needs attention · open Details'
+      : media.context === 'unavailable'
+        ? 'Page context lost · video and microphone continue'
+        : media.context !== 'available'
+          ? 'Page context not ready · capture continues'
+          : media.diagnostics === 'disconnected'
+            ? 'Diagnostics disconnected · capture continues'
+            : '';
+  // The visible line is one row (ellipsis when narrow); its text stays complete.
+  for (const id of ['dock-status', 'session-live-status']) {
+    text(id, warning || 'This tab + microphone · recording');
+    const line = element(id, HTMLParagraphElement);
+    line.classList.toggle('is-lost', !!warning);
+    line.classList.toggle('sr-only', !warning);
+    if (warning) line.title = warning;
+    else line.removeAttribute('title');
+  }
+  const attention = !!warning;
+  if (attention !== fittedAttention) {
+    fittedAttention = attention;
+    request({ kind: 'fit', attention }, false).catch(() => {
+      // Mark this size as unsent so the next render retries it.
+      if (fittedAttention === attention) fittedAttention = !attention;
+    });
+  }
+  text(
+    'session-status',
+    checking
+      ? 'Checking local recording setup…'
+      : recording
+        ? 'Recording continues when controls are hidden or closed.'
+        : stopped
+          ? 'Saved on this device. Nothing is sent until you choose.'
+          : 'Recordings stay on this device. Review before any transfer.',
+  );
   showError(next.error || localError);
   if (previous?.presentation !== next.presentation && document.hasFocus()) {
     if (dock) button('session-expand').focus();
@@ -240,7 +314,7 @@ function stop(): void {
 }
 button('session-stop').onclick = stop;
 button('dock-stop').onclick = stop;
-for (const id of ['session-hide', 'dock-hide'])
+for (const id of ['session-hide', 'session-live-hide', 'dock-hide'])
   button(id).onclick = () => {
     save();
     void saveChain.then(() =>
@@ -285,7 +359,7 @@ function move(dx: number, dy: number): void {
       );
   }, 30);
 }
-for (const id of ['session-move', 'dock-move']) {
+for (const id of ['session-move', 'session-live-move', 'dock-move']) {
   const handle = button(id);
   let pointer: { id: number; x: number; y: number } | undefined;
   handle.addEventListener('pointerdown', (event) => {

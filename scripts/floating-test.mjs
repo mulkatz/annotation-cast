@@ -100,6 +100,20 @@ async function scan(frame, name) {
   assert.deepEqual(result.violations, [], `${name}: accessibility violations`);
   checked.push({ name, manualReview: result.incomplete });
 }
+/** The 1s state refresh must not move or rewrite a focused control. */
+async function focusSurvivesRefresh(frame, id) {
+  await frame.locator(`#${id}`).focus();
+  await frame.page().waitForTimeout(1500);
+  assert.equal(
+    await frame.evaluate(() => document.activeElement?.id),
+    id,
+    `${id} keeps focus across state refreshes.`,
+  );
+}
+async function frameSize(frame) {
+  const box = await frameBounds(frame);
+  return { width: Math.round(box.width), height: Math.round(box.height) };
+}
 async function frameBounds(frame) {
   return (await frame.frameElement()).boundingBox();
 }
@@ -193,6 +207,29 @@ try {
   assert.equal(await frame.locator('input[type="password"]').count(), 0);
   await scan(frame, 'first-run');
   await screenshot(page, 'first-run');
+  assert.equal(
+    await frame.evaluate(async () => {
+      await document.fonts.ready;
+      return (
+        document.fonts.check('16px "Space Grotesk"') &&
+        [...document.fonts].some(
+          (face) =>
+            face.family.replaceAll('"', '') === 'Space Grotesk' &&
+            face.status === 'loaded',
+        )
+      );
+    }),
+    true,
+    'The bundled Space Grotesk face must load inside the session frame.',
+  );
+  assert.deepEqual(
+    await frameSize(frame),
+    { width: 380, height: 640 },
+    'The setup panel uses the accepted 380x640 size.',
+  );
+  await focusSurvivesRefresh(frame, 'workspace');
+  // The session note lives in the closed "Session context" disclosure.
+  await frame.locator('#session-context > summary').click();
   await frame.locator('#objective').fill('Inspect the sample action.');
   const hostKeys = await page.evaluate(() => globalThis.hostKeys);
   await frame.locator('#objective').press('End');
@@ -313,11 +350,12 @@ try {
   });
   await until(
     async () =>
-      (await frame.locator('#session-start').innerText()) === 'Start recording',
+      await frame
+        .getByRole('button', { name: 'Start recording', exact: true })
+        .isVisible(),
     'cached provider verification enables Start',
   );
   stage = 'diagnostics-permission';
-  await frame.locator('#session-options > summary').click();
   await frame.locator('#session-diagnostics').check();
   await frame.locator('#session-start').click();
   await frame
@@ -378,9 +416,22 @@ try {
   await scan(frame, 'recording-dock');
   await screenshot(page, 'recording-dock');
   await dockReachable(frame);
+  assert.deepEqual(
+    await frameSize(frame),
+    { width: 336, height: 88 },
+    'The recording dock uses the accepted 336x88 size.',
+  );
+  assert.equal(
+    await frame
+      .getByRole('button', { name: 'Stop & review', exact: true })
+      .count(),
+    1,
+    'The dock Stop keeps its accessible name inside the button face.',
+  );
   await frame.locator('#session-expand').click();
   await frame.locator('#session-stop').waitFor();
   await scan(frame, 'recording-expanded');
+  await focusSurvivesRefresh(frame, 'workspace');
   await frame.locator('#session-collapse').click();
   await frame.locator('#dock-stop').waitFor();
   await resizeNative(500, 500);
@@ -390,11 +441,11 @@ try {
   await dockReachable(frame);
   await scan(frame, 'recording-dock-zoom-200');
   await frame.locator('#dock-move').focus();
-  await page.keyboard.press('Tab');
-  assert.equal(
-    await frame.evaluate(() => document.activeElement.id),
-    'session-expand',
-  );
+  // Dock 11 order: Move, Stop & review, Hide, Details.
+  for (const id of ['dock-stop', 'dock-hide', 'session-expand']) {
+    await page.keyboard.press('Tab');
+    assert.equal(await frame.evaluate(() => document.activeElement.id), id);
+  }
   await page.keyboard.press('Enter');
   await frame.locator('#session-stop').waitFor();
   await frame.locator('#session-collapse').click();
@@ -462,8 +513,90 @@ try {
   );
   frame = await openSessionPanel(context, worker, page);
   await frame.locator('#dock-stop').waitFor();
+  const dockAttention = async () => ({
+    context: await worker.evaluate(
+      async () =>
+        (await chrome.storage.session.get('contextStatus')).contextStatus,
+    ),
+    lost: await frame
+      .locator('#dock-status.is-lost')
+      .filter({ hasText: 'Page context lost' })
+      .isVisible(),
+    size: await frameSize(frame),
+  });
+  // Whichever context state the reopened dock observes, its status line and
+  // frame height must agree: one visible line (122px) only while context is lost.
+  await until(async () => {
+    const { context: status, lost, size } = await dockAttention();
+    return (
+      lost === (status === 'unavailable') &&
+      size.width === 336 &&
+      size.height === (lost ? 122 : 88)
+    );
+  }, 'dock status line matches page context');
+  // Every warning is one unclipped line in the 122px dock, also when narrow.
+  const statusKeys = ['captureStatus', 'contextStatus', 'diagnosticsStatus'];
+  const originalStatus = await worker.evaluate(
+    (keys) => chrome.storage.session.get(keys),
+    statusKeys,
+  );
+  const healthy = {
+    captureStatus: { microphone: 'recording', recording: 'recording' },
+    contextStatus: 'available',
+    diagnosticsStatus: 'disabled',
+  };
+  for (const [width, height] of [
+    [1280, 900],
+    [320, 280],
+  ]) {
+    await resizeNative(width, height);
+    for (const [change, expected] of [
+      [
+        { captureStatus: { microphone: 'muted', recording: 'recording' } },
+        'Recording needs attention',
+      ],
+      [{ contextStatus: 'unavailable' }, 'Page context lost'],
+      [{ contextStatus: 'pending' }, 'Page context not ready'],
+      [{ diagnosticsStatus: 'disconnected' }, 'Diagnostics disconnected'],
+    ]) {
+      await worker.evaluate((values) => chrome.storage.session.set(values), {
+        ...healthy,
+        ...change,
+      });
+      await until(async () => {
+        const line = frame
+          .locator('#dock-status.is-lost')
+          .filter({ hasText: expected });
+        return (
+          (await line.isVisible()) && (await frameSize(frame)).height >= 88
+        );
+      }, `dock warning: ${expected}`);
+      await until(async () => {
+        const fit = await frame.evaluate(() => {
+          const line = document.getElementById('dock-status');
+          const box = line.getBoundingClientRect();
+          return (
+            box.top >= 0 &&
+            box.bottom <= innerHeight + 0.5 &&
+            line.scrollHeight <= line.clientHeight + 1
+          );
+        });
+        return fit;
+      }, `unclipped dock warning: ${expected} at ${width}x${height}`);
+      await dockReachable(frame);
+    }
+  }
+  await worker.evaluate(
+    (values) => chrome.storage.session.set(values),
+    originalStatus,
+  );
+  await resizeNative(1280, 900);
   await page.locator('#page-input').click();
   await point(page);
+  await until(async () => {
+    const { lost, size } = await dockAttention();
+    return !lost && size.height === 88;
+  }, 'restored page context returns the compact dock');
   stage = 'stop-opens-exact-review';
   const opened = context.waitForEvent('page');
   void opened.catch(() => undefined);
@@ -493,7 +626,9 @@ try {
   await frame.locator('#session-new').click();
   await until(
     async () =>
-      (await frame.locator('#session-start').innerText()) === 'Start recording',
+      await frame
+        .getByRole('button', { name: 'Start recording', exact: true })
+        .isVisible(),
     'a second session can be prepared on the same tab',
   );
   assert.equal(

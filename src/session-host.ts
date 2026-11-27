@@ -1,5 +1,14 @@
 import { SessionMountMessageSchema } from './core/session-controls';
 
+// Cutline token values (public/cutline.css). The stylesheet never loads in the host page.
+const INK = '#191f2b';
+const LINE = '#292f3c';
+const SURFACE = '#fffdf3';
+const PANEL = { width: 380, height: 640, shadow: 6, contour: LINE };
+const DOCK = { width: 336, height: 88, shadow: 4, contour: INK };
+/** One visible dock status line while page context or capture needs attention. */
+const DOCK_STATUS_HEIGHT = 34;
+
 /** The page receives a container, never the session form or its extension API. */
 export function installSessionHost(): {
   contains: (event: Event) => boolean;
@@ -11,6 +20,7 @@ export function installSessionHost(): {
   let presentation: 'panel' | 'dock' | 'hidden' = 'hidden';
   let position: { x: number; y: number } | null = null;
   let previousFocus: Element | null = null;
+  let attention = false;
 
   const property = (name: string, value: string) =>
     host?.style.setProperty(name, value, 'important');
@@ -21,31 +31,43 @@ export function installSessionHost(): {
     const height = viewport?.height ?? innerHeight;
     const left = viewport?.offsetLeft ?? 0;
     const top = viewport?.offsetTop ?? 0;
+    const dock = presentation === 'dock';
+    const size = dock ? DOCK : PANEL;
+    // The hard shadow extends right and down; clamping keeps it on screen.
     const inset = Math.min(12, width / 12, height / 12);
-    const panelWidth = Math.max(1, Math.min(320, width - 2 * inset));
+    const panelWidth = Math.max(
+      1,
+      Math.min(size.width, width - 2 * inset - size.shadow),
+    );
     const panelHeight = Math.max(
       1,
-      Math.min(presentation === 'dock' ? 76 : 520, height - 2 * inset),
+      Math.min(
+        size.height + (dock && attention ? DOCK_STATUS_HEIGHT : 0),
+        height - 2 * inset - size.shadow,
+      ),
     );
-    const initial = position ?? {
-      x: left + width - panelWidth - inset,
-      y: top + inset,
-    };
+    const right = left + width - panelWidth - inset - size.shadow;
+    const bottom = top + height - panelHeight - inset - size.shadow;
+    const initial = position ?? { x: right, y: top + inset };
     position = {
-      x: Math.max(
-        left + inset,
-        Math.min(initial.x, left + width - panelWidth - inset),
-      ),
-      y: Math.max(
-        top + inset,
-        Math.min(initial.y, top + height - panelHeight - inset),
-      ),
+      x: Math.max(left + inset, Math.min(initial.x, right)),
+      y: Math.max(top + inset, Math.min(initial.y, bottom)),
     };
     property('width', `${panelWidth}px`);
     property('height', `${panelHeight}px`);
     property('left', `${position.x}px`);
     property('top', `${position.y}px`);
     property('display', presentation === 'hidden' ? 'none' : 'block');
+    frame?.style.setProperty(
+      'border',
+      `2px solid ${size.contour}`,
+      'important',
+    );
+    frame?.style.setProperty(
+      'box-shadow',
+      `${size.shadow}px ${size.shadow}px 0 ${size.contour}`,
+      'important',
+    );
     return position;
   }
   function restoreFocus(): void {
@@ -64,8 +86,7 @@ export function installSessionHost(): {
     frame = iframe;
     iframe.title = 'Annotation Cast session controls';
     iframe.src = chrome.runtime.getURL(`session.html?token=${token}`);
-    iframe.style.cssText =
-      'display:block;width:100%;height:100%;border:0;border-radius:14px;color-scheme:light;background:#faf9f5;box-shadow:0 8px 32px #20271d26;';
+    iframe.style.cssText = `display:block!important;box-sizing:border-box!important;width:100%!important;height:100%!important;margin:0!important;padding:0!important;border-radius:0 0 12px 0!important;color-scheme:light!important;background:${SURFACE}!important;`;
     iframe.addEventListener('load', () => {
       if (focus && presentation !== 'hidden') iframe.focus();
     });
@@ -91,6 +112,7 @@ export function installSessionHost(): {
       case 'session-mount':
         if (message.focus) previousFocus = document.activeElement;
         token = message.token;
+        attention = false;
         presentation = message.presentation;
         position = message.position;
         mount(message.focus);
@@ -108,6 +130,10 @@ export function installSessionHost(): {
       case 'session-move':
         if (position)
           position = { x: position.x + message.dx, y: position.y + message.dy };
+        layout();
+        break;
+      case 'session-fit':
+        attention = message.attention;
         layout();
         break;
       case 'session-remove':

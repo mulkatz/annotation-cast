@@ -225,6 +225,30 @@ describe('background recording ownership', () => {
     vi.unstubAllGlobals();
     vi.clearAllMocks();
   });
+  it('forwards dock fit requests only from the mounted controller', async () => {
+    mount();
+    expect(await scoped({ kind: 'fit', attention: true })).toMatchObject({
+      ok: true,
+    });
+    expect(chrome.tabs.sendMessage).toHaveBeenCalledWith(
+      7,
+      { target: 'content', type: 'session-fit', attention: true },
+      { documentId: 'top-document' },
+    );
+    vi.mocked(chrome.tabs.sendMessage).mockClear();
+    expect(
+      await scoped(
+        { kind: 'fit', attention: false },
+        panelSender,
+        '00000000-0000-4000-8000-000000000008',
+      ),
+    ).toMatchObject({ ok: false });
+    expect(chrome.tabs.sendMessage).not.toHaveBeenCalledWith(
+      7,
+      expect.objectContaining({ type: 'session-fit' }),
+      expect.anything(),
+    );
+  });
   it('allows one of two concurrent start requests without the loser finalizing the winner', async () => {
     const first = request(start);
     const second = request(start);

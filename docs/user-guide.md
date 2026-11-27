@@ -22,14 +22,16 @@ Node.js 22.12+ and Chrome/Chromium 120+ are required.
    incur small API charges. Success is reused for strictly less than 24 hours for
    the same key, models, and probe contract. Verification is always explicit.
    Allow microphone access in Settings if the browser has not granted it yet.
-6. Return to the target page and reopen the toolbar panel. Add an objective and
-   optional context. Select **Start recording** and speak during the automatic
+6. Return to the target page and reopen the toolbar panel. It shows how to point
+   and frame issues while you speak. Optionally record console and network
+   metadata, or open **Session context** to add a session note, build, project,
+   and environment. Select **Start recording** and speak during the automatic
    microphone signal check. Tab access, storage, and optional diagnostics are
    checked too. The panel collapses to a recording dock after capture starts.
 7. Drag the panel/dock by its handle, or focus the handle and use arrow keys
    (Shift moves further; Home returns to the top corner). **Hide** removes the
    visible overlay while recording continues. The toolbar reopens the controls.
-8. Select **Stop** in the dock or **Stop & review** in expanded controls. The saved
+8. Select **Stop & review** in the dock or in its **Details** view. The saved
    session's transfer review opens in the trusted workspace. No analysis starts
    automatically. Review the overview, choose **Start analysis**, then **Download
    ZIP**. Keep the workspace open during analysis/export; completed checkpoints

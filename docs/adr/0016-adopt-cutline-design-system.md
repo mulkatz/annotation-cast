@@ -23,7 +23,8 @@ dimensions and two product behaviours, so they must be adopted together.
 - Cutline is light only (`color-scheme: light`); there is no dark theme.
 - The floating setup panel grows to 380×640 and the recording dock to 336×88,
   both clamped to the viewport. Hard shadows live on the host iframe and clamping
-  leaves room for them. Hide, Move and the ADR 0014 disclosure are unchanged.
+  leaves room for them. A layout-only `fit` session command lets the dock grow by
+  one status line while page context or capture needs attention. Hide, Move and the ADR 0014 disclosure are unchanged.
 - Transfer review adds an explicit consent checkbox ("I understand what will be
   sent to OpenRouter."). Start analysis and Retry stay disabled until it is
   checked, in addition to every existing readiness condition.

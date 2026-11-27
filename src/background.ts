@@ -969,6 +969,13 @@ async function handleSession(
         dy: command.dy,
       });
       break;
+    case 'fit':
+      await panelContent(current, {
+        target: 'content',
+        type: 'session-fit',
+        attention: command.attention,
+      });
+      break;
     case 'settings':
       await openWorkspace(current, 'settings');
       break;

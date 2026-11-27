@@ -37,6 +37,8 @@ export const SessionCommandSchema = z.object({
       dx: z.number().finite().min(-10000).max(10000),
       dy: z.number().finite().min(-10000).max(10000),
     }),
+    /** Layout only: the dock grows by one status line while it needs attention. */
+    z.object({ kind: z.literal('fit'), attention: z.boolean() }),
     z.object({ kind: z.literal('settings') }),
     z.object({ kind: z.literal('workspace') }),
     z.object({ kind: z.literal('review') }),
@@ -89,6 +91,11 @@ export const SessionMountMessageSchema = z.discriminatedUnion('type', [
     type: z.literal('session-move'),
     dx: z.number().finite().min(-10000).max(10000),
     dy: z.number().finite().min(-10000).max(10000),
+  }),
+  z.object({
+    target: z.literal('content'),
+    type: z.literal('session-fit'),
+    attention: z.boolean(),
   }),
   z.object({ target: z.literal('content'), type: z.literal('session-remove') }),
 ]);

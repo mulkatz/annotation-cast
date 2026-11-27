@@ -10,8 +10,11 @@ so copying that interface into a dismissible popup would interrupt work.
 ## Implemented session flow
 
 The toolbar opens a dedicated extension-origin floating panel over the target page.
-Target and objective lead; context and capture options are progressive. Recording
-collapses the panel to a movable dock with Stop, Open, and Hide. Stop opens the
+A recording guide leads (Point and Area markers, spoken examples); the session
+note and other context sit in a closed "Session context" disclosure, and the page
+and capture facts in "Recording details". Recording collapses the panel to a
+movable dock with Stop & review, Hide, and Details; the dock shows a status line
+when page context or capture needs attention. Stop opens the
 specific saved session's transfer review in the trusted workspace, without starting
 analysis. A remains a comparison in the standalone lab.
 
