@@ -40,9 +40,9 @@ Remaining slices:
    Start analysis (reset on session/key change, overview change and analysis start;
    never persisted), CONCEPT.md and user guide, tests that start analysis tick the
    checkbox, vitest for the view model, browser assertion for the gate.
-   An interrupted, unverified partial attempt exists as uncommitted changes in the
-   worktree and as `.local/plan/slice4-wip.patch`. Review it critically; keep only
-   what is sound, or discard it and restart the slice.
+   An interrupted, unverified partial attempt (fails typecheck and lint) is saved on
+   branch `wip/cutline-transfer-review`. Review it critically; keep only what is
+   sound, or discard it and restart the slice on `feat/product-redesign`.
 5. Workspace shell, Record and Settings views, popup: shared styles only; remove
    remaining old focus, `kbd` and `.sr-only` rules from `app.css`.
 6. Host-page capture notice in `src/content.ts` (token values, system font; marker
