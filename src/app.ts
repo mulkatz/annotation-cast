@@ -34,6 +34,13 @@ import {
 } from './core/provider-readiness';
 import { failureDetail, failureAction, OperationError } from './core/failures';
 import { openRecordingReview } from './review/recording-review';
+import {
+  consentHolds,
+  renderTransferMessage,
+  renderTransferView,
+  transferView,
+  type ConsentScope,
+} from './review/transfer-view';
 
 function element<T extends HTMLElement>(
   id: string,
@@ -113,7 +120,10 @@ let displayedResults:
 let refreshInProgress = false;
 let refreshPending = false;
 let selectionRevision = 0;
-let consentOverview: { sessionId: string; key: string } | undefined;
+// The overview on screen, and what the user acknowledged. Neither is persisted.
+let consentOverview: ConsentScope | undefined;
+let consent: ConsentScope | undefined;
+const consentBox = input('transfer-consent');
 let sessionOptions = '';
 let stopping = false;
 let recordingReview:
@@ -193,7 +203,8 @@ for (const link of document.querySelectorAll<HTMLAnchorElement>(
 function chosenSession(): Session | undefined {
   return selected?.id === sessionsSelect.value ? selected : undefined;
 }
-function canAnalyze(session: Session | undefined): boolean {
+/** Every readiness condition except the user's explicit transfer consent. */
+function analysisReady(session: Session | undefined): boolean {
   return Boolean(
     session &&
     consentOverview?.sessionId === session.id &&
@@ -207,6 +218,9 @@ function canAnalyze(session: Session | undefined): boolean {
     session.frames.length &&
     session.failures?.at(-1)?.retryable !== false,
   );
+}
+function canAnalyze(session: Session | undefined): boolean {
+  return analysisReady(session) && consentHolds(consent, consentOverview);
 }
 function updateButtons(): void {
   for (const link of document.querySelectorAll<HTMLAnchorElement>(
@@ -234,8 +248,13 @@ function updateButtons(): void {
     input(id).disabled = busy || !!active;
   element('objective', HTMLTextAreaElement).disabled = busy || !!active;
   button('start').hidden = !!active;
+  // Consent lapses with any change to the session, key or shown overview.
+  const ready = analysisReady(session);
+  if (!ready || !consentHolds(consent, consentOverview)) consent = undefined;
+  consentBox.checked = consent !== undefined;
+  consentBox.disabled = busy || !ready;
   button('analyze').disabled = busy || !canAnalyze(session);
-  button('analyze').textContent =
+  element('analyze-label', HTMLSpanElement).textContent =
     session?.status === 'failed' || session?.status === 'processing'
       ? 'Retry incomplete steps'
       : 'Start analysis';
@@ -633,8 +652,10 @@ async function refresh(): Promise<void> {
     renderSessionDetails(session);
     if (active) {
       consentOverview = undefined;
-      element('transfer', HTMLDivElement).textContent =
-        'Recording in progress. Stop recording to review the transfer overview.';
+      renderTransferMessage(
+        element('transfer', HTMLDivElement),
+        'Recording in progress. Stop recording to review the transfer overview.',
+      );
     } else if (session && !busy && !recordingReview) {
       const revision = selectionRevision;
       const events = await getEvents(session.id).catch(() => undefined);
