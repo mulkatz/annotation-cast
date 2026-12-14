@@ -604,7 +604,7 @@ function showTransferOverview(
     (sum, count) => sum + count,
     0,
   );
-  transfer.textContent = `Provider: OpenRouter → Whisper Large v3 + Gemini 2.5 Flash\nPlanned transfers: ${overview.audioSegments} independent audio segments; up to 12 selected images per 2-minute analysis batch, plus up to 6 enlarged detail crops around markers (marker images at full capture resolution, with the marker drawn in red); sanitized transcript and limited page/diagnostic context.\nDetected text matches removed: ${matches}. ${Object.entries(
+  transfer.textContent = `Provider: OpenRouter → Whisper Large v3 + Gemini 3.8 Flash\nPlanned transfers: ${overview.audioSegments} independent audio segments; up to 12 selected images per 2-minute analysis batch, plus up to 6 enlarged detail crops around markers (marker images at full capture resolution, with the marker drawn in red); sanitized transcript and limited page/diagnostic context.\nDetected text matches removed: ${matches}. ${Object.entries(
     overview.counts,
   )
     .map(([kind, count]) => `${kind}: ${count}`)
