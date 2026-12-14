@@ -29,7 +29,13 @@ vi.mock('../src/core/store', async (original) => {
     ),
   };
 });
+vi.mock('../src/core/annotated-evidence', () => ({
+  renderAnnotation: vi.fn(async () => ({
+    plan: { status: 'skipped', markerId: 'synthetic', reason: 'synthetic' },
+  })),
+}));
 import type * as Store from '../src/core/store';
+import { renderAnnotation } from '../src/core/annotated-evidence';
 import { transcribe, analyze } from '../src/providers/openrouter';
 const issue: Finding = {
   id: 'issue-1',
@@ -66,6 +72,60 @@ beforeEach(() => {
   );
 });
 describe('processing and evidence', () => {
+  it('plans marker drawings with the unsanitized marker and all local events', async () => {
+    const session = fixtureSession();
+    const url = 'https://example.test/app?tab=settings';
+    session.url = url;
+    session.audio = [
+      {
+        id: 'audio-1',
+        path: `${session.id}/audio/audio-1.webm`,
+        start: 0,
+        end: 5000,
+      },
+    ];
+    session.frames = [
+      {
+        id: 'frame-540-m1',
+        time: 540,
+        path: 'screenshots/frame-540-m1.jpg',
+        eventIds: ['marker-q'],
+        trigger: 'marker',
+      },
+    ];
+    await saveSession(session);
+    const viewport = { width: 800, height: 600, scale: 1 };
+    await addEvent({
+      id: 'marker-q',
+      sessionId: session.id,
+      time: 500,
+      type: 'point',
+      url,
+      data: { x: 10, y: 10, viewport },
+    });
+    await addEvent({
+      id: 'pointer-q',
+      sessionId: session.id,
+      time: 520,
+      type: 'pointer',
+      url,
+      data: { x: 11, y: 11, viewport },
+    });
+    vi.mocked(transcribe).mockResolvedValue([
+      { id: 'audio-1-quote-1', start: 10, end: 500, text: 'This clips.' },
+    ]);
+    vi.mocked(analyze).mockResolvedValue([]);
+    vi.mocked(renderAnnotation).mockClear();
+    await processSession(
+      session.id,
+      'synthetic-key',
+      new AbortController().signal,
+      () => undefined,
+    );
+    const call = vi.mocked(renderAnnotation).mock.calls[0];
+    expect(call?.[1].url).toBe(url);
+    expect(call?.[3].map((event) => event.url)).toEqual([url, url]);
+  });
   it('retains transcription on analysis failure and resumes only the failed step', async () => {
     const session = fixtureSession();
     session.audio = [
@@ -203,6 +263,34 @@ describe('processing and evidence', () => {
     expect(
       selectFrames(frames, [3000], [], 0, 7000).map((frame) => frame.time),
     ).toEqual([0, 6000]);
+  });
+  it('includes frames captured for batch markers before temporal samples', () => {
+    const sampled: Frame[] = Array.from({ length: 20 }, (_, index) => ({
+      id: `frame-${index * 1000}`,
+      time: index * 1000,
+      path: `screenshots/frame-${index * 1000}.jpg`,
+      eventIds: [],
+    }));
+    const linked: Frame[] = Array.from({ length: 8 }, (_, index) => ({
+      id: `frame-${index * 1000 + 40}-m${index}`,
+      time: index * 1000 + 40,
+      path: `screenshots/frame-${index * 1000 + 40}-m${index}.jpg`,
+      eventIds: [`marker-${index}`],
+      trigger: 'marker',
+    }));
+    const markerIds = linked.map((frame) => frame.eventIds[0]!);
+    const selected = selectFrames(
+      [...sampled, ...linked],
+      linked.map((frame) => frame.time - 40),
+      [],
+      0,
+      20000,
+      markerIds.slice(0, 2),
+    );
+    expect(selected.map((frame) => frame.id)).toEqual(
+      expect.arrayContaining(['frame-40-m0', 'frame-1040-m1']),
+    );
+    expect(selected.length).toBeLessThanOrEqual(12);
   });
 });
 

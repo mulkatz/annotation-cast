@@ -459,6 +459,7 @@ chrome.runtime.onMessage.addListener((raw: unknown, sender, reply) => {
     sender.url?.startsWith(chrome.runtime.getURL('')) === true;
   if (
     message.type !== 'event' &&
+    message.type !== 'marker-intent' &&
     message.type !== 'open-controls' &&
     !fromExtension
   ) {
@@ -510,6 +511,32 @@ chrome.runtime.onMessage.addListener((raw: unknown, sender, reply) => {
         )
           throw new Error('Event timestamp is outside the session timeline.');
         await addEvent(message.event);
+        if (
+          message.event.type === 'point' ||
+          message.event.type === 'rectangle'
+        )
+          // A marker-time frame is best effort; periodic frames remain the fallback.
+          void sendOffscreen({
+            target: 'offscreen',
+            type: 'capture-frame',
+            sessionId: recording.id,
+            trigger: 'marker',
+            eventId: message.event.id,
+            eventType: message.event.type,
+          }).catch(() => undefined);
+        break;
+      }
+      case 'marker-intent': {
+        if (await captureStopped()) break;
+        const recording = await active();
+        if (!recording || sender.tab?.id !== recording.tabId)
+          throw new Error('Marker does not belong to the recorded tab.');
+        await sendOffscreen({
+          target: 'offscreen',
+          type: 'capture-frame',
+          sessionId: recording.id,
+          trigger: 'marker-intent',
+        });
         break;
       }
       case 'recording-ended':

@@ -1,6 +1,11 @@
 import { withSessionLock } from './lock';
 import { validateSession } from './integrity';
-import { analyze, transcribe } from '../providers/openrouter';
+import {
+  analyze,
+  transcribe,
+  type AnalysisInput,
+} from '../providers/openrouter';
+import { renderAnnotation } from './annotated-evidence';
 import { sanitize } from './sanitize';
 import { OperationError, appendFailure, failureDetail } from './failures';
 import { selectAnalysisContext } from './context';
@@ -15,7 +20,9 @@ import type { Failure, Finding, Frame, Session, Transcript } from './schema';
 
 export type Progress = (message: string) => void;
 export async function imageData(path: string): Promise<string> {
-  const file = await getMedia(path);
+  return blobData(await getMedia(path));
+}
+function blobData(file: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () =>
@@ -32,8 +39,18 @@ export function selectFrames(
   quotes: Transcript[],
   start: number,
   end: number,
+  markerIds: string[] = [],
 ): Frame[] {
   const selected = new Map<string, Frame>();
+  // Frames captured at a batch marker show its exact state; they take up to half the budget.
+  const batchMarkers = new Set(markerIds);
+  for (const frame of frames)
+    if (
+      selected.size < 6 &&
+      frame.trigger &&
+      frame.eventIds.some((id) => batchMarkers.has(id))
+    )
+      selected.set(frame.id, frame);
   const candidates = frames.filter(
     (frame) =>
       frame.time >= Math.max(0, start - 30000) && frame.time <= end + 4000,
@@ -320,13 +337,40 @@ async function processUnlocked(
         context.transcript,
         start,
         end,
+        markers.map((event) => event.id),
       );
-      const images = [];
-      for (const frame of frames)
+      const images: AnalysisInput['frames'] = [];
+      for (const frame of frames) {
+        const file = await getMedia(`${id}/${frame.path}`);
+        const cited = markers.find((event) =>
+          frame.eventIds.includes(event.id),
+        );
+        // Plan with the local marker: context events have sanitized URLs, which would
+        // never match the unsanitized events it is checked against.
+        const marker = cited
+          ? (analysisEvents.find((event) => event.id === cited.id) ?? cited)
+          : undefined;
+        // Marker frames carry the marking and an enlarged crop; drawing failures fall back
+        // to the unchanged frame, never block analysis.
+        const drawn = marker
+          ? // Plan against all local events: the request context may omit scrolls.
+            await renderAnnotation(file, marker, frame, analysisEvents).catch(
+              () => undefined,
+            )
+          : undefined;
         images.push({
           ...frame,
-          dataUrl: await imageData(`${id}/${frame.path}`),
+          dataUrl: await blobData(drawn?.annotated ?? file),
+          ...(marker && drawn?.annotated
+            ? {
+                annotatedMarkerId: marker.id,
+                ...(drawn.detail
+                  ? { detailDataUrl: await blobData(drawn.detail) }
+                  : {}),
+              }
+            : {}),
         });
+      }
       const includedEventIds = new Set(context.events.map((event) => event.id));
       const ownedQuotes = new Set(
         context.transcript

@@ -256,11 +256,25 @@ function install(): void {
   }
   function rectangleMarker(): void {
     const { host, box } = makeOverlay();
-    host.style.setProperty('pointer-events', 'auto', 'important');
-    host.style.setProperty('cursor', 'crosshair', 'important');
+    // Hidden until drawing starts, so the pre-drawing frame shows no stray border.
+    box.style.display = 'none';
+    // Capturing the pointer ends hover states. Request a frame of the unchanged page first,
+    // but never block drawing for more than a short, bounded wait.
+    const activate = () => {
+      if (overlay !== host || cancelDrawing !== cancel) return;
+      host.style.setProperty('pointer-events', 'auto', 'important');
+      host.style.setProperty('cursor', 'crosshair', 'important');
+    };
+    void Promise.race([
+      chrome.runtime
+        .sendMessage({ target: 'background', type: 'marker-intent' })
+        .catch(() => undefined),
+      new Promise((resolve) => setTimeout(resolve, 250)),
+    ]).then(activate);
     let origin: { x: number; y: number } | undefined;
     const draw = (point: { x: number; y: number }) => {
       if (!origin) return;
+      box.style.display = 'block';
       box.style.left = `${Math.min(origin.x, point.x)}px`;
       box.style.top = `${Math.min(origin.y, point.y)}px`;
       box.style.width = `${Math.abs(origin.x - point.x)}px`;

@@ -66,16 +66,17 @@ The normal export target remains a successfully analyzed session. A standalone r
 
 The ZIP contains:
 
-| File              | Contents                                                                                                   |
-| ----------------- | ---------------------------------------------------------------------------------------------------------- |
-| `README.md`       | Entry point for people and agents, file format, and evidence limitations                                   |
-| `recording.webm`  | Video with synchronized microphone recording                                                               |
-| `report.md`       | Consolidated human/agent report: notes, findings, statements, marker context, images, gaps, and transcript |
-| `issues.json`     | Structured findings with stable IDs and evidence references                                                |
-| `transcript.json` | Sanitized transcript with timestamps                                                                       |
-| `events.json`     | Sanitized markers, interactions, and optional diagnostics, including capture gaps                          |
-| `session.json`    | Schema version, recording information, session note, models used, and processing status                    |
-| `screenshots/`    | Relevant images with documented frame timestamps                                                           |
+| File                     | Contents                                                                                                                                   |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `README.md`              | Entry point for people and agents, file format, and evidence limitations                                                                   |
+| `recording.webm`         | Video with synchronized microphone recording                                                                                               |
+| `report.md`              | Consolidated human/agent report: notes, findings, statements, marker context, images, gaps, and transcript                                 |
+| `issues.json`            | Structured findings with stable IDs and evidence references                                                                                |
+| `transcript.json`        | Sanitized transcript with timestamps                                                                                                       |
+| `events.json`            | Sanitized markers, interactions, and optional diagnostics, including capture gaps                                                          |
+| `session.json`           | Schema version, recording information, session note, models used, and processing status                                                    |
+| `screenshots/`           | Relevant images with documented frame timestamps, including frames captured at each marker                                                 |
+| `screenshots/annotated/` | Copies with markers drawn from recorded coordinates, plus detail crops ([ADR 0013](docs/adr/0013-marker-frames-and-annotated-evidence.md)) |
 
 Each finding contains at least an ID, title, description, time range, page reference, and evidence references. Screenshots, element candidates, user quotes, expected behavior, and reproduction steps are added when supported by evidence. Observations that cannot be associated with evidence remain explicitly incomplete. All file references are relative; user observations and AI hypotheses remain distinguishable. `report.md` is the central reading document, with linked images beside each finding and structured source files alongside it. Model-cited frames are distinguished from automatically selected temporal candidates near cited markers or a narrated finding. Candidates have bounded time distance and navigation/gap checks; they are not added to model evidence IDs or represented as confirmed visual support. `issues.json` exposes the same derived frame associations separately for agents.
 

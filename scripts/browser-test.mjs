@@ -88,6 +88,9 @@ async function offscreenHeap(cdp, extensionId) {
 }
 try {
   context = await chromium.launchPersistentContext(profile, {
+    // Real window size: viewport emulation renders a larger page than the captured tab
+    // surface, which would invalidate marker coordinate mapping checks.
+    viewport: null,
     channel: 'chromium',
     headless: true,
     args: [
@@ -721,6 +724,29 @@ try {
         mode: 'point',
       });
     });
+    // Draw a rectangle exactly around a known fixed element to verify marker frames and
+    // the CSS-to-image coordinate mapping on real tab capture.
+    await app.evaluate(async () => {
+      const { selectedTabId } =
+        await chrome.storage.session.get('selectedTabId');
+      await chrome.tabs.sendMessage(selectedTabId, {
+        target: 'content',
+        type: 'marker',
+        mode: 'rectangle',
+      });
+    });
+    await page.waitForTimeout(500);
+    const evidenceBox = await page.locator('#capture-evidence').boundingBox();
+    assert.ok(evidenceBox);
+    await page.mouse.move(evidenceBox.x, evidenceBox.y);
+    await page.mouse.down();
+    await page.mouse.move(
+      evidenceBox.x + evidenceBox.width,
+      evidenceBox.y + evidenceBox.height,
+      { steps: 5 },
+    );
+    await page.mouse.up();
+    await page.waitForTimeout(800);
     await page.evaluate(() => {
       document.querySelector('#issue').textContent = 'Changed after marker';
       document.querySelector('#issue').style.color = 'red';
@@ -886,8 +912,94 @@ try {
         }
         imageChecks.push({ time: frame.time, cyan, pink });
       }
+      // Sample mapped marker coordinates in frames captured for the rectangle.
+      const rectangle = events.find((event) => event.type === 'rectangle');
+      const markerChecks = [];
+      for (const frame of session.frames.filter(
+        (item) => rectangle && item.eventIds.includes(rectangle.id),
+      )) {
+        let images = await navigator.storage.getDirectory();
+        for (const component of [session.id, 'screenshots'])
+          images = await images.getDirectoryHandle(component);
+        const bitmap = await createImageBitmap(
+          await (
+            await images.getFileHandle(frame.path.split('/').at(-1))
+          ).getFile(),
+        );
+        const canvas = document.createElement('canvas');
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+        const drawing = canvas.getContext('2d');
+        drawing.drawImage(bitmap, 0, 0);
+        const { viewport, x, y, width, height } = rectangle.data;
+        const scale = Math.min(
+          bitmap.width / viewport.width,
+          bitmap.height / viewport.height,
+        );
+        const offsetX = (bitmap.width - viewport.width * scale) / 2;
+        const offsetY = (bitmap.height - viewport.height * scale) / 2;
+        const sample = (cssX, cssY) => [
+          ...drawing.getImageData(
+            Math.round(offsetX + cssX * scale),
+            Math.round(offsetY + cssY * scale),
+            1,
+            1,
+          ).data,
+        ];
+        const all = drawing.getImageData(
+          0,
+          0,
+          bitmap.width,
+          bitmap.height,
+        ).data;
+        const bounds = { minX: Infinity, minY: Infinity, maxX: -1, maxY: -1 };
+        for (let index = 0; index < all.length; index += 4)
+          if (
+            Math.abs(all[index] - 19) < 30 &&
+            Math.abs(all[index + 1] - 183) < 30 &&
+            Math.abs(all[index + 2] - 211) < 30
+          ) {
+            const pixelX = (index / 4) % bitmap.width;
+            const pixelY = Math.floor(index / 4 / bitmap.width);
+            bounds.minX = Math.min(bounds.minX, pixelX);
+            bounds.maxX = Math.max(bounds.maxX, pixelX);
+            bounds.minY = Math.min(bounds.minY, pixelY);
+            bounds.maxY = Math.max(bounds.maxY, pixelY);
+          }
+        markerChecks.push({
+          cyanBounds: bounds,
+          expected: {
+            x: Math.round(offsetX + x * scale),
+            y: Math.round(offsetY + y * scale),
+            width: Math.round(width * scale),
+            height: Math.round(height * scale),
+          },
+          frameTime: frame.time,
+          markerTime: rectangle.time,
+          trigger: frame.trigger,
+          width: bitmap.width,
+          height: bitmap.height,
+          viewport,
+          inside: [
+            sample(x + width * 0.2, y + height * 0.2),
+            sample(x + width * 0.8, y + height * 0.8),
+          ],
+          outside: [
+            sample(x - 12, y + height / 2),
+            sample(x + width / 2, y - 12),
+          ],
+        });
+        bitmap.close();
+      }
       database.close();
-      return { session, events, playback, audioChecks, imageChecks };
+      return {
+        session,
+        events,
+        playback,
+        audioChecks,
+        imageChecks,
+        markerChecks,
+      };
     });
     assert.equal(result.session.status, 'stopped');
     assert.ok(result.session.duration >= 4000);
@@ -979,6 +1091,35 @@ try {
     );
     const marker = result.events.find((event) => event.type === 'point');
     assert.ok(marker);
+    assert.ok(
+      result.session.frames.some(
+        (frame) =>
+          frame.trigger === 'marker' && frame.eventIds.includes(marker.id),
+      ),
+      'A point marker must trigger a linked marker frame.',
+    );
+    const cyan = ([red, green, blue]) =>
+      Math.abs(red - 19) < 30 &&
+      Math.abs(green - 183) < 30 &&
+      Math.abs(blue - 211) < 30;
+    console.log(
+      `Marker frame mapping: ${JSON.stringify(result.markerChecks.map(({ trigger, width, height, viewport }) => ({ trigger, width, height, viewport: `${viewport.width}x${viewport.height}@${viewport.devicePixelRatio}` })))}`,
+    );
+    assert.deepEqual(
+      result.markerChecks.map((check) => check.trigger).sort(),
+      ['marker', 'marker-intent'],
+      'A rectangle must link its pre-drawing frame and its marker frame.',
+    );
+    for (const check of result.markerChecks) {
+      assert.ok(
+        check.inside.every(cyan),
+        `Mapped rectangle must cover the marked element: ${JSON.stringify(check)}`,
+      );
+      assert.ok(
+        !check.outside.some(cyan),
+        `Mapped rectangle must not extend beyond the marked element: ${JSON.stringify(check)}`,
+      );
+    }
     assert.equal(marker.data.selection, 'Selected source statement');
     assert.ok(
       marker.data.candidates.some(

@@ -2,7 +2,8 @@ import type { Finding, Frame, SessionEvent } from './schema';
 
 export interface FrameAssociation {
   frame: Frame;
-  provenance: 'model-cited' | 'marker-context' | 'finding-context';
+  provenance:
+    'model-cited' | 'marker-frame' | 'marker-context' | 'finding-context';
   anchorId?: string;
   anchorTime?: number;
 }
@@ -35,14 +36,29 @@ export function resolveFrameAssociations(
       result.push({ frame, provenance: 'model-cited' });
     }
   }
-  // Preserve every direct citation; only inferred candidates have a size limit.
-  const directCount = result.length;
   const cited = new Set(finding.evidenceIds);
   const markers = events.filter(
     (event) =>
       cited.has(event.id) &&
       (event.type === 'point' || event.type === 'rectangle'),
   );
+  const markerFrameIds = new Set<string>();
+  // Frames captured for a cited marker show the page at that marker, so they precede
+  // temporal guesses. They still are not model-verified visual support.
+  for (const marker of markers)
+    for (const frame of frames)
+      if (frame.eventIds.includes(marker.id) && !used.has(frame.id)) {
+        used.add(frame.id);
+        markerFrameIds.add(frame.id);
+        result.push({
+          frame,
+          provenance: 'marker-frame',
+          anchorId: marker.id,
+          anchorTime: marker.time,
+        });
+      }
+  // Preserve every direct citation; only inferred candidates have a size limit.
+  const directCount = result.length;
   const timeline = events
     .filter((event) => pageTypes.has(event.type) || event.type === 'gap')
     .slice()
@@ -118,6 +134,7 @@ export function resolveFrameAssociations(
     const nearby = frames
       .filter(
         (frame) =>
+          !markerFrameIds.has(frame.id) &&
           Math.abs(frame.time - anchor.time) <= MAX_DISTANCE_MS &&
           compatible(frame, anchor.time, anchor.url),
       )

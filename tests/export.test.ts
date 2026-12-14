@@ -120,7 +120,13 @@ describe('evidence bundle integrity', () => {
     for (const entry of entries) {
       if (!('getData' in entry) || !entry.getData) continue;
       if (entry.filename === 'report.md')
-        expect(await entry.getData(new TextWriter())).toBe(markdown);
+        // Node has no canvas: annotation is skipped with a stated reason, nothing else changes.
+        expect(
+          (await entry.getData(new TextWriter())).replace(
+            /\nMarker marker-1 not drawn: The image could not be loaded or drawn\.\n/,
+            '',
+          ),
+        ).toBe(markdown);
       if (entry.filename === 'issues.json')
         expect(JSON.parse(await entry.getData(new TextWriter()))).toMatchObject(
           {
@@ -166,6 +172,59 @@ describe('evidence bundle integrity', () => {
       'No safely associated image is available',
     );
     expect(report(session)).not.toContain('![frame-1');
+  });
+  it('shows drawn marker copies with the unchanged original and states skipped markers', () => {
+    const session = completeSession();
+    session.findings = [
+      {
+        id: 'issue-1',
+        title: 'Synthetic',
+        description: 'Narrated observation',
+        start: 50,
+        end: 100,
+        page: session.url,
+        evidenceIds: ['frame-1', 'marker-1', 'marker-2'],
+        quoteIds: ['audio-1-quote-1'],
+        hypotheses: [],
+        expectedBehavior: null,
+        reproduction: [],
+        association: 'supported',
+      },
+    ];
+    const markdown = report(
+      session,
+      [],
+      new Map([
+        [
+          'issue-1',
+          [
+            {
+              frameId: 'frame-1',
+              markerId: 'marker-1',
+              status: 'drawn' as const,
+              path: 'screenshots/annotated/frame-1-a1.jpg',
+              detailPath: 'screenshots/annotated/frame-1-a1-detail.jpg',
+            },
+            {
+              frameId: 'frame-1',
+              markerId: 'marker-2',
+              status: 'skipped' as const,
+              reason: 'The page scrolled between the marker and this image.',
+            },
+          ],
+        ],
+      ]),
+    );
+    expect(markdown).toContain('](screenshots/annotated/frame-1-a1.jpg)');
+    expect(markdown).toContain(
+      '](screenshots/annotated/frame-1-a1-detail.jpg)',
+    );
+    expect(markdown).toContain('[Original frame](screenshots/frame-1.jpg)');
+    expect(markdown).toContain(
+      'Marker marker-2 not drawn: The page scrolled between the marker and this image.',
+    );
+    // The unannotated original is linked, not embedded a second time.
+    expect(markdown).not.toContain('at 50 ms](screenshots/frame-1.jpg)');
   });
   it('preserves unmarked delayed narration and corrections separately from image provenance', () => {
     const session = completeSession();

@@ -55,6 +55,8 @@ export const FrameSchema = z.object({
   time: z.number().nonnegative(),
   path: z.string().regex(/^screenshots\/[a-zA-Z0-9_-]+\.jpg$/),
   eventIds: z.array(z.string()),
+  /** Absent for periodic samples; set for frames captured at a marker or rectangle start. */
+  trigger: z.enum(['marker', 'marker-intent']).optional(),
 });
 export type Frame = z.infer<typeof FrameSchema>;
 export const FindingSchema = z.object({
@@ -164,6 +166,10 @@ export const MessageSchema = z.discriminatedUnion('type', [
   z.object({ target: z.literal('background'), type: z.literal('check-tab') }),
   z.object({
     target: z.literal('background'),
+    type: z.literal('marker-intent'),
+  }),
+  z.object({
+    target: z.literal('background'),
     type: z.literal('open-controls'),
   }),
   z.object({
@@ -199,6 +205,14 @@ export const MessageSchema = z.discriminatedUnion('type', [
     streamId: z.string(),
   }),
   z.object({ target: z.literal('offscreen'), type: z.literal('finish') }),
+  z.object({
+    target: z.literal('offscreen'),
+    type: z.literal('capture-frame'),
+    sessionId: z.string(),
+    trigger: z.enum(['marker', 'marker-intent']),
+    eventId: z.string().optional(),
+    eventType: z.enum(['point', 'rectangle']).optional(),
+  }),
   z.object({
     target: z.literal('content'),
     type: z.literal('initialize'),

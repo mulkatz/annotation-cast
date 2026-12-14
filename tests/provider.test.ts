@@ -452,3 +452,33 @@ describe('safe provider failure classifications', () => {
     expect(fetcher).toHaveBeenCalledTimes(6);
   });
 });
+
+it('labels drawn marker outlines and sends their detail crop after the frame', async () => {
+  const fetcher = vi.fn().mockResolvedValue(chat({ findings: [] }));
+  vi.stubGlobal('fetch', fetcher);
+  await analyze(key, {
+    ...input,
+    frames: [
+      {
+        ...input.frames[0]!,
+        annotatedMarkerId: 'event-1',
+        detailDataUrl: 'data:image/jpeg;base64,BBBB',
+      },
+    ],
+  });
+  const options = fetcher.mock.calls[0]?.[1] as RequestInit;
+  const content = JSON.parse(String(options.body)).messages[1].content as {
+    type: string;
+    text?: string;
+    image_url?: { url: string };
+  }[];
+  const labels = content.filter((part) => part.type === 'text');
+  expect(labels[1]?.text).toContain('red marking for event-1');
+  expect(labels[1]?.text).toContain('not part of the page');
+  expect(labels[2]?.text).toContain('Detail of frame-1');
+  expect(
+    content
+      .filter((part) => part.type === 'image_url')
+      .map((part) => part.image_url?.url),
+  ).toEqual(['data:image/jpeg;base64,AAAA', 'data:image/jpeg;base64,BBBB']);
+});

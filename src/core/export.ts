@@ -11,6 +11,7 @@ import {
 import type { Session, SessionEvent } from './schema';
 import { validateSession } from './integrity';
 import { resolveFrameAssociations } from './frame-associations';
+import { annotateFinding, type AnnotationRecord } from './annotated-evidence';
 import { appendFailure, failureDetail, OperationError } from './failures';
 
 const exportReadme = `# Annotation Cast evidence bundle
@@ -34,9 +35,15 @@ screenshot IDs. Missing associations are explicitly incomplete or uncertain. Con
 sample the page; short states and inaccessible embedded content may be missed. Diagnostic
 coverage is limited to attached targets; DevTools can interrupt it. See gap/status events.
 
-Image labels distinguish model-cited evidence from automatically selected temporal candidates.
-Candidates are nearby screen states, not verified visual support or proof the model saw them.
-issues.json includes the same derived frameAssociations separately from original evidenceIds.
+Image labels distinguish model-cited evidence, marker frames captured at the moment of a
+marker, and automatically selected temporal candidates. Marker frames and candidates are not
+verified visual support or proof the model saw them. issues.json includes the same derived
+frameAssociations separately from original evidenceIds.
+
+screenshots/annotated/ holds copies with the marker drawn in red from its recorded
+coordinates, plus detail crops. The originals in screenshots/ are unchanged. Drawing is
+skipped, with a stated reason, when the page may have scrolled or changed between marker and
+image.
 The event type pointer is passive mouse movement (at most twice per second), not a marker.
 Only point and rectangle represent explicit spatial markers. Keystrokes are never recorded.
 
@@ -46,7 +53,7 @@ images, and the original recording are not automatically anonymized. Private inf
 remain visible or audible. Never publish this bundle without reviewing its contents.
 
 Files: recording.webm, report.md, issues.json, transcript.json, events.json, session.json,
-and screenshots/*.jpg. All references are relative. No API keys or raw audio-segment files
+screenshots/*.jpg, and screenshots/annotated/*.jpg. All references are relative. No API keys or raw audio-segment files
 are included. Sessions stay in the extension until explicitly deleted.
 `;
 function plainMarkdown(text: string): string {
@@ -66,7 +73,29 @@ function jsonBlock(value: unknown): string {
   );
   return `${fence}json\n${text}\n${fence}`;
 }
-export function report(session: Session, events: SessionEvent[] = []): string {
+/** Exported annotation reference; images live beside the report. */
+export interface ExportAnnotation {
+  frameId: string;
+  markerId: string;
+  status: 'drawn' | 'skipped';
+  path?: string;
+  detailPath?: string;
+  reason?: string;
+}
+const imageLabels = {
+  'model-cited': 'Model-cited image',
+  'marker-frame':
+    'Marker frame (captured at the marker; not confirmed visual evidence)',
+  'marker-context':
+    'Temporal candidate (automatically selected; not confirmed visual evidence)',
+  'finding-context':
+    'Temporal candidate (automatically selected; not confirmed visual evidence)',
+} as const;
+export function report(
+  session: Session,
+  events: SessionEvent[] = [],
+  annotations: Map<string, ExportAnnotation[]> = new Map(),
+): string {
   const lines = [
     '# Annotation Cast report',
     '',
@@ -130,17 +159,40 @@ export function report(session: Session, events: SessionEvent[] = []): string {
         'No safely associated image is available. Inspect the recording and event timeline; missing images do not invalidate the narrated observation.',
         '',
       );
+    const issueAnnotations = annotations.get(issue.id) ?? [];
     for (const { frame, provenance, anchorId, anchorTime } of images) {
-      const label =
-        provenance === 'model-cited'
-          ? 'Model-cited image'
-          : 'Temporal candidate (automatically selected; not confirmed visual evidence)';
       lines.push(
-        `${label}: ${plainMarkdown(frame.id)} · ${frame.time} ms${anchorTime !== undefined ? ` · near ${anchorId ? plainMarkdown(anchorId) : 'finding time'} at ${anchorTime} ms` : ''}`,
-        '',
-        `![${plainMarkdown(frame.id)} at ${frame.time} ms](${frame.path})`,
+        `${imageLabels[provenance]}: ${plainMarkdown(frame.id)} · ${frame.time} ms${anchorTime !== undefined ? ` · near ${anchorId ? plainMarkdown(anchorId) : 'finding time'} at ${anchorTime} ms` : ''}`,
         '',
       );
+      const frameAnnotations = issueAnnotations.filter(
+        (item) => item.frameId === frame.id,
+      );
+      const drawn = frameAnnotations.filter((item) => item.path);
+      for (const item of drawn)
+        lines.push(
+          `Marker ${plainMarkdown(item.markerId)} drawn in red from its recorded coordinates · [Original frame](${frame.path})`,
+          '',
+          `![${plainMarkdown(frame.id)} with marker ${plainMarkdown(item.markerId)}](${item.path})`,
+          '',
+          ...(item.detailPath
+            ? [
+                `![Detail around marker ${plainMarkdown(item.markerId)}](${item.detailPath})`,
+                '',
+              ]
+            : []),
+        );
+      if (!drawn.length)
+        lines.push(
+          `![${plainMarkdown(frame.id)} at ${frame.time} ms](${frame.path})`,
+          '',
+        );
+      for (const item of frameAnnotations)
+        if (item.status === 'skipped')
+          lines.push(
+            `Marker ${plainMarkdown(item.markerId)} not drawn: ${plainMarkdown(item.reason ?? 'unavailable')}`,
+            '',
+          );
     }
     const citedEvents = events.filter((event) =>
       issue.evidenceIds.includes(event.id),
@@ -257,13 +309,68 @@ export function exportData(
   };
   return { session: clean.value.session, events: clean.value.events, metadata };
 }
+interface Annotations {
+  byIssue: Map<string, ExportAnnotation[]>;
+  files: Map<string, Blob>;
+}
+// Bounds memory: every drawn pair holds an annotated copy and a detail crop until written.
+const MAX_ANNOTATIONS = 60;
+async function exportAnnotations(
+  data: ReturnType<typeof exportData>,
+  loadImage: (path: string) => Promise<Blob>,
+): Promise<Annotations> {
+  const cache = new Map<string, AnnotationRecord>();
+  const paths = new Map<AnnotationRecord, ExportAnnotation>();
+  const result: Annotations = { byIssue: new Map(), files: new Map() };
+  for (const issue of data.session.findings) {
+    const records = await annotateFinding(
+      issue,
+      resolveFrameAssociations(issue, data.session.frames, data.events),
+      data.events,
+      (frame) => loadImage(frame.path),
+      cache,
+      MAX_ANNOTATIONS,
+    );
+    result.byIssue.set(
+      issue.id,
+      records.map((record) => {
+        let item = paths.get(record);
+        if (!item) {
+          const frame = data.session.frames.find(
+            (candidate) => candidate.id === record.frameId,
+          );
+          const base = `screenshots/annotated/${frame?.path.slice(12, -4) ?? 'frame'}-a${paths.size + 1}`;
+          item = {
+            frameId: record.frameId,
+            markerId: record.markerId,
+            status: record.plan.status,
+          };
+          if (record.plan.status === 'skipped')
+            item.reason = record.plan.reason;
+          if (record.annotated) {
+            item.path = `${base}.jpg`;
+            result.files.set(item.path, record.annotated);
+          }
+          if (record.annotated && record.detail) {
+            item.detailPath = `${base}-detail.jpg`;
+            result.files.set(item.detailPath, record.detail);
+          }
+          paths.set(record, item);
+        }
+        return item;
+      }),
+    );
+  }
+  return result;
+}
 function textEntries(
   data: ReturnType<typeof exportData>,
+  annotations: Annotations,
 ): Record<string, string> {
   const json = (value: unknown) => JSON.stringify(value, null, 2);
   return {
     'README.md': exportReadme,
-    'report.md': report(data.session, data.events),
+    'report.md': report(data.session, data.events, annotations.byIssue),
     'issues.json': json({
       schemaVersion: 1,
       generated: true,
@@ -280,6 +387,15 @@ function textEntries(
           path: frame.path,
           time: frame.time,
           ...association,
+          annotations: (annotations.byIssue.get(issue.id) ?? [])
+            .filter((item) => item.frameId === frame.id)
+            .map(({ markerId, status, path, detailPath, reason }) => ({
+              markerId,
+              status,
+              ...(path ? { path } : {}),
+              ...(detailPath ? { detailPath } : {}),
+              ...(reason ? { reason } : {}),
+            })),
         })),
       })),
     }),
@@ -297,22 +413,31 @@ async function exportUnlocked(
   progress: (message: string) => void,
 ): Promise<File> {
   const data = exportData(session, await getEvents(session.id), key);
-  const text = textEntries(data);
   const recording = await getMedia(session.recordingPath);
-  const images = new Map<string, File>();
+  const images = new Map<string, Blob>();
   for (const frame of data.session.frames)
     images.set(frame.path, await getMedia(`${session.id}/${frame.path}`));
+  const annotations = await exportAnnotations(data, async (path) => {
+    const image = images.get(path);
+    if (!image) throw new Error('A referenced screenshot is missing.');
+    return image;
+  });
+  const text = textEntries(data, annotations);
   const encoder = new TextEncoder();
   // Store-mode ZIP data plus generous per-entry headers/directory overhead. File
   // handles provide sizes without loading recording or image bytes into memory.
   const required =
     recording.size +
-    [...images.values()].reduce((sum, file) => sum + file.size, 0) +
+    [...images.values(), ...annotations.files.values()].reduce(
+      (sum, file) => sum + file.size,
+      0,
+    ) +
     Object.values(text).reduce(
       (sum, value) => sum + encoder.encode(value).byteLength,
       0,
     ) +
-    (Object.keys(text).length + images.size + 1) * 1024 +
+    (Object.keys(text).length + images.size + annotations.files.size + 1) *
+      1024 +
     1024 * 1024;
   const estimate = await navigator.storage.estimate();
   if ((estimate.quota ?? 0) - (estimate.usage ?? 0) < required)
@@ -332,6 +457,7 @@ async function exportUnlocked(
     recording,
     progress,
     text,
+    annotations.files,
   );
   return file.getFile();
 }
@@ -342,13 +468,15 @@ export async function writeBundle(
   recording: Blob,
   progress: (message: string) => void,
 ): Promise<void> {
+  const annotations = await exportAnnotations(data, loadImage);
   await writeArchive(
     data,
     stream,
     loadImage,
     recording,
     progress,
-    textEntries(data),
+    textEntries(data, annotations),
+    annotations.files,
   );
 }
 async function writeArchive(
@@ -358,6 +486,7 @@ async function writeArchive(
   recording: Blob,
   progress: (message: string) => void,
   text: Record<string, string>,
+  annotatedFiles: Map<string, Blob> = new Map(),
 ): Promise<void> {
   const zip = new ZipWriter(stream, {
     level: 0,
@@ -373,6 +502,10 @@ async function writeArchive(
     for (const frame of data.session.frames) {
       progress(`Writing screenshot ${frame.id}…`);
       await zip.add(frame.path, new BlobReader(await loadImage(frame.path)));
+    }
+    for (const [path, image] of annotatedFiles) {
+      progress('Writing annotated screenshots…');
+      await zip.add(path, new BlobReader(image));
     }
     await zip.close();
   } catch (error) {
