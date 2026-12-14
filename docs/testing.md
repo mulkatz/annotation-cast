@@ -360,3 +360,15 @@ intermittently; this is a setup flake, not a provider failure. The live runner n
 the real window size (`viewport: null`): with Playwright's emulated 1280×720 viewport the
 captured surface was about 1280×635, so drawn markers sat about 40 CSS px too high. The
 corrected run drew the point marker on the marked Cancel button.
+
+The intermittent setup failure "The selected tab did not produce video frames" was
+reproduced with 6-second actual-tab captures: 3 of 8 runs passed. Temporary
+diagnostics showed a live video track and `readyState` 0 for the full 10-second wait,
+so the static fixture page delivered no first frame. Repainting the page during start
+made 8 of 8 pass. With the product fix (a transparent 1-pixel element repainted for
+about four seconds before `record`), 10 of 10 runs passed without test help. Review
+then extended the repaint to about 12 seconds, so it covers microphone acquisition plus
+the full 10-second first-frame wait, and made the injection immediate and unawaited so
+it cannot delay the short-lived tab stream ID. The revised build passed 10 of 10
+short captures, the marker and lifecycle suites, and a 65-second capture/export.
+Pages without script access still depend on natural repaints.

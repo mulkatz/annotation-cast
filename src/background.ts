@@ -1,3 +1,4 @@
+import { repaintPixel } from './core/repaint';
 import { z } from 'zod';
 import type { NotesSchema } from './core/schema';
 import {
@@ -84,6 +85,18 @@ async function event(
     url: url.slice(0, 4000),
     data,
   });
+}
+/** Starts a short page repaint for the capture's first frame; never delays or fails start. */
+function nudgeRepaint(tabId: number): void {
+  // Not awaited: the tab stream ID expires quickly, and the pixel only has to exist
+  // once offscreen attaches the stream. Pages without script access rely on natural repaints.
+  void chrome.scripting
+    .executeScript({
+      target: { tabId },
+      injectImmediately: true,
+      func: repaintPixel,
+    })
+    .catch(() => undefined);
 }
 async function initialize(tabId: number): Promise<void> {
   await recovery();
@@ -303,6 +316,7 @@ async function start(
       }
     }
     assertNotCanceled();
+    nudgeRepaint(tabId);
     await sendOffscreen({
       target: 'offscreen',
       type: 'record',

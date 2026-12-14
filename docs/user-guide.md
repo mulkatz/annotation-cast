@@ -56,6 +56,11 @@ or uninstalling during capture interrupts it. Uninstalling removes local data.
   are not collected. Selectors help search; they do not identify confirmed source files.
   Selection traversal is bounded to 2,000 characters and 500 nodes, omits hidden
   and editable content, and records when the quote was shortened or content omitted.
+- When recording starts, Annotation Cast adds one transparent 1-pixel element at the
+  bottom-right corner for about 12 seconds. Chrome delivers tab video only when the
+  page paints, so a static page could otherwise fail to start with "did not produce
+  video frames". The element ignores pointer input and removes itself; page code that
+  watches DOM changes can notice it.
 - Evidence frames are extracted from the captured stream every two seconds, up to
   960 px wide, and tagged with measured timestamps. Pre/post-marker frames help
   avoid overlays. Sampling can miss a brief tooltip or state; associations may
