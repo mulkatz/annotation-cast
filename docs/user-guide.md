@@ -50,8 +50,9 @@ or uninstalling during capture interrupts it. Uninstalling removes local data.
   at `chrome://extensions/shortcuts`. Page gestures require recording, trusted page
   events, and available site access. They do not work from the address bar or
   inaccessible frames; the browser or OS may also intercept repeated modifier taps.
-- DOM candidates, their small style allowlist, viewport, theme preference, and
-  explicit text selection are frozen with markers. Form values and keystrokes
+- DOM candidates (box, parent box, scroll size, identifying attributes such as id,
+  name, placeholder, and ARIA references), their small style allowlist, viewport,
+  theme preference, and explicit text selection are frozen with markers. Form values and keystrokes
   are not collected. Selectors help search; they do not identify confirmed source files.
   Selection traversal is bounded to 2,000 characters and 500 nodes, omits hidden
   and editable content, and records when the quote was shortened or content omitted.
@@ -156,17 +157,19 @@ explicit deletion. ZIP writing streams media from disk back to disk, without
 building multiple full in-memory copies of the recording. Preparing a ZIP requires
 additional local space roughly equal to the recording and images.
 
-| Path                          | Contents                                                                                       |
-| ----------------------------- | ---------------------------------------------------------------------------------------------- |
-| `README.md`                   | Agent reading workflow and evidence/privacy limitations                                        |
-| `recording.webm`              | Selected tab video with synchronized microphone                                                |
-| `report.md`                   | Central illustrated report with notes, findings, quotes, marker context, gaps, full transcript |
-| `issues.json`                 | Versioned findings with stable IDs and evidence references                                     |
-| `transcript.json`             | Sanitized timestamped source statements                                                        |
-| `events.json`                 | Sanitized markers, interactions, diagnostics, gaps                                             |
-| `session.json`                | Version, measured recording timeline, notes, models, processing state, frames                  |
-| `screenshots/*.jpg`           | Timestamped evidence samples and marker frames, unchanged                                      |
-| `screenshots/annotated/*.jpg` | Copies with the marker drawn in red, plus detail crops                                         |
+| Path                          | Contents                                                                       |
+| ----------------------------- | ------------------------------------------------------------------------------ |
+| `README.md`                   | Which file serves whom, and evidence/privacy limitations                       |
+| `recording.webm`              | Selected tab video with synchronized microphone                                |
+| `report.html`                 | Report for people: overview, statements, marked screenshots, details on demand |
+| `report.md`                   | Report for coding agents: self-contained findings with exact values and paths  |
+| `findings.json`               | Same content as `report.md` as structured data (schema version 2)              |
+| `issues.json`                 | Versioned findings with stable IDs and evidence references                     |
+| `transcript.json`             | Sanitized timestamped source statements                                        |
+| `events.json`                 | Sanitized markers, interactions, diagnostics, gaps                             |
+| `session.json`                | Version, measured recording timeline, notes, models, processing state, frames  |
+| `screenshots/*.jpg`           | Timestamped evidence samples and marker frames, unchanged                      |
+| `screenshots/annotated/*.jpg` | Copies with the marker drawn in red, plus detail crops                         |
 
 Times are milliseconds from recording start; media time zero maps to session time
 zero. Frames and speech use measured times rather than indices. WebM is recorded
@@ -176,8 +179,11 @@ and unreviewed. Observations and tentative AI causes are separate; unsupported
 expected behavior and reproduction steps stay absent. Validate statements and
 images before deciding a code change is required, and verify any later fix separately.
 
-Start with `report.md` beside its `screenshots/` folder. Each finding groups its
-source statements, cited marker data, and relevant images. Images explicitly cited
+People open `report.html`; coding agents start with `report.md` or `findings.json`.
+Keep them beside the `screenshots/` folder. Each finding carries its verbatim source
+statements, cited markers with region and the DOM elements under them, relevant images,
+and console errors or failed requests within 5 s, which are listed as nearby context and
+never as evidence. Images explicitly cited
 by the model are labeled separately from marker frames (captured at the marker) and
 automatically selected temporal candidates; proximity does not prove visual support.
 Where a marker could be placed safely, the report shows the annotated copy and its

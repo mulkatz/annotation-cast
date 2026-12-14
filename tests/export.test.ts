@@ -89,13 +89,13 @@ describe('evidence bundle integrity', () => {
     for (const value of [
       'Synthetic checkout',
       'Button clips',
-      'Source statement audio-1-quote-1',
-      'Event marker-1',
-      '"width": 80',
-      'Temporal candidate',
-      '![frame-1 at 50 ms](screenshots/frame-1.jpg)',
-      'Full transcript',
-      'Other markers',
+      '`audio-1-quote-1` · 0:00.1–0:00.1 (50–100 ms)',
+      '`marker-1` · rectangle',
+      'width=80',
+      '`marker-context`',
+      'Original (unchanged): screenshots/frame-1.jpg',
+      'Statements not used by any finding',
+      'Markers not cited by any finding',
       'other-marker',
       'Coverage gaps',
       'Synthetic context interruption',
@@ -103,7 +103,7 @@ describe('evidence bundle integrity', () => {
     ])
       expect(markdown).toContain(value);
     expect(markdown).not.toContain('synthetic-sensitive-value');
-    expect(markdown).not.toContain('Model-cited image:');
+    expect(markdown).not.toContain('`model-cited`');
     expect(data.session.findings[0]?.evidenceIds).toEqual(['marker-1']);
     const output = new BlobWriter('application/zip');
     await writeBundle(
@@ -123,7 +123,7 @@ describe('evidence bundle integrity', () => {
         // Node has no canvas: annotation is skipped with a stated reason, nothing else changes.
         expect(
           (await entry.getData(new TextWriter())).replace(
-            /\nMarker marker-1 not drawn: The image could not be loaded or drawn\.\n/,
+            /\n {2}- Marker `marker-1` not drawn: The image could not be loaded or drawn\./,
             '',
           ),
         ).toBe(markdown);
@@ -166,12 +166,14 @@ describe('evidence bundle integrity', () => {
         association: 'supported',
       },
     ];
-    expect(report(session)).toContain('Model-cited image: frame-1');
+    expect(report(session)).toContain(
+      '`frame-1` at 0:00.1 (50 ms) · `model-cited`',
+    );
     session.findings[0]!.evidenceIds = [];
     expect(report(session)).toContain(
       'No safely associated image is available',
     );
-    expect(report(session)).not.toContain('![frame-1');
+    expect(report(session)).not.toContain('screenshots/frame-1.jpg');
   });
   it('shows drawn marker copies with the unchanged original and states skipped markers', () => {
     const session = completeSession();
@@ -215,16 +217,18 @@ describe('evidence bundle integrity', () => {
         ],
       ]),
     );
-    expect(markdown).toContain('](screenshots/annotated/frame-1-a1.jpg)');
     expect(markdown).toContain(
-      '](screenshots/annotated/frame-1-a1-detail.jpg)',
+      'Marked copy for `marker-1`: screenshots/annotated/frame-1-a1.jpg',
     );
-    expect(markdown).toContain('[Original frame](screenshots/frame-1.jpg)');
     expect(markdown).toContain(
-      'Marker marker-2 not drawn: The page scrolled between the marker and this image.',
+      'Detail around the marker: screenshots/annotated/frame-1-a1-detail.jpg',
     );
-    // The unannotated original is linked, not embedded a second time.
-    expect(markdown).not.toContain('at 50 ms](screenshots/frame-1.jpg)');
+    expect(markdown).toContain('Original (unchanged): screenshots/frame-1.jpg');
+    expect(markdown).toContain(
+      'Marker `marker-2` not drawn: The page scrolled between the marker and this image.',
+    );
+    // The unannotated original is listed, not embedded a second time.
+    expect(markdown).not.toContain('](screenshots/frame-1.jpg)');
   });
   it('preserves unmarked delayed narration and corrections separately from image provenance', () => {
     const session = completeSession();
@@ -323,27 +327,26 @@ describe('evidence bundle integrity', () => {
       .split('## issue-3:')[1]
       ?.split('## Full transcript')[0];
     expect(delayed).toContain(
-      'Source statement audio-1-quote-original (1000–1500 ms): The button was missing earlier.',
+      '`audio-1-quote-original` · 0:01.0–0:01.5 (1000–1500 ms)\n\n```text\nThe button was missing earlier.\n```',
     );
     expect(delayed).toContain(
-      'Source statement audio-1-quote-correction (2000–2500 ms): Correction: the button exists; its label clips.',
+      '`audio-1-quote-correction` · 0:02.0–0:02.5 (2000–2500 ms)\n\n```text\nCorrection: the button exists; its label clips.\n```',
     );
-    expect(delayed).toContain('Model-cited image: frame-1 · 50 ms');
-    expect(delayed).not.toContain('Temporal candidate');
+    expect(delayed).toContain('`frame-1` at 0:00.1 (50 ms) · `model-cited`');
+    expect(delayed).not.toContain('`marker-context`');
+    expect(delayed).not.toContain('`finding-context`');
     expect(unmarked).toContain(
-      'Source statement audio-1-quote-unmarked (3000–3500 ms)',
-    );
-    expect(unmarked).toContain(
-      'Temporal candidate (automatically selected; not confirmed visual evidence): frame-2',
+      '`audio-1-quote-unmarked` · 0:03.0–0:03.5 (3000–3500 ms)',
     );
     expect(unmarked).toContain(
-      '![frame-2 at 3000 ms](screenshots/frame-2.jpg)',
+      '`frame-2` at 0:03.0 (3000 ms) · `finding-context`: Nearby frame chosen by time; not confirmed visual evidence',
     );
-    expect(unmarked).not.toContain('Model-cited image');
+    expect(unmarked).toContain('Original (unchanged): screenshots/frame-2.jpg');
+    expect(unmarked).not.toContain('`model-cited`');
     expect(incomplete).toContain('Association: incomplete');
     expect(incomplete).toContain('No safely associated image is available');
     expect(incomplete).toContain(
-      'Source statement audio-1-quote-unclear (4500–4900 ms)',
+      '`audio-1-quote-unclear` · 0:04.5–0:04.9 (4500–4900 ms)',
     );
     expect(data.session.findings.map((finding) => finding.evidenceIds)).toEqual(
       [['frame-1'], [], []],
@@ -372,9 +375,9 @@ describe('evidence bundle integrity', () => {
         },
       },
     ]);
-    expect(markdown).toContain('Analysis coverage limitations');
-    expect(markdown).toContain('"omittedEvents": 80');
-    expect(markdown).toContain('"omittedStatements": 2');
+    expect(markdown).toContain('Analysis coverage limits');
+    expect(markdown).toContain('"omittedEvents":80');
+    expect(markdown).toContain('"omittedStatements":2');
     expect(markdown).toContain('omitted from AI requests');
   });
   it('streams every required file with safe relative references and sanitized text', async () => {
@@ -395,6 +398,8 @@ describe('evidence bundle integrity', () => {
       'README.md',
       'recording.webm',
       'report.md',
+      'report.html',
+      'findings.json',
       'issues.json',
       'transcript.json',
       'events.json',
@@ -406,12 +411,12 @@ describe('evidence bundle integrity', () => {
       if (
         'getData' in entry &&
         entry.getData &&
-        entry.filename.endsWith('.json')
+        /\.(json|md|html)$/.test(entry.filename)
       ) {
         const text = await entry.getData(new TextWriter());
         expect(text).not.toContain('synthetic-sensitive-value');
         expect(text).not.toContain('synthetic-key');
-        JSON.parse(text);
+        if (entry.filename.endsWith('.json')) JSON.parse(text);
       }
     }
     await reader.close();

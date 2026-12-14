@@ -135,6 +135,7 @@ function install(): void {
   function candidate(element: Element) {
     const box = element.getBoundingClientRect();
     const style = getComputedStyle(element);
+    const parent = element.parentElement?.getBoundingClientRect();
     let selector = element.tagName.toLowerCase();
     if (element.id) selector += `#${CSS.escape(element.id.slice(0, 150))}`;
     else {
@@ -149,15 +150,60 @@ function install(): void {
       role: (element.getAttribute('role') ?? '').slice(0, 100),
       label: label(element),
       box: { x: box.x, y: box.y, width: box.width, height: box.height },
+      // Identifying attributes only; never values a user typed.
+      attributes: Object.fromEntries(
+        [
+          'id',
+          'name',
+          'type',
+          'placeholder',
+          'aria-label',
+          'aria-labelledby',
+          'aria-describedby',
+          'data-testid',
+        ].flatMap((name) => {
+          const value = element.getAttribute(name);
+          return value ? [[name, value.slice(0, 200)]] : [];
+        }),
+      ),
+      hasLabel:
+        'labels' in element && element.labels instanceof NodeList
+          ? element.labels.length > 0
+          : null,
+      parentBox: parent
+        ? {
+            x: parent.x,
+            y: parent.y,
+            width: parent.width,
+            height: parent.height,
+          }
+        : null,
+      scroll: {
+        width: element.scrollWidth,
+        height: element.scrollHeight,
+        clientWidth: element.clientWidth,
+        clientHeight: element.clientHeight,
+      },
       styles: {
         display: style.display,
-        flexDirection: style.flexDirection,
-        gap: style.gap,
+        position: style.position,
+        width: style.width,
+        maxWidth: style.maxWidth,
+        margin: style.margin,
         padding: style.padding,
+        overflowX: style.overflowX,
+        overflowY: style.overflowY,
+        flexDirection: style.flexDirection,
+        justifyContent: style.justifyContent,
+        alignItems: style.alignItems,
+        gap: style.gap,
+        whiteSpace: style.whiteSpace,
+        textOverflow: style.textOverflow,
         fontSize: style.fontSize,
         lineHeight: style.lineHeight,
         fontWeight: style.fontWeight,
         color: style.color,
+        backgroundColor: style.backgroundColor,
       },
     };
   }

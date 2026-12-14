@@ -107,17 +107,19 @@ async function run() {
   require((await getSession(id)).error === '' && (await getSession(id)).failures?.length === 1, 'Successful export clears current export failure and retains history.');
   const reader = new ZipReader(new BlobReader(zip), { useWebWorkers:false });
   const entries = await reader.getEntries(); const names = entries.map((entry) => entry.filename);
-  for (const name of ['README.md','recording.webm','report.md','issues.json','transcript.json','events.json','session.json','screenshots/frame-1.jpg']) require(names.includes(name), 'ZIP missing required file: ' + name);
+  for (const name of ['README.md','recording.webm','report.md','report.html','findings.json','issues.json','transcript.json','events.json','session.json','screenshots/frame-1.jpg']) require(names.includes(name), 'ZIP missing required file: ' + name);
   const textFiles: Record<string,string> = {};
   for (const entry of entries) {
     require(!entry.filename.startsWith('/') && !entry.filename.includes('..'), 'ZIP paths must stay relative.');
-    if ('getData' in entry && entry.getData && /\.(json|md)$/.test(entry.filename)) {
+    if ('getData' in entry && entry.getData && /\.(json|md|html)$/.test(entry.filename)) {
       const text = await entry.getData(new TextWriter());
       require(!text.includes(key) && !text.includes(hidden) && !text.includes('synthetic-query-value') && !text.includes('synthetic-fragment'), 'ZIP text must be sanitized.');
       textFiles[entry.filename] = text;
     }
   }
-  require(textFiles['report.md'].includes('Marker frame (captured at the marker') && textFiles['report.md'].includes('[Original frame](screenshots/frame-1.jpg)'), 'Marker frames must be labeled and link their unchanged original.');
+  require(textFiles['report.md'].includes('marker-frame') && textFiles['report.md'].includes('Original (unchanged): screenshots/frame-1.jpg'), 'Marker frames must be labeled and list their unchanged original.');
+  const model = JSON.parse(textFiles['findings.json']);
+  require(model.schemaVersion === 2 && model.findings[0].statements.length === 1 && model.findings[0].images[0].markings.length === 1, 'findings.json must carry statements and annotated images.');
   const association = JSON.parse(textFiles['issues.json']).frameAssociations[0].frames[0];
   require(association.provenance === 'marker-frame', 'Machine-readable associations must preserve marker-frame provenance.');
   const exportedRecording = entries.find((entry) => entry.filename === 'recording.webm');

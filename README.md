@@ -80,13 +80,17 @@ Gestures work in the recorded page with site access. You can also narrate withou
 
 ## An illustrated report, with its sources
 
-Open **`report.md`** in the exported ZIP. It brings together findings, source statements,
-marker context, images, gaps, and the transcript. Each marker captures its own full-resolution
+Open **`report.html`** from the exported ZIP in a browser: a findings overview, then each
+finding with what the user said, the marked screenshot, and technical details on demand.
+Coding agents start with **`report.md`**: one self-contained block per finding with verbatim
+statements, page URL, marker region, the DOM elements under it, image paths, and nearby
+console errors or failed requests. `findings.json` holds the same content as structured data.
+Each marker captures its own full-resolution
 frame, and report images show the marker drawn in red from its recorded coordinates, with an
 enlarged detail. Model-cited images, marker frames, and automatically selected temporal
 candidates are labeled separately; proximity does not establish support.
 
-The ZIP also includes `recording.webm`, `issues.json`, `transcript.json`, `events.json`,
+The ZIP also includes `findings.json`, `recording.webm`, `issues.json`, `transcript.json`, `events.json`,
 `session.json`, `screenshots/`, and `screenshots/annotated/`, with relative references for people and agents.
 [Export format and recovery →](docs/user-guide.md#processing-recovery-and-zip-format)
 

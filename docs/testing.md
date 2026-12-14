@@ -29,6 +29,7 @@ npx playwright install chromium
 npm run test:browser    # setup, microphone, toolbar, page access, provider cache
 npm run test:media      # canvas/microphone, mocked AI, checkpoints, streamed ZIP
 npm run test:review     # recording review on synthetic local sessions
+npm run test:report     # synthetic bundle through pipeline/export; report.html rendered from disk
 npm run test:selection  # DOM ranges, hidden/form text omission, traversal limits
 npm run test:markers    # trusted gestures, frozen point context, rectangle and focus
 LIFECYCLE_CRASH=1 npm run test:lifecycle

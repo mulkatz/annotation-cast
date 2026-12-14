@@ -117,6 +117,21 @@ describe('marker annotation planning', () => {
       expect(plan.status).toBe('skipped');
     },
   );
+  it('ignores request and console URLs, which do not describe the shown page', () => {
+    const request = event(
+      'n1',
+      'network',
+      5500,
+      { method: 'POST', status: 500 },
+      'https://api.example.test/total',
+    );
+    const log = event('c1', 'console', 5600, { level: 'error' }, '');
+    const plan = planAnnotation(rectangle, sampled, [rectangle, request, log], {
+      width: 1280,
+      height: 720,
+    });
+    expect(plan.status).toBe('drawn');
+  });
   it('skips annotation when the scroll position at the image differs', () => {
     const earlier = event('s0', 'scroll', 3000, { ...viewport, scrollY: 0 });
     const before: Frame = { ...sampled, id: 'frame-4000', time: 4000 };

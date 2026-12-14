@@ -25,6 +25,15 @@ interface Viewport {
   scale: number;
 }
 
+const pageTypes = new Set<SessionEvent['type']>([
+  'point',
+  'rectangle',
+  'pointer',
+  'click',
+  'scroll',
+  'navigation',
+  'context',
+]);
 const MIN_CROP = { width: 420, height: 280 };
 // Unlinked images may show content that changed without any recorded event (modals,
 // async content), so only nearby ones are annotated. Linked marker frames are exempt.
@@ -140,7 +149,9 @@ export function planAnnotation(
       return skip(
         `The page changed (${event.type}) between the marker and this image.`,
       );
-    if (event.url && event.url !== marker.url)
+    // Network events carry the request URL and console/status events none; only page
+    // interaction events describe which page was shown.
+    if (pageTypes.has(event.type) && event.url && event.url !== marker.url)
       return skip('Another page was shown between the marker and this image.');
     const between = eventViewport(event);
     if (between && !sameScroll(between, viewport))
