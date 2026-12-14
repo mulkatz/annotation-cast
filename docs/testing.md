@@ -350,3 +350,13 @@ During harness development, assertions initially raced unfinished Start and rest
 an assumed synthetic key instead of the stored key. Waiting for completed setup
 and restoring the actual original key/receipt resolved those fixture failures; they
 were distinct from the reproduced zero-video finalization defect.
+
+On 2026-12-14 the live journey first failed readiness with HTTP 404: OpenRouter had
+retired `google/gemini-2.5-flash` ([ADR 0015](adr/0015-replace-retired-analysis-model.md)).
+With `google/gemini-3.8-flash` the full journey passed twice (4 provider requests each,
+reported 0.014 and 0.012 USD), with `referenceObservationLinked`. One earlier attempt
+failed at tab setup ("did not produce video frames"), as the 65-second capture did
+intermittently; this is a setup flake, not a provider failure. The live runner now uses
+the real window size (`viewport: null`): with Playwright's emulated 1280×720 viewport the
+captured surface was about 1280×635, so drawn markers sat about 40 CSS px too high. The
+corrected run drew the point marker on the marked Cancel button.

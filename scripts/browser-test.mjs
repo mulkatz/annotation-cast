@@ -204,7 +204,7 @@ try {
           receiptVersionMatches: providerVerification?.version === 2,
           receiptModelsMatch:
             providerVerification?.transcription === 'openai/whisper-large-v3' &&
-            providerVerification?.analysis === 'google/gemini-2.5-flash',
+            providerVerification?.analysis === 'google/gemini-3.8-flash',
           receiptFresh:
             providerVerification?.checkedAt <= Date.now() &&
             Date.now() - providerVerification?.checkedAt < 86400000,
@@ -316,7 +316,7 @@ try {
             checkedAt: Date.now(),
             keyFingerprint,
             transcription: 'openai/whisper-large-v3',
-            analysis: 'google/gemini-2.5-flash',
+            analysis: 'google/gemini-3.8-flash',
             version: 2,
           },
         });
@@ -685,7 +685,7 @@ try {
           checkedAt: Date.now(),
           keyFingerprint,
           transcription: 'openai/whisper-large-v3',
-          analysis: 'google/gemini-2.5-flash',
+          analysis: 'google/gemini-3.8-flash',
           version: 2,
         },
       });

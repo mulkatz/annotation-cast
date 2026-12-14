@@ -95,6 +95,9 @@ or uninstalling during capture interrupts it. Uninstalling removes local data.
 Video position, source time, and image capture time are shown separately.
 Images cited by a finding, marker frames, and nearby temporal candidates have their
 own labels. The results view shows markers drawn in red with a link to the original.
+Red markings are drawn from recorded page coordinates. DevTools device emulation
+renders a viewport that differs from the captured tab, so markings can be offset;
+close device emulation while recording.
 Saved text and images remain available to inspect when local video is missing
 or incomplete. A recording may play before the browser knows its duration,
 and some source times may fall outside the playable portion.
@@ -102,7 +105,7 @@ and some source times may fall outside the playable portion.
 ## Providers and privacy
 
 The initial combination is `openai/whisper-large-v3` for transcription and
-`google/gemini-2.5-flash` for image/text analysis. It follows the current official
+`google/gemini-3.8-flash` (low reasoning effort) for image/text analysis. It follows the current official
 [OpenRouter STT](https://openrouter.ai/docs/guides/overview/multimodal/stt),
 [image input](https://openrouter.ai/docs/guides/overview/multimodal/image-understanding),
 and [structured output](https://openrouter.ai/docs/guides/features/structured-outputs)

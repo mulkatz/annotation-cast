@@ -75,7 +75,7 @@ try {
     } else if (
       request.method() === 'POST' &&
       url.pathname === '/api/v1/chat/completions' &&
-      body.model === 'google/gemini-2.5-flash'
+      body.model === 'google/gemini-3.8-flash'
     ) {
       calls.analysis++;
       assert.ok(

@@ -134,7 +134,10 @@ describe('OpenRouter adapters', () => {
     const options = fetcher.mock.calls[0]?.[1] as RequestInit;
     expect(String(options.body)).not.toContain(key);
     expect(JSON.parse(String(options.body))).toMatchObject({
+      model: 'google/gemini-3.8-flash',
       provider: { require_parameters: true },
+      // Thinking tokens count against max_tokens; keep them bounded and out of the reply.
+      reasoning: { effort: 'low', exclude: true },
       response_format: { type: 'json_schema', json_schema: { strict: true } },
     });
   });

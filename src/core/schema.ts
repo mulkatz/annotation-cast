@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 export const MODELS = {
   transcription: 'openai/whisper-large-v3',
-  analysis: 'google/gemini-2.5-flash',
+  analysis: 'google/gemini-3.8-flash',
 } as const;
 export const NotesSchema = z.object({
   project: z.string().max(500),

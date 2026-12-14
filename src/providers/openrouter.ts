@@ -337,6 +337,8 @@ async function structured<T>(
         temperature: 0,
         max_tokens: 12_000,
         provider: { require_parameters: true },
+        // Thinking tokens count against max_tokens; bound them and keep them out of the reply.
+        reasoning: { effort: 'low', exclude: true },
         messages,
         response_format: {
           type: 'json_schema',

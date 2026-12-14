@@ -32,7 +32,7 @@ authorization. Keep `CLAUDE.md` a symlink to `AGENTS.md`.
   microphone, optional markers/diagnostics, local storage/preparation, direct
   provider APIs, and evidence-backed ZIP export. No required custom backend.
 - OpenRouter has separate transcription and analysis adapters. Current defaults
-  are `openai/whisper-large-v3` and `google/gemini-2.5-flash`; verify current routing
+  are `openai/whisper-large-v3` and `google/gemini-3.8-flash`; verify current routing
   through the existing readiness probe rather than assuming documentation proves it.
 - Double Control publishes a point immediately with frozen second-release context.
   Double Shift starts rectangle drawing without creating a point. Timing defaults
