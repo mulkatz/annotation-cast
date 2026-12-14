@@ -319,6 +319,39 @@ describe('report model', () => {
       .markers[0]!.elements[0]!;
     expect(element.facts).toEqual([]);
   });
+  it('rounds measured coordinates and trims edge whitespace of captured text', () => {
+    const noisy = event('point-n', 'point', 12_000, {
+      x: 310.33001708984375,
+      y: 389.7000427246094,
+      viewport: { ...viewport, devicePixelRatio: 1.0000000298023224 },
+      selection: '\n          The blue button is missing.\n        ',
+      candidates: [
+        {
+          tag: 'button',
+          selector: 'button',
+          role: '',
+          label: '',
+          box: { x: 259.0999, y: 365.123456, width: 103.5, height: 51 },
+          styles: {},
+        },
+      ],
+    });
+    const value = session();
+    value.findings[0]!.evidenceIds = ['point-n'];
+    value.transcript[0]!.text = ' The pay button is cut off. ';
+    const result = buildReportModel(value, [noisy], new Map()).findings[0]!;
+    const point = result.markers[0]!;
+    expect(point.region).toEqual({ x: 310.3, y: 389.7, width: 0, height: 0 });
+    expect(point.viewport?.devicePixelRatio).toBe(1);
+    expect(point.selectedText).toBe('The blue button is missing.');
+    expect(point.elements[0]!.box).toEqual({
+      x: 259.1,
+      y: 365.1,
+      width: 103.5,
+      height: 51,
+    });
+    expect(result.statements[0]!.text).toBe('The pay button is cut off.');
+  });
   it('keeps every drawn marking of a frame', () => {
     const many = new Map(annotations);
     many.set('issue-1', [

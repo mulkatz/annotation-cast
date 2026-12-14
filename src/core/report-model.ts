@@ -177,19 +177,20 @@ function number(value: unknown): number | undefined {
 function text(value: unknown): string {
   return typeof value === 'string' ? value : '';
 }
+// Browser geometry carries float noise (310.33001708984375); 0.1 px is exact enough.
+const round = (value: number) => Math.round(value * 10) / 10;
 function region(value: unknown): Region | null {
   const data = record(value);
   const x = number(data.x);
   const y = number(data.y);
   if (x === undefined || y === undefined) return null;
   return {
-    x,
-    y,
-    width: number(data.width) ?? 0,
-    height: number(data.height) ?? 0,
+    x: round(x),
+    y: round(y),
+    width: round(number(data.width) ?? 0),
+    height: round(number(data.height) ?? 0),
   };
 }
-const round = (value: number) => Math.round(value * 10) / 10;
 function facts(item: Record<string, unknown>, box: Region | null): string[] {
   const result: string[] = [];
   const parent = region(item.parentBox);
@@ -223,11 +224,16 @@ function facts(item: Record<string, unknown>, box: Region | null): string[] {
   }
   return result;
 }
+function ratio(value: unknown): number | null {
+  const parsed = number(value);
+  return parsed === undefined ? null : Math.round(parsed * 100) / 100;
+}
 function marker(event: SessionEvent, frames: Session['frames']): ReportMarker {
   const viewport = record(event.data.viewport);
   const width = number(viewport.width);
   const height = number(viewport.height);
-  const selection = text(event.data.selection);
+  // Edge whitespace comes from DOM indentation, not from the selection's meaning.
+  const selection = text(event.data.selection).trim();
   return {
     id: event.id,
     type: event.type === 'rectangle' ? 'rectangle' : 'point',
@@ -241,8 +247,8 @@ function marker(event: SessionEvent, frames: Session['frames']): ReportMarker {
             height,
             scrollX: number(viewport.scrollX) ?? 0,
             scrollY: number(viewport.scrollY) ?? 0,
-            devicePixelRatio: number(viewport.devicePixelRatio) ?? null,
-            scale: number(viewport.scale) ?? null,
+            devicePixelRatio: ratio(viewport.devicePixelRatio),
+            scale: ratio(viewport.scale),
           }
         : null,
     selectedText: selection || null,
@@ -406,7 +412,7 @@ export function buildReportModel(
                 id: quote.id,
                 startMs: quote.start,
                 endMs: quote.end,
-                text: quote.text,
+                text: quote.text.trim(),
               },
             ]
           : [];
@@ -514,7 +520,7 @@ export function buildReportModel(
       id: quote.id,
       startMs: quote.start,
       endMs: quote.end,
-      text: quote.text,
+      text: quote.text.trim(),
     })),
   };
 }

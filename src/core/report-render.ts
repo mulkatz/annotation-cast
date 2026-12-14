@@ -146,7 +146,7 @@ function markerMarkdown(marker: ReportMarker, heading: string): string[] {
   if (marker.elements.length) {
     lines.push(
       '',
-      'Elements under the marker at marker time (innermost first, then ancestors; selectors are search aids, not confirmed source locations):',
+      'Elements under the marker at marker time: for each sampled point, the element under it, then up to two ancestors; repeats are omitted. Selectors are search aids, not confirmed source locations.',
       '',
     );
     for (const element of marker.elements) {
