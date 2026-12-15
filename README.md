@@ -112,6 +112,12 @@ The ZIP also includes `findings.json`, `recording.webm`, `issues.json`, `transcr
 `npm run verify` checks formatting, lint, strict types, synthetic tests, build, and secrets.
 Default verification and CI block or mock providers; paid live checks require explicit opt-in.
 
+The landing page in `site/` is static HTML and CSS without scripts, served at
+<https://annotation-cast.mulkatz.dev> through Cloudflare Workers static assets (`wrangler.json`,
+deployed with `npx wrangler deploy`). `site/sample/` is a copy of
+the synthetic bundle that `npm run test:report` writes to `.local/report-sample/bundle`; copy it
+again after report format changes.
+
 [Commands and acceptance tests](docs/testing.md) ·
 [Architecture decisions](docs/adr/) ·
 [Continuation prompt](docs/continuation-prompt.md)
