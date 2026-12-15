@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file: data:; media-src 'self' file:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Example Shop: 3 findings · Annotation Cast report</title>
+<style>
+:root{color-scheme:light;--ink:#182e2a;--muted:#5b6b66;--line:#dce3dc;--soft:#f4f6f2;--accent:#216956;--warn:#a8402c;--mark:#ff3b30}
+*{box-sizing:border-box}body{margin:0;font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:#fff}
+header,main,footer{max-width:1100px;margin:0 auto;padding:0 24px}header{padding-top:32px}footer{padding-bottom:48px}h1{font-size:28px;margin:0 0 4px}h2{font-size:21px;margin:0}h3{font-size:16px;margin:22px 0 8px}
+.badge{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--soft);border:1px solid var(--line);color:var(--muted);margin-right:6px}
+.badge.supported{color:var(--accent);border-color:#b7d3c8}.badge.uncertain{color:#8a5a00;border-color:#e6cf9c}.badge.incomplete{color:var(--muted)}.num{color:var(--muted);font-weight:500}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.meta{color:var(--muted);font-size:14px}.meta dt{font-weight:600;color:var(--ink)}dl.meta{display:grid;grid-template-columns:max-content 1fr;gap:2px 14px;margin:16px 0}
+dl.meta dd{margin:0;overflow-wrap:anywhere}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted)}tr:hover td{background:#fafbf9}
+a{color:var(--accent)}code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--soft);padding:1px 4px;border-radius:4px;overflow-wrap:anywhere}
+section.finding{border:1px solid var(--line);border-radius:12px;padding:22px 24px;margin:28px 0}
+.head{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline;justify-content:space-between}
+blockquote{margin:8px 0;padding:10px 14px;border-left:4px solid var(--accent);background:var(--soft);border-radius:0 8px 8px 0;white-space:pre-wrap}
+blockquote small{display:block;color:var(--muted);font-size:12px;white-space:normal}
+.ai{border-left:3px solid var(--line);padding-left:12px;color:#2c403b}ul.ai{padding-left:28px}.label{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.images{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:16px;margin-top:8px}
+figure{margin:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+figure img{display:block;width:100%;height:auto;background:var(--soft)}figcaption{padding:8px 10px;font-size:13px;color:var(--muted)}
+.images figure.wide{grid-column:1/-1}.pair{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line)}figure.context{max-width:480px}.pair a{background:#fff;display:flex;align-items:center}
+@media (max-width:640px){.pair{grid-template-columns:1fr}dl.meta{grid-template-columns:1fr}th:nth-child(5),td:nth-child(5){display:none}}
+details{margin:12px 0;border:1px solid var(--line);border-radius:8px;padding:6px 12px}summary{cursor:pointer;font-weight:600;padding:4px 0}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:10px;border-radius:6px;max-height:420px;overflow:auto}
+.note{background:#fff8ec;border:1px solid #efd9b0;border-radius:8px;padding:10px 14px;font-size:14px}
+footer{margin-top:40px;color:var(--muted);font-size:13px}
+@media print{details{border:none}details::details-content{content-visibility:visible;display:block}section.finding{break-inside:avoid-page}}
+</style>
+</head>
+<body>
+<header>
+<h1>Example Shop: 3 findings</h1>
+<p><span class="badge">AI-generated</span><span class="badge">unreviewed</span> <span class="meta">Written by AI from the tester's voice and markers; nobody has reviewed it yet.</span></p>
+<dl class="meta"><dt>Page</dt><dd><code>https://shop.example.test/checkout</code></dd><dt>Recorded</dt><dd>2026-12-14 18:24 UTC</dd><dt>Length</dt><dd>0:06.0</dd><dt>Project</dt><dd>Example Shop</dd><dt>Test objective</dt><dd>Check the checkout page before release</dd><dt>Environment</dt><dd>Chrome, staging</dd><dt>Build/commit</dt><dd>build 2026.12.14-rc1</dd></dl>
+<p class="meta">Red outlines and circles were drawn by Annotation Cast from the tester's markers; the original screenshot is linked beside each. Quotes are what the tester said. Summaries and possible causes are AI output and may be wrong.</p>
+</header>
+<main>
+
+<h2 id="overview">Findings</h2>
+<p class="meta">3 findings: 2 with a marker or cited event, 0 uncertain, 1 statement only. Severity and priority are not assessed; decide them during triage.</p>
+<table><caption class="sr-only">Findings overview</caption><thead><tr><th>#</th><th>Finding</th><th>Time</th><th>Evidence</th><th>Screenshots</th></tr></thead><tbody><tr><td>1</td><td><a href="#issue-1">Pay button is clipped at the right edge</a></td><td>0:00.8</td><td><span class="badge supported">Marker or cited event</span></td><td>3</td></tr><tr><td>2</td><td><a href="#issue-2">Promo code field has no label</a></td><td>0:03.1</td><td><span class="badge supported">Marker or cited event</span></td><td>3</td></tr><tr><td>3</td><td><a href="#issue-3">Uneven spacing around the shipping row</a></td><td>0:05.2</td><td><span class="badge incomplete">Statement only</span></td><td>2</td></tr></tbody></table>
+<p class="meta"><strong>Marker or cited event</strong>: a marker or event the analysis cited matches the statement. <strong>Uncertain</strong>: the evidence is ambiguous or the analysis saw only part of the session. <strong>Statement only</strong>: no marker or cited event; screenshots were chosen by time.</p>
+<section class="finding" id="issue-1" aria-labelledby="issue-1-title">
+<div class="head"><h2 id="issue-1-title"><span class="num">#1</span> Pay button is clipped at the right edge</h2><span class="badge supported" title="supported: a cited marker or event matches the statement">Marker or cited event</span></div>
+<p class="meta">0:00.8–0:02.6 · <a href="recording.webm#t=0.775,2.575">Play 0:00.8–0:02.6 in the recording</a> · <code>https://shop.example.test/checkout</code></p>
+<h3>What the tester said</h3><blockquote>The pay button is cut off on the right, I cannot read the whole price.<small>0:00.8–0:02.6</small></blockquote>
+<h3>Summary <span class="label">AI, unreviewed</span></h3><p class="ai">The user reports that the pay button is cut off on the right and the full price is not readable. The marked frame shows the button text truncated at the container edge.</p>
+<h3>Expected behavior</h3><p><span class="meta">Not stated by the tester.</span></p>
+
+<h3>Screenshots</h3><div class="images"><figure class="wide"><div class="pair"><a href="screenshots/annotated/frame-marker-1831-a1-detail.jpg" aria-label="Open close-up full size"><img src="screenshots/annotated/frame-marker-1831-a1-detail.jpg" alt="Close-up of the marked area: Pay button is clipped at the right edge" loading="lazy"></a><a href="screenshots/annotated/frame-marker-1831-a1.jpg" aria-label="Open marked screenshot at 0:01.8"><img src="screenshots/annotated/frame-marker-1831-a1.jpg" alt="Screenshot at 0:01.8; red marking shows the area for: Pay button is clipped at the right edge" loading="lazy"></a></div><figcaption>0:01.8 · The AI used this screenshot as evidence · Red = area the tester marked · <a href="screenshots/frame-marker-1831.jpg">original screenshot 0:01.8 (without marks)</a></figcaption></figure></div><details><summary>More screenshots (2)</summary><div class="images"><figure class="wide"><div class="pair"><a href="screenshots/annotated/frame-intent-1272-a2-detail.jpg" aria-label="Open close-up full size"><img src="screenshots/annotated/frame-intent-1272-a2-detail.jpg" alt="Close-up of the marked area: Pay button is clipped at the right edge" loading="lazy"></a><a href="screenshots/annotated/frame-intent-1272-a2.jpg" aria-label="Open marked screenshot at 0:01.3"><img src="screenshots/annotated/frame-intent-1272-a2.jpg" alt="Screenshot at 0:01.3; red marking shows the area for: Pay button is clipped at the right edge" loading="lazy"></a></div><figcaption>0:01.3 · Taken when the marker was set; the AI did not check it · Red = area the tester marked · <a href="screenshots/frame-intent-1272.jpg">original screenshot 0:01.3 (without marks)</a></figcaption></figure><figure class="wide"><div class="pair"><a href="screenshots/annotated/frame-305-a3-detail.jpg" aria-label="Open close-up full size"><img src="screenshots/annotated/frame-305-a3-detail.jpg" alt="Close-up of the marked area: Pay button is clipped at the right edge" loading="lazy"></a><a href="screenshots/annotated/frame-305-a3.jpg" aria-label="Open marked screenshot at 0:00.3"><img src="screenshots/annotated/frame-305-a3.jpg" alt="Screenshot at 0:00.3; red marking shows the area for: Pay button is clipped at the right edge" loading="lazy"></a></div><figcaption>0:00.3 · Automatic snapshot near the marker; may not show the problem · Red = area the tester marked · <a href="screenshots/frame-305.jpg">original screenshot 0:00.3 (without marks)</a></figcaption></figure></div></details>
+<h3>Possible causes <span class="label">AI hypotheses, unverified</span></h3><ul class="ai"><li>The actions container may clip overflowing content (overflow hidden) at a fixed width.</li></ul>
+<details><summary>Rectangle marker at 0:01.7: page details</summary>
+<dl class="meta"><dt>Marker</dt><dd><code>rect-pay</code></dd><dt>Page</dt><dd><code>https://shop.example.test/checkout</code></dd><dt>Region</dt><dd>x 540, y 520, 300×76 px in a 1280×720 viewport at 1× pixel density</dd></dl>
+<p class="meta">Elements under the marker (search aids, not confirmed source locations):</p><table><caption class="sr-only">Elements under the marker</caption><thead><tr><th>Selector</th><th>Visible label</th><th>Box and measured geometry</th><th>Styles</th></tr></thead><tbody><tr><td><code>button.pay-button</code><br><span class="meta">type=<code>submit</code>, data-testid=<code>pay</code></span></td><td>Pay 95,90 € now</td><td>260×56 at 560,530<br><strong>extends 60 px beyond its parent box on the right</strong></td><td>display: inline-flex<br>overflowX: visible<br>whiteSpace: nowrap<br>padding: 0px 40px<br>fontSize: 22px<br>lineHeight: 56px<br>fontWeight: 700<br>color: rgb(255, 255, 255)</td></tr><tr><td><code>div.checkout-actions</code></td><td>Pay 95,90 € now</td><td>760×80 at 0,520<br><strong>content is wider than its box (scrollWidth 820 exceeds clientWidth 760)</strong></td><td>display: flex<br>overflowX: hidden<br>width: 760px<br>justifyContent: flex-end<br>flexDirection: row<br>gap: 0px<br>padding: 0px<br>fontSize: 16px<br>lineHeight: 24px<br>fontWeight: 400<br>color: rgb(16, 24, 40)</td></tr></tbody></table>
+</details>
+<details><summary>Console messages and failed requests within 5 s (2; not linked to this finding by the analysis)</summary><table><caption class="sr-only">Nearby console messages and failed requests</caption><thead><tr><th>Time</th><th>Kind</th><th>Detail</th></tr></thead><tbody><tr><td>0:01.4</td><td>network</td><td>POST <code>https://shop.example.test/api/cart/total</code> → 500</td></tr><tr><td>0:02.2</td><td>console error</td><td><code>TypeError: Cannot read properties of undefined (reading &#39;total&#39;)</code></td></tr></tbody></table></details>
+
+<p class="meta"><a href="#overview">↑ Overview</a> · <code>issue-1</code></p>
+</section>
+<section class="finding" id="issue-2" aria-labelledby="issue-2-title">
+<div class="head"><h2 id="issue-2-title"><span class="num">#2</span> Promo code field has no label</h2><span class="badge supported" title="supported: a cited marker or event matches the statement">Marker or cited event</span></div>
+<p class="meta">0:03.1–0:04.3 · <a href="recording.webm#t=3.053,4.253">Play 0:03.1–0:04.3 in the recording</a> · <code>https://shop.example.test/checkout</code></p>
+<h3>What the tester said</h3><blockquote>This promo code field has no label, I do not know what to type here.<small>0:03.1–0:04.3</small></blockquote>
+<h3>Summary <span class="label">AI, unreviewed</span></h3><p class="ai">The user says the promo code field has no label and they do not know what to enter.</p>
+<h3>Expected behavior</h3><p><span class="meta">Not stated by the tester.</span></p>
+
+<h3>Screenshots</h3><div class="images"><figure class="wide"><div class="pair"><a href="screenshots/annotated/frame-marker-3560-a4-detail.jpg" aria-label="Open close-up full size"><img src="screenshots/annotated/frame-marker-3560-a4-detail.jpg" alt="Close-up of the marked area: Promo code field has no label" loading="lazy"></a><a href="screenshots/annotated/frame-marker-3560-a4.jpg" aria-label="Open marked screenshot at 0:03.6"><img src="screenshots/annotated/frame-marker-3560-a4.jpg" alt="Screenshot at 0:03.6; red marking shows the area for: Promo code field has no label" loading="lazy"></a></div><figcaption>0:03.6 · Taken when the marker was set; the AI did not check it · Red = area the tester marked · <a href="screenshots/frame-marker-3560.jpg">original screenshot 0:03.6 (without marks)</a></figcaption></figure></div><details><summary>More screenshots (2)</summary><div class="images"><figure class="wide"><div class="pair"><a href="screenshots/annotated/frame-2648-a5-detail.jpg" aria-label="Open close-up full size"><img src="screenshots/annotated/frame-2648-a5-detail.jpg" alt="Close-up of the marked area: Promo code field has no label" loading="lazy"></a><a href="screenshots/annotated/frame-2648-a5.jpg" aria-label="Open marked screenshot at 0:02.6"><img src="screenshots/annotated/frame-2648-a5.jpg" alt="Screenshot at 0:02.6; red marking shows the area for: Promo code field has no label" loading="lazy"></a></div><figcaption>0:02.6 · Automatic snapshot near the marker; may not show the problem · Red = area the tester marked · <a href="screenshots/frame-2648.jpg">original screenshot 0:02.6 (without marks)</a></figcaption></figure><figure class="wide"><div class="pair"><a href="screenshots/annotated/frame-4473-a6-detail.jpg" aria-label="Open close-up full size"><img src="screenshots/annotated/frame-4473-a6-detail.jpg" alt="Close-up of the marked area: Promo code field has no label" loading="lazy"></a><a href="screenshots/annotated/frame-4473-a6.jpg" aria-label="Open marked screenshot at 0:04.5"><img src="screenshots/annotated/frame-4473-a6.jpg" alt="Screenshot at 0:04.5; red marking shows the area for: Promo code field has no label" loading="lazy"></a></div><figcaption>0:04.5 · Automatic snapshot near the marker; may not show the problem · Red = area the tester marked · <a href="screenshots/frame-4473.jpg">original screenshot 0:04.5 (without marks)</a></figcaption></figure></div></details>
+
+<details><summary>Point marker at 0:03.5: page details</summary>
+<dl class="meta"><dt>Marker</dt><dd><code>point-promo</code></dd><dt>Page</dt><dd><code>https://shop.example.test/checkout</code></dd><dt>Position</dt><dd>x 180, y 402 in a 1280×720 viewport at 1× pixel density</dd></dl>
+<p class="meta">Elements under the marker (search aids, not confirmed source locations):</p><table><caption class="sr-only">Elements under the marker</caption><thead><tr><th>Selector</th><th>Visible label</th><th>Box and measured geometry</th><th>Styles</th></tr></thead><tbody><tr><td><code>input#promo</code><br><span class="meta">id=<code>promo</code>, name=<code>promo</code>, type=<code>text</code>, placeholder=<code>XXXX-XXXX</code>, label element: no</span></td><td>–</td><td>300×44 at 32,380</td><td>display: block<br>padding: 10px 12px<br>fontSize: 20px<br>lineHeight: 24px<br>fontWeight: 400<br>color: rgb(152, 162, 179)</td></tr><tr><td><code>form.promo-form</code></td><td>–</td><td>680×64 at 32,370</td><td>display: block<br>padding: 0px<br>fontSize: 16px<br>lineHeight: 24px<br>fontWeight: 400<br>color: rgb(16, 24, 40)</td></tr></tbody></table>
+</details>
+<details><summary>Console messages and failed requests within 5 s (2; not linked to this finding by the analysis)</summary><table><caption class="sr-only">Nearby console messages and failed requests</caption><thead><tr><th>Time</th><th>Kind</th><th>Detail</th></tr></thead><tbody><tr><td>0:01.4</td><td>network</td><td>POST <code>https://shop.example.test/api/cart/total</code> → 500</td></tr><tr><td>0:02.2</td><td>console error</td><td><code>TypeError: Cannot read properties of undefined (reading &#39;total&#39;)</code></td></tr></tbody></table></details>
+
+<p class="meta"><a href="#overview">↑ Overview</a> · <code>issue-2</code></p>
+</section>
+<section class="finding" id="issue-3" aria-labelledby="issue-3-title">
+<div class="head"><h2 id="issue-3-title"><span class="num">#3</span> Uneven spacing around the shipping row</h2><span class="badge incomplete" title="incomplete: no cited marker or event; any images were chosen by time">Statement only</span></div>
+<p class="meta">0:05.2–0:06.0 · <a href="recording.webm#t=5.153,5.996">Play 0:05.2–0:06.0 in the recording</a> · <code>https://shop.example.test/checkout</code></p>
+<h3>What the tester said</h3><blockquote>And the spacing between the shipping row and the others looks uneven. It should be the same as the other rows.<small>0:05.2–0:06.0</small></blockquote>
+<h3>Summary <span class="label">AI, unreviewed</span></h3><p class="ai">The user perceives the spacing between the shipping row and the other rows as uneven.</p>
+<h3>Expected behavior</h3><p>The spacing should be the same as between the other rows.</p>
+
+<h3>Screenshots</h3><div class="images"><figure class="context"><a href="screenshots/frame-5382.jpg"><img src="screenshots/frame-5382.jpg" alt="Unmarked screenshot at 0:05.4" loading="lazy"></a><figcaption>0:05.4 · Automatic snapshot near this time; may not show the problem · No marker drawn in this frame; shown for context</figcaption></figure></div><details><summary>More screenshots (1)</summary><div class="images"><figure class="context"><a href="screenshots/frame-4473.jpg"><img src="screenshots/frame-4473.jpg" alt="Unmarked screenshot at 0:04.5" loading="lazy"></a><figcaption>0:04.5 · Automatic snapshot near this time; may not show the problem · No marker drawn in this frame; shown for context</figcaption></figure></div></details>
+
+
+<details><summary>Console messages and failed requests within 5 s (2; not linked to this finding by the analysis)</summary><table><caption class="sr-only">Nearby console messages and failed requests</caption><thead><tr><th>Time</th><th>Kind</th><th>Detail</th></tr></thead><tbody><tr><td>0:01.4</td><td>network</td><td>POST <code>https://shop.example.test/api/cart/total</code> → 500</td></tr><tr><td>0:02.2</td><td>console error</td><td><code>TypeError: Cannot read properties of undefined (reading &#39;total&#39;)</code></td></tr></tbody></table></details>
+
+<p class="meta"><a href="#overview">↑ Overview</a> · <code>issue-3</code></p>
+</section>
+<details><summary>Markers not used by any finding (1)</summary><p class="meta">Not additional findings. Check them against the transcript if something seems missing.</p><details><summary>Point marker at 0:05.7: page details</summary>
+<dl class="meta"><dt>Marker</dt><dd><code>point-extra</code></dd><dt>Page</dt><dd><code>https://shop.example.test/checkout</code></dd><dt>Position</dt><dd>x 900, y 200 in a 1280×720 viewport at 1× pixel density</dd></dl>
+<p class="meta">No page elements were captured.</p>
+</details></details>
+<details><summary>Console errors and failed requests in the session (2)</summary><p class="meta">Listed by time. They are evidence only where a finding cites them.</p><table><caption class="sr-only">Console errors and failed requests</caption><thead><tr><th>Time</th><th>Kind</th><th>Detail</th></tr></thead><tbody><tr><td>0:01.4</td><td>network</td><td>POST <code>https://shop.example.test/api/cart/total</code> → 500</td></tr><tr><td>0:02.2</td><td>console error</td><td><code>TypeError: Cannot read properties of undefined (reading &#39;total&#39;)</code></td></tr></tbody></table></details>
+
+<details><summary>Full transcript (3 statements)</summary><blockquote>The pay button is cut off on the right, I cannot read the whole price.<small>0:00.8–0:02.6</small></blockquote><blockquote>This promo code field has no label, I do not know what to type here.<small>0:03.1–0:04.3</small></blockquote><blockquote>And the spacing between the shipping row and the others looks uneven. It should be the same as the other rows.<small>0:05.2–0:06.0</small></blockquote></details>
+</main>
+<footer>
+<p>Files: <a href="report.md">report.md</a> (for coding agents), <a href="findings.json">findings.json</a> (structured), <a href="recording.webm">recording.webm</a>. Open in Chrome or Firefox if the recording does not play. To print everything, expand all sections first. Screenshots are samples about every two seconds plus one per marker; short states can be missing. Detected text secrets were removed; audio, images, and the recording were not anonymized. Review before sharing.</p>
+</footer>
+</body>
+</html>

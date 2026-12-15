@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "segments": [
+    {
+      "id": "audio-1-quote-1",
+      "start": 775,
+      "end": 2575,
+      "text": "The pay button is cut off on the right, I cannot read the whole price."
+    },
+    {
+      "id": "audio-1-quote-2",
+      "start": 3053,
+      "end": 4253,
+      "text": "This promo code field has no label, I do not know what to type here."
+    },
+    {
+      "id": "audio-1-quote-3",
+      "start": 5153,
+      "end": 5996,
+      "text": "And the spacing between the shipping row and the others looks uneven. It should be the same as the other rows."
+    }
+  ]
+}

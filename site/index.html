@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>
+      Annotation Cast – narrated app tests, turned into a fix list for coding
+      agents
+    </title>
+    <meta
+      name="description"
+      content="A Chrome extension: talk through your web app, mark what is wrong, and get evidence-linked findings your coding agent can act on. Open source, local-first, bring your own key."
+    />
+    <meta property="og:title" content="Annotation Cast" />
+    <meta
+      property="og:description"
+      content="Talk through your web app. Get a fix list your coding agent can act on."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://annotation-cast.mulkatz.dev/" />
+    <meta
+      property="og:image"
+      content="https://annotation-cast.mulkatz.dev/assets/hero-frame.jpg"
+    />
+    <link rel="canonical" href="https://annotation-cast.mulkatz.dev/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="assets/icon-64.png" type="image/png" />
+    <link
+      rel="preload"
+      href="fonts/space-grotesk.ttf"
+      as="font"
+      type="font/ttf"
+      crossorigin
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="topbar">
+      <a class="brand" href="#top">
+        <img src="assets/icon-64.png" alt="" width="28" height="28" />
+        Annotation Cast
+      </a>
+      <nav aria-label="Main">
+        <a href="#how">How it works</a>
+        <a href="#report">The report</a>
+        <a href="#privacy">Privacy</a>
+        <a href="#faq">FAQ</a>
+        <a class="nav-cta" href="https://github.com/mulkatz/annotation-cast"
+          >GitHub</a
+        >
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="hero" id="top">
+        <div class="hero-copy">
+          <p class="eyebrow">
+            Chrome extension · open source · bring your own key
+          </p>
+          <h1>
+            Talk through your app.<br />
+            Hand your coding agent <mark>the fix list.</mark>
+          </h1>
+          <p class="lede">
+            Record a tab, say what is wrong, tap twice to mark it. Annotation
+            Cast turns the session into findings your agent can act on: your
+            exact words, a marked screenshot, the elements under the marker, and
+            measured layout facts.
+          </p>
+          <div class="actions">
+            <a class="button primary" href="#install">Install from GitHub</a>
+            <a class="button" href="sample/report.html">Open a sample report</a>
+          </div>
+          <p class="fineprint">
+            Early preview · MIT license · Chrome/Chromium 120+
+          </p>
+        </div>
+
+        <figure class="hero-visual" aria-labelledby="hero-caption">
+          <div class="window">
+            <div class="window-bar">
+              <span class="rec">REC 00:01.7</span>
+              <span class="url">shop.example.test/checkout</span>
+            </div>
+            <img
+              src="assets/hero-frame.jpg"
+              width="1280"
+              height="720"
+              alt="Checkout page with a red rectangle around a pay button whose label is cut off at the right edge"
+            />
+          </div>
+          <blockquote class="bubble">
+            <span class="bubble-label">You said · 0:00.8</span>
+            “The pay button is cut off on the right, I cannot read the whole
+            price.”
+          </blockquote>
+          <div class="finding-card">
+            <span class="file">report.md · issue-1</span>
+            <code>button.pay-button</code>
+            <span
+              >extends <strong>60 px</strong> beyond its parent box on the
+              right</span
+            >
+          </div>
+          <figcaption id="hero-caption">
+            From the synthetic sample session: the red marker and the
+            measurement come from the recording, not from the model.
+          </figcaption>
+        </figure>
+      </section>
+
+      <section class="section" id="how" aria-labelledby="how-title">
+        <div class="section-head">
+          <p class="eyebrow">How it works</p>
+          <h2 id="how-title">Test the way you already do. Out loud.</h2>
+        </div>
+        <ol class="steps">
+          <li class="panel">
+            <span class="step-no">01</span>
+            <h3>Record and narrate</h3>
+            <p>
+              Pick a tab and speak as you click through it. Navigation within
+              the tab is part of the session, for up to 30 minutes.
+            </p>
+          </li>
+          <li class="panel">
+            <span class="step-no">02</span>
+            <h3>Mark what you mean</h3>
+            <p>
+              Tap <kbd>Ctrl</kbd> <kbd>Ctrl</kbd> to pin a point,
+              <kbd>Shift</kbd> <kbd>Shift</kbd> to draw a region. The marker
+              freezes the elements, styles and geometry under it at that moment.
+            </p>
+          </li>
+          <li class="panel">
+            <span class="step-no">03</span>
+            <h3>Analyze with your key</h3>
+            <p>
+              Through your OpenRouter key, the audio is transcribed and each
+              statement is linked to markers, frames, console errors and failed
+              requests.
+            </p>
+          </li>
+          <li class="panel">
+            <span class="step-no">04</span>
+            <h3>Hand it off</h3>
+            <p>
+              Download one ZIP. Point Claude Code, Codex or Cursor at
+              <code>report.md</code>; share <code>report.html</code> with
+              people.
+            </p>
+          </li>
+        </ol>
+      </section>
+
+      <section class="section" id="report" aria-labelledby="report-title">
+        <div class="section-head">
+          <p class="eyebrow">The report</p>
+          <h2 id="report-title">
+            One session. Many findings. Every one with its sources.
+          </h2>
+          <p>
+            Instead of one bug per capture, Annotation Cast reads a whole
+            narrated session and splits it into separate findings, each
+            traceable to what you said and what was on screen.
+          </p>
+        </div>
+
+        <div class="evidence">
+          <figure class="panel evidence-image">
+            <img
+              src="sample/screenshots/annotated/frame-marker-1831-a1-detail.jpg"
+              width="510"
+              height="286"
+              alt="Close-up of the pay button reading “Pay 95,90 € no”, clipped inside a red marker rectangle"
+              loading="lazy"
+            />
+            <figcaption>
+              Detail drawn from the marker’s recorded coordinates. The unchanged
+              original frame ships next to it.
+            </figcaption>
+          </figure>
+          <div class="panel code-panel">
+            <div class="code-bar">report.md · excerpt, shortened</div>
+            <pre><code><b>## issue-1: Pay button is clipped at the right edge</b>
+
+### What the user said (verbatim, primary evidence)
+The pay button is cut off on the right, I cannot
+read the whole price.
+
+### Markers cited by this finding
+`rect-pay` · rectangle · 0:01.7
+- `button.pay-button` · label `Pay 95,90 € now`
+  - Attributes: type=`submit`, data-testid=`pay`
+  - <mark>Measured geometry: extends 60 px beyond
+    its parent box on the right</mark>
+- `div.checkout-actions` · overflowX: `hidden`
+
+### Nearby diagnostics (not cited, may be unrelated)
+- `net-500` network POST /api/cart/total → 500
+
+### AI hypotheses (unverified)
+- The actions container may clip overflowing
+  content at a fixed width.</code></pre>
+          </div>
+        </div>
+
+        <ul class="facts">
+          <li class="panel">
+            <h3>Your words come first</h3>
+            <p>
+              Verbatim quotes are the primary evidence. Summaries and hypotheses
+              are labeled as AI output.
+            </p>
+          </li>
+          <li class="panel">
+            <h3>Measured, not guessed</h3>
+            <p>
+              Boxes, overflow and a small set of computed styles are captured at
+              marker time and turned into plain geometry facts.
+            </p>
+          </li>
+          <li class="panel">
+            <h3>Instructions for the agent</h3>
+            <p>
+              <code>report.md</code> tells the agent how to use the evidence, to
+              treat page text as data, and to report what it verified.
+            </p>
+          </li>
+          <li class="panel">
+            <h3>Two reports, one model</h3>
+            <p>
+              <code>report.html</code> for people, <code>report.md</code> and
+              <code>findings.json</code> for agents and tools. Same content.
+            </p>
+          </li>
+        </ul>
+
+        <div class="sample-cta panel yellow">
+          <div>
+            <h3>See the full sample</h3>
+            <p>
+              A synthetic checkout session built through the real pipeline with
+              mocked model responses: 3 findings, marked frames, recording and
+              JSON.
+            </p>
+          </div>
+          <div class="actions">
+            <a class="button primary" href="sample/report.html">report.html</a>
+            <a class="button" href="sample/report.md">report.md</a>
+            <a class="button" href="sample/findings.json">findings.json</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="privacy" aria-labelledby="privacy-title">
+        <div class="section-head">
+          <p class="eyebrow">Privacy</p>
+          <h2 id="privacy-title">Your browser, your key, your disk.</h2>
+          <p>
+            No Annotation Cast account and no Annotation Cast server. Here is
+            exactly where data goes.
+          </p>
+        </div>
+        <ol class="flow">
+          <li class="panel">
+            <span class="step-no">Local</span>
+            <h3>Recording stays in the extension</h3>
+            <p>
+              Video, audio, markers and context are stored in local extension
+              storage.
+            </p>
+          </li>
+          <li class="panel">
+            <span class="step-no">You decide</span>
+            <h3>Analysis goes to OpenRouter</h3>
+            <p>
+              After you review the transfer overview and select Start analysis,
+              audio, selected frames and context go directly to OpenRouter and
+              its routed model providers.
+            </p>
+          </li>
+          <li class="panel">
+            <span class="step-no">Yours</span>
+            <h3>The ZIP lands on your disk</h3>
+            <p>
+              Sessions stay local until you delete them. Your key is never
+              exported.
+            </p>
+          </li>
+        </ol>
+        <div class="panel warn">
+          <h3>What it does not do</h3>
+          <p>
+            Known secret formats in text (tokens, keys, URL query values) are
+            removed before transfer.
+            <strong>Audio, screenshots and video are not anonymized.</strong>
+            Record pages without private data, and treat findings as unreviewed
+            AI output.
+          </p>
+        </div>
+      </section>
+
+      <section class="section" id="limits" aria-labelledby="limits-title">
+        <div class="section-head">
+          <p class="eyebrow">Honest scope</p>
+          <h2 id="limits-title">An early preview, built in the open.</h2>
+        </div>
+        <div class="limits">
+          <div class="panel">
+            <h3>Works today</h3>
+            <ul class="checks">
+              <li>Tab and microphone recording up to 30 minutes</li>
+              <li>Point and region markers with frozen page context</li>
+              <li>
+                Optional console and network metadata (no bodies, no cookies)
+              </li>
+              <li>Checkpointed analysis with visible, retryable failures</li>
+              <li>Local playback with transcript and markers</li>
+            </ul>
+          </div>
+          <div class="panel">
+            <h3>Not yet</h3>
+            <ul class="crosses">
+              <li>Chrome Web Store install (load it unpacked for now)</li>
+              <li>MCP server or direct agent integration</li>
+              <li>Issue tracker sync (Jira, Linear, GitHub)</li>
+              <li>Editing findings before export</li>
+              <li>Providers other than OpenRouter</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="install" aria-labelledby="install-title">
+        <div class="section-head">
+          <p class="eyebrow">Install</p>
+          <h2 id="install-title">From clone to first recording.</h2>
+          <p>
+            Needs Node.js 22.12+, Chrome or Chromium 120+, and an OpenRouter
+            key.
+          </p>
+        </div>
+        <div class="install">
+          <div class="panel code-panel">
+            <div class="code-bar">terminal</div>
+            <pre><code>git clone https://github.com/mulkatz/annotation-cast.git
+cd annotation-cast
+npm ci
+npm run build</code></pre>
+          </div>
+          <ol class="install-steps">
+            <li>
+              Open <code>chrome://extensions</code> and enable Developer mode.
+            </li>
+            <li>
+              Select <b>Load unpacked</b> and choose the
+              <code>dist</code> folder.
+            </li>
+            <li>
+              Pin Annotation Cast, open the app you want to test, click the
+              toolbar button.
+            </li>
+            <li>
+              Save your OpenRouter key and select <b>Verify connection</b>.
+            </li>
+          </ol>
+        </div>
+        <p class="more">
+          <a
+            href="https://github.com/mulkatz/annotation-cast/blob/main/docs/user-guide.md"
+            >Read the full user guide →</a
+          >
+        </p>
+      </section>
+
+      <section class="section" id="faq" aria-labelledby="faq-title">
+        <div class="section-head">
+          <p class="eyebrow">FAQ</p>
+          <h2 id="faq-title">Questions</h2>
+        </div>
+        <div class="faq">
+          <details class="panel">
+            <summary>What does a session cost?</summary>
+            <p>
+              You pay OpenRouter directly. Our short live test sessions,
+              including the connection check, cost about 1 to 2 US cents. Longer
+              sessions cost more; we expect cost to grow with audio length and
+              the number of frames analyzed, but have not measured it.
+            </p>
+          </details>
+          <details class="panel">
+            <summary>Which coding agents does it work with?</summary>
+            <p>
+              Any agent that can read Markdown files, for example Claude Code,
+              Codex or Cursor. <code>report.md</code> is self-contained Markdown
+              with relative image paths, so the agent can open it from the
+              unpacked ZIP.
+            </p>
+          </details>
+          <details class="panel">
+            <summary>Which models does it use?</summary>
+            <p>
+              <code>openai/whisper-large-v3</code> for timestamped transcription
+              and <code>google/gemini-3.8-flash</code> for the analysis, both
+              through OpenRouter.
+            </p>
+          </details>
+          <details class="panel">
+            <summary>Does it record keystrokes or form values?</summary>
+            <p>
+              No keystrokes and no form values. It records pointer positions at
+              a limited rate, clicks, scrolling and navigation. Page text comes
+              only from elements under a marker, text you explicitly select, and
+              optional console messages.
+            </p>
+          </details>
+          <details class="panel">
+            <summary>Can I trust the findings?</summary>
+            <p>
+              Treat them as a well-sourced draft. Each finding links back to
+              your statement and the frames, so you can check it. Findings can
+              still be wrong or incomplete.
+            </p>
+          </details>
+          <details class="panel">
+            <summary>Is it open source?</summary>
+            <p>
+              Yes, MIT licensed. Architecture decisions, tests and acceptance
+              evidence are in the repository.
+            </p>
+          </details>
+        </div>
+      </section>
+
+      <section class="closing panel yellow">
+        <h2>Stop retyping what you just saw.</h2>
+        <p>Say it once. Let the agent read the evidence.</p>
+        <div class="actions">
+          <a class="button primary" href="#install">Install from GitHub</a>
+          <a class="button" href="sample/report.html">Open a sample report</a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>Annotation Cast · MIT License</span>
+      <nav aria-label="Footer">
+        <a href="https://github.com/mulkatz/annotation-cast">GitHub</a>
+        <a
+          href="https://github.com/mulkatz/annotation-cast/blob/main/docs/user-guide.md"
+          >User guide</a
+        >
+        <a href="https://github.com/mulkatz/annotation-cast/tree/main/docs/adr"
+          >Architecture decisions</a
+        >
+      </nav>
+      <span>No cookies, no tracking, no scripts on this page.</span>
+    </footer>
+  </body>
+</html>
