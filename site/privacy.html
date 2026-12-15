@@ -122,7 +122,8 @@
             the session or remove the extension. Your API key is stored in the
             extension's local settings storage, which web pages cannot access.
             When you download a ZIP export, that file is saved to your disk and
-            is under your control.
+            is under your control. Local data is not separately encrypted beyond
+            the protection of your operating system and Chrome profile.
           </p>
 
           <h2>What is transmitted, and to whom</h2>
@@ -150,7 +151,21 @@
             for that purpose. OpenRouter and the routed providers process the
             data under their own terms and privacy policies, including their
             retention rules and your OpenRouter account settings. The complete
-            tab video is not sent.
+            tab video is not sent. The providers serving a model can vary per
+            request; your OpenRouter account settings let you restrict providers
+            and their data retention.
+          </p>
+          <p>
+            All requests to OpenRouter use HTTPS (TLS). The extension's content
+            security policy allows network connections only to
+            <code>openrouter.ai</code>.
+          </p>
+          <p>
+            The developer of Annotation Cast does not receive, access or store
+            any data processed by the extension and is therefore not a
+            controller of it. When you start an analysis, you send the data to
+            OpenRouter under your own account; for that processing, OpenRouter
+            and the routed providers are responsible under their terms.
           </p>
           <p>
             When you select <strong>Verify connection</strong>, the extension
@@ -190,7 +205,10 @@
             >
             Anything visible on screen or spoken aloud can be part of the data
             sent for analysis and of the export. Record only pages that do not
-            show data you are not allowed to share.
+            show data you are not allowed to share. Recordings can contain
+            personal data of other people that is visible on screen or audible;
+            you are responsible for having a legal basis to record and transfer
+            it.
           </p>
 
           <h2>Your control</h2>
@@ -215,6 +233,26 @@
               Chrome's extension settings.
             </li>
           </ul>
+          <p>
+            Because data stays on your device, you can view and delete it
+            yourself in the extension. For data you sent to OpenRouter, exercise
+            your rights with OpenRouter under its
+            <a href="https://openrouter.ai/privacy">privacy policy</a>. You may
+            also lodge a complaint with a data protection supervisory authority.
+            Annotation Cast is a developer tool and is not directed at children
+            under 16.
+          </p>
+
+          <h2>This website</h2>
+          <p>
+            This site is served by Cloudflare, Inc. It sets no cookies and runs
+            no scripts or analytics. Cloudflare processes technical connection
+            data (IP address, request time, requested URL, user agent) to
+            deliver and protect the site, based on the legitimate interest in
+            operating it securely (Art. 6(1)(f) GDPR). This can involve a
+            transfer to the United States under the EU-US Data Privacy
+            Framework.
+          </p>
 
           <h2>Chrome Web Store Limited Use</h2>
           <p>
@@ -230,11 +268,15 @@
           <h2>Changes and contact</h2>
           <p>
             Changes to this policy are published on this page with a new
-            effective date; earlier versions are in the public repository.
-            Questions and requests:
+            effective date; earlier versions are in the
+            <a
+              href="https://github.com/mulkatz/annotation-cast/commits/main/site/privacy.html"
+              >history of this page</a
+            >. General questions:
             <a href="https://github.com/mulkatz/annotation-cast/issues"
               >GitHub issues</a
-            >.
+            >
+            (public; do not post personal data there).
           </p>
         </div>
       </section>

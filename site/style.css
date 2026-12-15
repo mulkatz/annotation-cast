@@ -674,3 +674,7 @@ main {
 .footer nav {
   flex-wrap: wrap;
 }
+.footer .limited-use {
+  flex-basis: 100%;
+  margin: 0;
+}
