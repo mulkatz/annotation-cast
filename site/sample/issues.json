@@ -7,12 +7,12 @@
       "id": "issue-1",
       "title": "Pay button is clipped at the right edge",
       "description": "The user reports that the pay button is cut off on the right and the full price is not readable. The marked frame shows the button text truncated at the container edge.",
-      "start": 775,
-      "end": 2575,
+      "start": 792,
+      "end": 2592,
       "page": "https://shop.example.test/checkout",
       "evidenceIds": [
         "rect-pay",
-        "frame-marker-1831"
+        "frame-marker-1848"
       ],
       "quoteIds": [
         "audio-1-quote-1"
@@ -28,8 +28,8 @@
       "id": "issue-2",
       "title": "Promo code field has no label",
       "description": "The user says the promo code field has no label and they do not know what to enter.",
-      "start": 3053,
-      "end": 4253,
+      "start": 3059,
+      "end": 4259,
       "page": "https://shop.example.test/checkout",
       "evidenceIds": [
         "point-promo"
@@ -46,8 +46,8 @@
       "id": "issue-3",
       "title": "Uneven spacing around the shipping row",
       "description": "The user perceives the spacing between the shipping row and the other rows as uneven.",
-      "start": 5153,
-      "end": 5996,
+      "start": 5159,
+      "end": 5999,
       "page": "https://shop.example.test/checkout",
       "evidenceIds": [],
       "quoteIds": [
@@ -64,48 +64,48 @@
       "issueId": "issue-1",
       "frames": [
         {
-          "frameId": "frame-marker-1831",
-          "path": "screenshots/frame-marker-1831.jpg",
-          "time": 1831,
+          "frameId": "frame-marker-1848",
+          "path": "screenshots/frame-marker-1848.jpg",
+          "time": 1848,
           "provenance": "model-cited",
           "annotations": [
             {
               "markerId": "rect-pay",
               "status": "drawn",
-              "path": "screenshots/annotated/frame-marker-1831-a1.jpg",
-              "detailPath": "screenshots/annotated/frame-marker-1831-a1-detail.jpg"
+              "path": "screenshots/annotated/frame-marker-1848-a1.jpg",
+              "detailPath": "screenshots/annotated/frame-marker-1848-a1-detail.jpg"
             }
           ]
         },
         {
-          "frameId": "frame-intent-1272",
-          "path": "screenshots/frame-intent-1272.jpg",
-          "time": 1272,
+          "frameId": "frame-intent-1285",
+          "path": "screenshots/frame-intent-1285.jpg",
+          "time": 1285,
           "provenance": "marker-frame",
           "anchorId": "rect-pay",
-          "anchorTime": 1675,
+          "anchorTime": 1692,
           "annotations": [
             {
               "markerId": "rect-pay",
               "status": "drawn",
-              "path": "screenshots/annotated/frame-intent-1272-a2.jpg",
-              "detailPath": "screenshots/annotated/frame-intent-1272-a2-detail.jpg"
+              "path": "screenshots/annotated/frame-intent-1285-a2.jpg",
+              "detailPath": "screenshots/annotated/frame-intent-1285-a2-detail.jpg"
             }
           ]
         },
         {
-          "frameId": "frame-305",
-          "path": "screenshots/frame-305.jpg",
-          "time": 305,
+          "frameId": "frame-308",
+          "path": "screenshots/frame-308.jpg",
+          "time": 308,
           "provenance": "marker-context",
-          "anchorTime": 1675,
+          "anchorTime": 1692,
           "anchorId": "rect-pay",
           "annotations": [
             {
               "markerId": "rect-pay",
               "status": "drawn",
-              "path": "screenshots/annotated/frame-305-a3.jpg",
-              "detailPath": "screenshots/annotated/frame-305-a3-detail.jpg"
+              "path": "screenshots/annotated/frame-308-a3.jpg",
+              "detailPath": "screenshots/annotated/frame-308-a3-detail.jpg"
             }
           ]
         }
@@ -115,34 +115,34 @@
       "issueId": "issue-2",
       "frames": [
         {
-          "frameId": "frame-marker-3560",
-          "path": "screenshots/frame-marker-3560.jpg",
-          "time": 3560,
+          "frameId": "frame-marker-3565",
+          "path": "screenshots/frame-marker-3565.jpg",
+          "time": 3565,
           "provenance": "marker-frame",
           "anchorId": "point-promo",
-          "anchorTime": 3453,
+          "anchorTime": 3459,
           "annotations": [
             {
               "markerId": "point-promo",
               "status": "drawn",
-              "path": "screenshots/annotated/frame-marker-3560-a4.jpg",
-              "detailPath": "screenshots/annotated/frame-marker-3560-a4-detail.jpg"
+              "path": "screenshots/annotated/frame-marker-3565-a4.jpg",
+              "detailPath": "screenshots/annotated/frame-marker-3565-a4-detail.jpg"
             }
           ]
         },
         {
-          "frameId": "frame-2648",
-          "path": "screenshots/frame-2648.jpg",
-          "time": 2648,
+          "frameId": "frame-2656",
+          "path": "screenshots/frame-2656.jpg",
+          "time": 2656,
           "provenance": "marker-context",
-          "anchorTime": 3453,
+          "anchorTime": 3459,
           "anchorId": "point-promo",
           "annotations": [
             {
               "markerId": "point-promo",
               "status": "drawn",
-              "path": "screenshots/annotated/frame-2648-a5.jpg",
-              "detailPath": "screenshots/annotated/frame-2648-a5-detail.jpg"
+              "path": "screenshots/annotated/frame-2656-a5.jpg",
+              "detailPath": "screenshots/annotated/frame-2656-a5-detail.jpg"
             }
           ]
         },
@@ -151,7 +151,7 @@
           "path": "screenshots/frame-4473.jpg",
           "time": 4473,
           "provenance": "marker-context",
-          "anchorTime": 3453,
+          "anchorTime": 3459,
           "anchorId": "point-promo",
           "annotations": [
             {
@@ -168,11 +168,11 @@
       "issueId": "issue-3",
       "frames": [
         {
-          "frameId": "frame-5382",
-          "path": "screenshots/frame-5382.jpg",
-          "time": 5382,
+          "frameId": "frame-5385",
+          "path": "screenshots/frame-5385.jpg",
+          "time": 5385,
           "provenance": "finding-context",
-          "anchorTime": 5153,
+          "anchorTime": 5159,
           "annotations": []
         },
         {
@@ -180,7 +180,7 @@
           "path": "screenshots/frame-4473.jpg",
           "time": 4473,
           "provenance": "finding-context",
-          "anchorTime": 5153,
+          "anchorTime": 5159,
           "annotations": []
         }
       ]

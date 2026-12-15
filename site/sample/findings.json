@@ -4,8 +4,8 @@
   "reviewed": false,
   "session": {
     "url": "https://shop.example.test/checkout",
-    "recordedAt": 1797272648751,
-    "durationMs": 5996,
+    "recordedAt": 1797335828922,
+    "durationMs": 6000,
     "findingCount": 3,
     "frameCount": 7,
     "diagnostics": true,
@@ -24,7 +24,7 @@
     "items": [
       {
         "id": "net-500",
-        "timeMs": 1375,
+        "timeMs": 1392,
         "url": "https://shop.example.test/api/cart/total",
         "kind": "network",
         "method": "POST",
@@ -32,7 +32,7 @@
       },
       {
         "id": "err-1",
-        "timeMs": 2175,
+        "timeMs": 2192,
         "url": "",
         "kind": "console",
         "level": "error",
@@ -55,20 +55,20 @@
       "title": "Pay button is clipped at the right edge",
       "aiSummary": "The user reports that the pay button is cut off on the right and the full price is not readable. The marked frame shows the button text truncated at the container edge.",
       "association": "supported",
-      "startMs": 775,
-      "endMs": 2575,
+      "startMs": 792,
+      "endMs": 2592,
       "page": "https://shop.example.test/checkout",
       "recording": {
         "path": "recording.webm",
-        "startSeconds": 0.775,
-        "endSeconds": 2.575,
-        "link": "recording.webm#t=0.775,2.575"
+        "startSeconds": 0.792,
+        "endSeconds": 2.592,
+        "link": "recording.webm#t=0.792,2.592"
       },
       "statements": [
         {
           "id": "audio-1-quote-1",
-          "startMs": 775,
-          "endMs": 2575,
+          "startMs": 792,
+          "endMs": 2592,
           "text": "The pay button is cut off on the right, I cannot read the whole price."
         }
       ],
@@ -81,7 +81,7 @@
         {
           "id": "rect-pay",
           "type": "rectangle",
-          "timeMs": 1675,
+          "timeMs": 1692,
           "url": "https://shop.example.test/checkout",
           "region": {
             "x": 540,
@@ -109,8 +109,8 @@
             "systemPreference": null
           },
           "frameIds": [
-            "frame-intent-1272",
-            "frame-marker-1831"
+            "frame-intent-1285",
+            "frame-marker-1848"
           ],
           "elements": [
             {
@@ -179,56 +179,56 @@
       ],
       "images": [
         {
-          "frameId": "frame-marker-1831",
-          "timeMs": 1831,
+          "frameId": "frame-marker-1848",
+          "timeMs": 1848,
           "provenance": "model-cited",
           "capture": "marker",
           "anchorId": null,
           "capturedForMarkers": [
             "rect-pay"
           ],
-          "original": "screenshots/frame-marker-1831.jpg",
+          "original": "screenshots/frame-marker-1848.jpg",
           "markings": [
             {
               "markerId": "rect-pay",
-              "annotated": "screenshots/annotated/frame-marker-1831-a1.jpg",
-              "detail": "screenshots/annotated/frame-marker-1831-a1-detail.jpg"
+              "annotated": "screenshots/annotated/frame-marker-1848-a1.jpg",
+              "detail": "screenshots/annotated/frame-marker-1848-a1-detail.jpg"
             }
           ],
           "notDrawn": []
         },
         {
-          "frameId": "frame-intent-1272",
-          "timeMs": 1272,
+          "frameId": "frame-intent-1285",
+          "timeMs": 1285,
           "provenance": "marker-frame",
           "capture": "before-drawing",
           "anchorId": "rect-pay",
           "capturedForMarkers": [
             "rect-pay"
           ],
-          "original": "screenshots/frame-intent-1272.jpg",
+          "original": "screenshots/frame-intent-1285.jpg",
           "markings": [
             {
               "markerId": "rect-pay",
-              "annotated": "screenshots/annotated/frame-intent-1272-a2.jpg",
-              "detail": "screenshots/annotated/frame-intent-1272-a2-detail.jpg"
+              "annotated": "screenshots/annotated/frame-intent-1285-a2.jpg",
+              "detail": "screenshots/annotated/frame-intent-1285-a2-detail.jpg"
             }
           ],
           "notDrawn": []
         },
         {
-          "frameId": "frame-305",
-          "timeMs": 305,
+          "frameId": "frame-308",
+          "timeMs": 308,
           "provenance": "marker-context",
           "capture": "sampled",
           "anchorId": "rect-pay",
           "capturedForMarkers": [],
-          "original": "screenshots/frame-305.jpg",
+          "original": "screenshots/frame-308.jpg",
           "markings": [
             {
               "markerId": "rect-pay",
-              "annotated": "screenshots/annotated/frame-305-a3.jpg",
-              "detail": "screenshots/annotated/frame-305-a3-detail.jpg"
+              "annotated": "screenshots/annotated/frame-308-a3.jpg",
+              "detail": "screenshots/annotated/frame-308-a3-detail.jpg"
             }
           ],
           "notDrawn": []
@@ -238,7 +238,7 @@
       "nearbyDiagnostics": [
         {
           "id": "net-500",
-          "timeMs": 1375,
+          "timeMs": 1392,
           "offsetMs": 600,
           "url": "https://shop.example.test/api/cart/total",
           "kind": "network",
@@ -247,7 +247,7 @@
         },
         {
           "id": "err-1",
-          "timeMs": 2175,
+          "timeMs": 2192,
           "offsetMs": 1400,
           "url": "",
           "kind": "console",
@@ -270,20 +270,20 @@
       "title": "Promo code field has no label",
       "aiSummary": "The user says the promo code field has no label and they do not know what to enter.",
       "association": "supported",
-      "startMs": 3053,
-      "endMs": 4253,
+      "startMs": 3059,
+      "endMs": 4259,
       "page": "https://shop.example.test/checkout",
       "recording": {
         "path": "recording.webm",
-        "startSeconds": 3.053,
-        "endSeconds": 4.253,
-        "link": "recording.webm#t=3.053,4.253"
+        "startSeconds": 3.059,
+        "endSeconds": 4.259,
+        "link": "recording.webm#t=3.059,4.259"
       },
       "statements": [
         {
           "id": "audio-1-quote-2",
-          "startMs": 3053,
-          "endMs": 4253,
+          "startMs": 3059,
+          "endMs": 4259,
           "text": "This promo code field has no label, I do not know what to type here."
         }
       ],
@@ -294,7 +294,7 @@
         {
           "id": "point-promo",
           "type": "point",
-          "timeMs": 3453,
+          "timeMs": 3459,
           "url": "https://shop.example.test/checkout",
           "region": {
             "x": 180,
@@ -322,7 +322,7 @@
             "systemPreference": null
           },
           "frameIds": [
-            "frame-marker-3560"
+            "frame-marker-3565"
           ],
           "elements": [
             {
@@ -382,37 +382,37 @@
       ],
       "images": [
         {
-          "frameId": "frame-marker-3560",
-          "timeMs": 3560,
+          "frameId": "frame-marker-3565",
+          "timeMs": 3565,
           "provenance": "marker-frame",
           "capture": "marker",
           "anchorId": "point-promo",
           "capturedForMarkers": [
             "point-promo"
           ],
-          "original": "screenshots/frame-marker-3560.jpg",
+          "original": "screenshots/frame-marker-3565.jpg",
           "markings": [
             {
               "markerId": "point-promo",
-              "annotated": "screenshots/annotated/frame-marker-3560-a4.jpg",
-              "detail": "screenshots/annotated/frame-marker-3560-a4-detail.jpg"
+              "annotated": "screenshots/annotated/frame-marker-3565-a4.jpg",
+              "detail": "screenshots/annotated/frame-marker-3565-a4-detail.jpg"
             }
           ],
           "notDrawn": []
         },
         {
-          "frameId": "frame-2648",
-          "timeMs": 2648,
+          "frameId": "frame-2656",
+          "timeMs": 2656,
           "provenance": "marker-context",
           "capture": "sampled",
           "anchorId": "point-promo",
           "capturedForMarkers": [],
-          "original": "screenshots/frame-2648.jpg",
+          "original": "screenshots/frame-2656.jpg",
           "markings": [
             {
               "markerId": "point-promo",
-              "annotated": "screenshots/annotated/frame-2648-a5.jpg",
-              "detail": "screenshots/annotated/frame-2648-a5-detail.jpg"
+              "annotated": "screenshots/annotated/frame-2656-a5.jpg",
+              "detail": "screenshots/annotated/frame-2656-a5-detail.jpg"
             }
           ],
           "notDrawn": []
@@ -439,8 +439,8 @@
       "nearbyDiagnostics": [
         {
           "id": "net-500",
-          "timeMs": 1375,
-          "offsetMs": -1678,
+          "timeMs": 1392,
+          "offsetMs": -1667,
           "url": "https://shop.example.test/api/cart/total",
           "kind": "network",
           "method": "POST",
@@ -448,8 +448,8 @@
         },
         {
           "id": "err-1",
-          "timeMs": 2175,
-          "offsetMs": -878,
+          "timeMs": 2192,
+          "offsetMs": -867,
           "url": "",
           "kind": "console",
           "level": "error",
@@ -471,20 +471,20 @@
       "title": "Uneven spacing around the shipping row",
       "aiSummary": "The user perceives the spacing between the shipping row and the other rows as uneven.",
       "association": "incomplete",
-      "startMs": 5153,
-      "endMs": 5996,
+      "startMs": 5159,
+      "endMs": 5999,
       "page": "https://shop.example.test/checkout",
       "recording": {
         "path": "recording.webm",
-        "startSeconds": 5.153,
-        "endSeconds": 5.996,
-        "link": "recording.webm#t=5.153,5.996"
+        "startSeconds": 5.159,
+        "endSeconds": 5.999,
+        "link": "recording.webm#t=5.159,5.999"
       },
       "statements": [
         {
           "id": "audio-1-quote-3",
-          "startMs": 5153,
-          "endMs": 5996,
+          "startMs": 5159,
+          "endMs": 5999.600000023842,
           "text": "And the spacing between the shipping row and the others looks uneven. It should be the same as the other rows."
         }
       ],
@@ -494,13 +494,13 @@
       "markers": [],
       "images": [
         {
-          "frameId": "frame-5382",
-          "timeMs": 5382,
+          "frameId": "frame-5385",
+          "timeMs": 5385,
           "provenance": "finding-context",
           "capture": "sampled",
           "anchorId": null,
           "capturedForMarkers": [],
-          "original": "screenshots/frame-5382.jpg",
+          "original": "screenshots/frame-5385.jpg",
           "markings": [],
           "notDrawn": []
         },
@@ -520,8 +520,8 @@
       "nearbyDiagnostics": [
         {
           "id": "net-500",
-          "timeMs": 1375,
-          "offsetMs": -3778,
+          "timeMs": 1392,
+          "offsetMs": -3767,
           "url": "https://shop.example.test/api/cart/total",
           "kind": "network",
           "method": "POST",
@@ -529,8 +529,8 @@
         },
         {
           "id": "err-1",
-          "timeMs": 2175,
-          "offsetMs": -2978,
+          "timeMs": 2192,
+          "offsetMs": -2967,
           "url": "",
           "kind": "console",
           "level": "error",
@@ -552,7 +552,7 @@
     {
       "id": "point-extra",
       "type": "point",
-      "timeMs": 5696,
+      "timeMs": 5700,
       "url": "https://shop.example.test/checkout",
       "region": {
         "x": 900,
@@ -589,20 +589,20 @@
   "transcript": [
     {
       "id": "audio-1-quote-1",
-      "startMs": 775,
-      "endMs": 2575,
+      "startMs": 792,
+      "endMs": 2592,
       "text": "The pay button is cut off on the right, I cannot read the whole price."
     },
     {
       "id": "audio-1-quote-2",
-      "startMs": 3053,
-      "endMs": 4253,
+      "startMs": 3059,
+      "endMs": 4259,
       "text": "This promo code field has no label, I do not know what to type here."
     },
     {
       "id": "audio-1-quote-3",
-      "startMs": 5153,
-      "endMs": 5996,
+      "startMs": 5159,
+      "endMs": 5999.600000023842,
       "text": "And the spacing between the shipping row and the others looks uneven. It should be the same as the other rows."
     }
   ]

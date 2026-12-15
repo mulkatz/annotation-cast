@@ -18,7 +18,7 @@ Read this file; use `findings.json` (schema version 2, same content) for tooling
 ## Session
 
 - Initial page: `https://shop.example.test/checkout`
-- Duration: 0:06.0 (5996 ms) · Findings: 3 · Sampled frames: 7
+- Duration: 0:06.0 (6000 ms) · Findings: 3 · Sampled frames: 7
 - Models: `openai/whisper-large-v3` (transcription), `google/gemini-3.8-flash` (analysis)
 - Diagnostics: enabled; coverage may be incomplete
 - Project: Example Shop
@@ -37,12 +37,12 @@ Read this file; use `findings.json` (schema version 2, same content) for tooling
 ## issue-1: Pay button is clipped at the right edge
 
 - Association: supported: a cited marker or event matches the statement
-- Time: 0:00.8–0:02.6 (775–2575 ms) · Recording: [recording.webm#t=0.775,2.575](recording.webm#t=0.775,2.575)
+- Time: 0:00.8–0:02.6 (792–2592 ms) · Recording: [recording.webm#t=0.792,2.592](recording.webm#t=0.792,2.592)
 - Page: `https://shop.example.test/checkout`
 
 ### What the user said (verbatim, primary evidence)
 
-`audio-1-quote-1` · 0:00.8–0:02.6 (775–2575 ms)
+`audio-1-quote-1` · 0:00.8–0:02.6 (792–2592 ms)
 
 ```text
 The pay button is cut off on the right, I cannot read the whole price.
@@ -62,12 +62,12 @@ No steps were narrated. Open the page URL and use the marker time in the recordi
 
 ### Markers cited by this finding
 
-#### `rect-pay` · rectangle · 0:01.7 (1675 ms)
+#### `rect-pay` · rectangle · 0:01.7 (1692 ms)
 
 - URL: `https://shop.example.test/checkout`
 - Region (CSS px in viewport): x=540 y=520 width=300 height=76
 - Viewport: 1280×720 CSS px, scroll x=0 y=0, devicePixelRatio 1
-- Frames captured for this marker: `frame-intent-1272`, `frame-marker-1831`
+- Frames captured for this marker: `frame-intent-1285`, `frame-marker-1848`
 
 Elements under the marker at marker time: for each sampled point, the element under it, then up to two ancestors; repeats are omitted. Selectors are search aids, not confirmed source locations.
 
@@ -81,24 +81,24 @@ Elements under the marker at marker time: for each sampled point, the element un
 
 ### Images
 
-- `frame-marker-1831` at 0:01.8 (1831 ms) · `model-cited`: Cited by the analysis model as visual support · capture `marker`: captured when the marker was set for `rect-pay`
-  - Original (unchanged): screenshots/frame-marker-1831.jpg
-  - Marked copy for `rect-pay`: screenshots/annotated/frame-marker-1831-a1.jpg (red = the user's marker, drawn by Annotation Cast; not part of the page)
-    - Detail around the marker: screenshots/annotated/frame-marker-1831-a1-detail.jpg
+- `frame-marker-1848` at 0:01.8 (1848 ms) · `model-cited`: Cited by the analysis model as visual support · capture `marker`: captured when the marker was set for `rect-pay`
+  - Original (unchanged): screenshots/frame-marker-1848.jpg
+  - Marked copy for `rect-pay`: screenshots/annotated/frame-marker-1848-a1.jpg (red = the user's marker, drawn by Annotation Cast; not part of the page)
+    - Detail around the marker: screenshots/annotated/frame-marker-1848-a1-detail.jpg
 
-- `frame-intent-1272` at 0:01.3 (1272 ms) · `marker-frame`: Captured at the marker; shows the page at that moment, not model-verified · capture `before-drawing`: captured when the user started drawing, before the rectangle; hover states are kept for `rect-pay` · anchor `rect-pay`
-  - Original (unchanged): screenshots/frame-intent-1272.jpg
-  - Marked copy for `rect-pay`: screenshots/annotated/frame-intent-1272-a2.jpg (red = the user's marker, drawn by Annotation Cast; not part of the page)
-    - Detail around the marker: screenshots/annotated/frame-intent-1272-a2-detail.jpg
+- `frame-intent-1285` at 0:01.3 (1285 ms) · `marker-frame`: Captured at the marker; shows the page at that moment, not model-verified · capture `before-drawing`: captured when the user started drawing, before the rectangle; hover states are kept for `rect-pay` · anchor `rect-pay`
+  - Original (unchanged): screenshots/frame-intent-1285.jpg
+  - Marked copy for `rect-pay`: screenshots/annotated/frame-intent-1285-a2.jpg (red = the user's marker, drawn by Annotation Cast; not part of the page)
+    - Detail around the marker: screenshots/annotated/frame-intent-1285-a2-detail.jpg
 
-- `frame-305` at 0:00.3 (305 ms) · `marker-context`: Nearby frame chosen by time; not confirmed visual evidence · capture `sampled`: periodic sample · anchor `rect-pay`
-  - Original (unchanged): screenshots/frame-305.jpg
-  - Marked copy for `rect-pay`: screenshots/annotated/frame-305-a3.jpg (red = the user's marker, drawn by Annotation Cast; not part of the page)
-    - Detail around the marker: screenshots/annotated/frame-305-a3-detail.jpg
+- `frame-308` at 0:00.3 (308 ms) · `marker-context`: Nearby frame chosen by time; not confirmed visual evidence · capture `sampled`: periodic sample · anchor `rect-pay`
+  - Original (unchanged): screenshots/frame-308.jpg
+  - Marked copy for `rect-pay`: screenshots/annotated/frame-308-a3.jpg (red = the user's marker, drawn by Annotation Cast; not part of the page)
+    - Detail around the marker: screenshots/annotated/frame-308-a3-detail.jpg
 
 ### Nearby diagnostics (not cited; listed by time only, may be unrelated)
 
-IDs refer to the session list under "Console errors and failed requests" or, beyond its limit, to events.json. Offsets are relative to the finding start (775 ms).
+IDs refer to the session list under "Console errors and failed requests" or, beyond its limit, to events.json. Offsets are relative to the finding start (792 ms).
 
 - `net-500` +600 ms · network POST `https://shop.example.test/api/cart/total` → 500
 - `err-1` +1400 ms · console error `TypeError: Cannot read properties of undefined (reading 'total')`
@@ -110,12 +110,12 @@ IDs refer to the session list under "Console errors and failed requests" or, bey
 ## issue-2: Promo code field has no label
 
 - Association: supported: a cited marker or event matches the statement
-- Time: 0:03.1–0:04.3 (3053–4253 ms) · Recording: [recording.webm#t=3.053,4.253](recording.webm#t=3.053,4.253)
+- Time: 0:03.1–0:04.3 (3059–4259 ms) · Recording: [recording.webm#t=3.059,4.259](recording.webm#t=3.059,4.259)
 - Page: `https://shop.example.test/checkout`
 
 ### What the user said (verbatim, primary evidence)
 
-`audio-1-quote-2` · 0:03.1–0:04.3 (3053–4253 ms)
+`audio-1-quote-2` · 0:03.1–0:04.3 (3059–4259 ms)
 
 ```text
 This promo code field has no label, I do not know what to type here.
@@ -135,12 +135,12 @@ No steps were narrated. Open the page URL and use the marker time in the recordi
 
 ### Markers cited by this finding
 
-#### `point-promo` · point · 0:03.5 (3453 ms)
+#### `point-promo` · point · 0:03.5 (3459 ms)
 
 - URL: `https://shop.example.test/checkout`
 - Point (CSS px in viewport): x=180 y=402
 - Viewport: 1280×720 CSS px, scroll x=0 y=0, devicePixelRatio 1
-- Frames captured for this marker: `frame-marker-3560`
+- Frames captured for this marker: `frame-marker-3565`
 
 Elements under the marker at marker time: for each sampled point, the element under it, then up to two ancestors; repeats are omitted. Selectors are search aids, not confirmed source locations.
 
@@ -152,15 +152,15 @@ Elements under the marker at marker time: for each sampled point, the element un
 
 ### Images
 
-- `frame-marker-3560` at 0:03.6 (3560 ms) · `marker-frame`: Captured at the marker; shows the page at that moment, not model-verified · capture `marker`: captured when the marker was set for `point-promo` · anchor `point-promo`
-  - Original (unchanged): screenshots/frame-marker-3560.jpg
-  - Marked copy for `point-promo`: screenshots/annotated/frame-marker-3560-a4.jpg (red = the user's marker, drawn by Annotation Cast; not part of the page)
-    - Detail around the marker: screenshots/annotated/frame-marker-3560-a4-detail.jpg
+- `frame-marker-3565` at 0:03.6 (3565 ms) · `marker-frame`: Captured at the marker; shows the page at that moment, not model-verified · capture `marker`: captured when the marker was set for `point-promo` · anchor `point-promo`
+  - Original (unchanged): screenshots/frame-marker-3565.jpg
+  - Marked copy for `point-promo`: screenshots/annotated/frame-marker-3565-a4.jpg (red = the user's marker, drawn by Annotation Cast; not part of the page)
+    - Detail around the marker: screenshots/annotated/frame-marker-3565-a4-detail.jpg
 
-- `frame-2648` at 0:02.6 (2648 ms) · `marker-context`: Nearby frame chosen by time; not confirmed visual evidence · capture `sampled`: periodic sample · anchor `point-promo`
-  - Original (unchanged): screenshots/frame-2648.jpg
-  - Marked copy for `point-promo`: screenshots/annotated/frame-2648-a5.jpg (red = the user's marker, drawn by Annotation Cast; not part of the page)
-    - Detail around the marker: screenshots/annotated/frame-2648-a5-detail.jpg
+- `frame-2656` at 0:02.7 (2656 ms) · `marker-context`: Nearby frame chosen by time; not confirmed visual evidence · capture `sampled`: periodic sample · anchor `point-promo`
+  - Original (unchanged): screenshots/frame-2656.jpg
+  - Marked copy for `point-promo`: screenshots/annotated/frame-2656-a5.jpg (red = the user's marker, drawn by Annotation Cast; not part of the page)
+    - Detail around the marker: screenshots/annotated/frame-2656-a5-detail.jpg
 
 - `frame-4473` at 0:04.5 (4473 ms) · `marker-context`: Nearby frame chosen by time; not confirmed visual evidence · capture `sampled`: periodic sample · anchor `point-promo`
   - Original (unchanged): screenshots/frame-4473.jpg
@@ -169,10 +169,10 @@ Elements under the marker at marker time: for each sampled point, the element un
 
 ### Nearby diagnostics (not cited; listed by time only, may be unrelated)
 
-IDs refer to the session list under "Console errors and failed requests" or, beyond its limit, to events.json. Offsets are relative to the finding start (3053 ms).
+IDs refer to the session list under "Console errors and failed requests" or, beyond its limit, to events.json. Offsets are relative to the finding start (3059 ms).
 
-- `net-500` -1678 ms · network POST `https://shop.example.test/api/cart/total` → 500
-- `err-1` -878 ms · console error `TypeError: Cannot read properties of undefined (reading 'total')`
+- `net-500` -1667 ms · network POST `https://shop.example.test/api/cart/total` → 500
+- `err-1` -867 ms · console error `TypeError: Cannot read properties of undefined (reading 'total')`
 
 ### AI hypotheses (unverified)
 
@@ -181,12 +181,12 @@ None.
 ## issue-3: Uneven spacing around the shipping row
 
 - Association: incomplete: no cited marker or event; any images were chosen by time
-- Time: 0:05.2–0:06.0 (5153–5996 ms) · Recording: [recording.webm#t=5.153,5.996](recording.webm#t=5.153,5.996)
+- Time: 0:05.2–0:06.0 (5159–5999 ms) · Recording: [recording.webm#t=5.159,5.999](recording.webm#t=5.159,5.999)
 - Page: `https://shop.example.test/checkout`
 
 ### What the user said (verbatim, primary evidence)
 
-`audio-1-quote-3` · 0:05.2–0:06.0 (5153–5996 ms)
+`audio-1-quote-3` · 0:05.2–0:06.0 (5159–6000 ms)
 
 ```text
 And the spacing between the shipping row and the others looks uneven. It should be the same as the other rows.
@@ -210,18 +210,18 @@ None. The finding rests on narration and possibly images or events.
 
 ### Images
 
-- `frame-5382` at 0:05.4 (5382 ms) · `finding-context`: Nearby frame chosen by time; not confirmed visual evidence · capture `sampled`: periodic sample
-  - Original (unchanged): screenshots/frame-5382.jpg
+- `frame-5385` at 0:05.4 (5385 ms) · `finding-context`: Nearby frame chosen by time; not confirmed visual evidence · capture `sampled`: periodic sample
+  - Original (unchanged): screenshots/frame-5385.jpg
 
 - `frame-4473` at 0:04.5 (4473 ms) · `finding-context`: Nearby frame chosen by time; not confirmed visual evidence · capture `sampled`: periodic sample
   - Original (unchanged): screenshots/frame-4473.jpg
 
 ### Nearby diagnostics (not cited; listed by time only, may be unrelated)
 
-IDs refer to the session list under "Console errors and failed requests" or, beyond its limit, to events.json. Offsets are relative to the finding start (5153 ms).
+IDs refer to the session list under "Console errors and failed requests" or, beyond its limit, to events.json. Offsets are relative to the finding start (5159 ms).
 
-- `net-500` -3778 ms · network POST `https://shop.example.test/api/cart/total` → 500
-- `err-1` -2978 ms · console error `TypeError: Cannot read properties of undefined (reading 'total')`
+- `net-500` -3767 ms · network POST `https://shop.example.test/api/cart/total` → 500
+- `err-1` -2967 ms · console error `TypeError: Cannot read properties of undefined (reading 'total')`
 
 ### AI hypotheses (unverified)
 
@@ -231,7 +231,7 @@ None.
 
 These explicit markers are not additional findings. Check them against the transcript if a finding seems to be missing.
 
-### `point-extra` · point · 0:05.7 (5696 ms)
+### `point-extra` · point · 0:05.7 (5700 ms)
 
 - URL: `https://shop.example.test/checkout`
 - Point (CSS px in viewport): x=900 y=200
@@ -249,8 +249,8 @@ Console errors and warnings, and failed requests, in time order. Not evidence un
 
 | ID | Time | Detail |
 | --- | --- | --- |
-| `net-500` | 0:01.4 (1375 ms) | network POST `https://shop.example.test/api/cart/total` → 500 |
-| `err-1` | 0:02.2 (2175 ms) | console error `TypeError: Cannot read properties of undefined (reading 'total')` |
+| `net-500` | 0:01.4 (1392 ms) | network POST `https://shop.example.test/api/cart/total` → 500 |
+| `err-1` | 0:02.2 (2192 ms) | console error `TypeError: Cannot read properties of undefined (reading 'total')` |
 
 ## Statements not used by any finding
 

@@ -38,7 +38,7 @@ function install(): void {
     const shadow = host.attachShadow({ mode: 'closed' });
     const style = document.createElement('style');
     style.textContent =
-      ':host{color-scheme:light}section{font:14px/1.5 system-ui,sans-serif;color:#182e2a;background:#fff;border:1px solid #dac5ba;border-left:4px solid #a8402c;border-radius:9px;padding:16px 18px;width:340px;max-width:calc(100vw - 80px);box-shadow:0 8px 28px #182e2a22}p{margin:6px 0 12px}strong{font-size:14px}button{font:600 12px system-ui;color:#216956;background:#f4f6f2;border:1px solid #dce3dc;border-radius:5px;padding:7px 10px;cursor:pointer;margin-right:8px}button:focus-visible{outline:2px solid #216956;outline-offset:2px}';
+      ':host{color-scheme:light}section{font:14px/1.5 system-ui,sans-serif;color:#171e2b;background:#fcfaef;border:2px solid #171e2b;border-left:8px solid #ff3b30;padding:16px 18px;width:340px;max-width:calc(100vw - 80px);box-shadow:6px 6px 0 #171e2b}p{margin:6px 0 12px}strong{font-size:14px}button{font:700 12px system-ui;color:#171e2b;background:#f1cd47;border:2px solid #171e2b;padding:6px 10px;cursor:pointer;margin-right:8px;box-shadow:2px 2px 0 #171e2b}button:focus-visible{outline:3px solid #173b98;outline-offset:2px}';
     const section = document.createElement('section');
     section.setAttribute('role', severity === 'error' ? 'alert' : 'status');
     const title = document.createElement('strong');

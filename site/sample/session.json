@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "synthetic-report-sample",
-  "createdAt": 1797272648751,
+  "createdAt": 1797335828922,
   "tabId": 1,
   "url": "https://shop.example.test/checkout",
   "notes": {
@@ -11,8 +11,8 @@
     "reference": "build 2026.12.14-rc1"
   },
   "status": "complete",
-  "startedAt": 1797272648751,
-  "duration": 5996,
+  "startedAt": 1797335828922,
+  "duration": 5999.600000023842,
   "diagnostics": true,
   "models": {
     "transcription": "openai/whisper-large-v3",
@@ -22,64 +22,64 @@
     {
       "id": "audio-1",
       "start": 0,
-      "end": 5996
+      "end": 5999.600000023842
     }
   ],
   "transcript": [
     {
       "id": "audio-1-quote-1",
-      "start": 775,
-      "end": 2575,
+      "start": 792,
+      "end": 2592,
       "text": "The pay button is cut off on the right, I cannot read the whole price."
     },
     {
       "id": "audio-1-quote-2",
-      "start": 3053,
-      "end": 4253,
+      "start": 3059,
+      "end": 4259,
       "text": "This promo code field has no label, I do not know what to type here."
     },
     {
       "id": "audio-1-quote-3",
-      "start": 5153,
-      "end": 5996,
+      "start": 5159,
+      "end": 5999.600000023842,
       "text": "And the spacing between the shipping row and the others looks uneven. It should be the same as the other rows."
     }
   ],
   "frames": [
     {
-      "id": "frame-305",
-      "time": 305,
-      "path": "screenshots/frame-305.jpg",
+      "id": "frame-308",
+      "time": 308,
+      "path": "screenshots/frame-308.jpg",
       "eventIds": []
     },
     {
-      "id": "frame-intent-1272",
-      "time": 1272,
-      "path": "screenshots/frame-intent-1272.jpg",
+      "id": "frame-intent-1285",
+      "time": 1285,
+      "path": "screenshots/frame-intent-1285.jpg",
       "eventIds": [
         "rect-pay"
       ],
       "trigger": "marker-intent"
     },
     {
-      "id": "frame-marker-1831",
-      "time": 1831,
-      "path": "screenshots/frame-marker-1831.jpg",
+      "id": "frame-marker-1848",
+      "time": 1848,
+      "path": "screenshots/frame-marker-1848.jpg",
       "eventIds": [
         "rect-pay"
       ],
       "trigger": "marker"
     },
     {
-      "id": "frame-2648",
-      "time": 2648,
-      "path": "screenshots/frame-2648.jpg",
+      "id": "frame-2656",
+      "time": 2656,
+      "path": "screenshots/frame-2656.jpg",
       "eventIds": []
     },
     {
-      "id": "frame-marker-3560",
-      "time": 3560,
-      "path": "screenshots/frame-marker-3560.jpg",
+      "id": "frame-marker-3565",
+      "time": 3565,
+      "path": "screenshots/frame-marker-3565.jpg",
       "eventIds": [
         "point-promo"
       ],
@@ -92,9 +92,9 @@
       "eventIds": []
     },
     {
-      "id": "frame-5382",
-      "time": 5382,
-      "path": "screenshots/frame-5382.jpg",
+      "id": "frame-5385",
+      "time": 5385,
+      "path": "screenshots/frame-5385.jpg",
       "eventIds": []
     }
   ],
@@ -103,12 +103,12 @@
       "id": "issue-1",
       "title": "Pay button is clipped at the right edge",
       "description": "The user reports that the pay button is cut off on the right and the full price is not readable. The marked frame shows the button text truncated at the container edge.",
-      "start": 775,
-      "end": 2575,
+      "start": 792,
+      "end": 2592,
       "page": "https://shop.example.test/checkout",
       "evidenceIds": [
         "rect-pay",
-        "frame-marker-1831"
+        "frame-marker-1848"
       ],
       "quoteIds": [
         "audio-1-quote-1"
@@ -124,8 +124,8 @@
       "id": "issue-2",
       "title": "Promo code field has no label",
       "description": "The user says the promo code field has no label and they do not know what to enter.",
-      "start": 3053,
-      "end": 4253,
+      "start": 3059,
+      "end": 4259,
       "page": "https://shop.example.test/checkout",
       "evidenceIds": [
         "point-promo"
@@ -142,8 +142,8 @@
       "id": "issue-3",
       "title": "Uneven spacing around the shipping row",
       "description": "The user perceives the spacing between the shipping row and the other rows as uneven.",
-      "start": 5153,
-      "end": 5996,
+      "start": 5159,
+      "end": 5999,
       "page": "https://shop.example.test/checkout",
       "evidenceIds": [],
       "quoteIds": [

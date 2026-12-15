@@ -41,7 +41,7 @@
     {
       "id": "net-500",
       "sessionId": "synthetic-report-sample",
-      "time": 1375,
+      "time": 1392,
       "type": "network",
       "url": "https://shop.example.test/api/cart/total",
       "data": {
@@ -54,7 +54,7 @@
     {
       "id": "rect-pay",
       "sessionId": "synthetic-report-sample",
-      "time": 1675,
+      "time": 1692,
       "type": "rectangle",
       "url": "https://shop.example.test/checkout",
       "data": {
@@ -157,7 +157,7 @@
     {
       "id": "err-1",
       "sessionId": "synthetic-report-sample",
-      "time": 2175,
+      "time": 2192,
       "type": "console",
       "url": "",
       "data": {
@@ -176,7 +176,7 @@
     {
       "id": "point-promo",
       "sessionId": "synthetic-report-sample",
-      "time": 3453,
+      "time": 3459,
       "type": "point",
       "url": "https://shop.example.test/checkout",
       "data": {
@@ -272,7 +272,7 @@
     {
       "id": "scroll-1",
       "sessionId": "synthetic-report-sample",
-      "time": 4953,
+      "time": 4959,
       "type": "scroll",
       "url": "https://shop.example.test/checkout",
       "data": {
@@ -287,7 +287,7 @@
     {
       "id": "point-extra",
       "sessionId": "synthetic-report-sample",
-      "time": 5696,
+      "time": 5700,
       "type": "point",
       "url": "https://shop.example.test/checkout",
       "data": {
