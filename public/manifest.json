@@ -2,8 +2,14 @@
   "manifest_version": 3,
   "name": "Annotation Cast",
   "version": "0.1.0",
-  "description": "Record narrated web app tests and export evidence-backed findings.",
+  "description": "Narrate a web app test, mark what is wrong, and export an evidence-linked fix list for coding agents. Uses your own OpenRouter key.",
   "minimum_chrome_version": "120",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
   "permissions": [
     "activeTab",
     "tabCapture",
@@ -15,15 +21,27 @@
   "optional_permissions": ["debugger"],
   "host_permissions": ["https://openrouter.ai/*"],
   "optional_host_permissions": ["http://*/*", "https://*/*"],
-  "background": { "service_worker": "background.js" },
-  "action": { "default_title": "Annotation Cast" },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Annotation Cast",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png"
+    }
+  },
   "commands": {
     "point-marker": {
-      "suggested_key": { "default": "Alt+Shift+P" },
+      "suggested_key": {
+        "default": "Alt+Shift+P"
+      },
       "description": "Mark the pointer position"
     },
     "rectangle-marker": {
-      "suggested_key": { "default": "Alt+Shift+R" },
+      "suggested_key": {
+        "default": "Alt+Shift+R"
+      },
       "description": "Draw a rectangle marker"
     }
   },
