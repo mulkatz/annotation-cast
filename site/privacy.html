@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Privacy policy – Annotation Cast</title>
+    <meta
+      name="description"
+      content="What the Annotation Cast Chrome extension collects, where it is stored, what is sent to OpenRouter, and what it never does."
+    />
+    <link
+      rel="canonical"
+      href="https://annotation-cast.mulkatz.dev/privacy.html"
+    />
+    <link rel="icon" href="assets/icon-64.png" type="image/png" />
+    <link
+      rel="preload"
+      href="fonts/space-grotesk.ttf"
+      as="font"
+      type="font/ttf"
+      crossorigin
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="topbar">
+      <a class="brand" href="./">
+        <img src="assets/icon-64.png" alt="" width="28" height="28" />
+        Annotation Cast
+      </a>
+      <nav aria-label="Main">
+        <a href="./#how">How it works</a>
+        <a href="./#report">The report</a>
+        <a href="./#privacy">Privacy</a>
+        <a href="./#faq">FAQ</a>
+        <a class="nav-cta" href="https://github.com/mulkatz/annotation-cast"
+          >GitHub</a
+        >
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="section policy" aria-labelledby="policy-title">
+        <div class="section-head">
+          <p class="eyebrow">Privacy policy</p>
+          <h1 id="policy-title">Annotation Cast privacy policy</h1>
+          <p>
+            Effective date: <time datetime="2026-12-15">December 15, 2026</time>
+          </p>
+          <p>
+            This policy covers the Annotation Cast Chrome extension. Annotation
+            Cast has no account system and no server of its own. Recordings stay
+            in your browser until you start an analysis, which sends data
+            directly from your browser to OpenRouter with your own API key.
+          </p>
+        </div>
+
+        <div class="panel policy-body">
+          <h2>What the extension collects</h2>
+          <p>
+            Only while you record a tab you selected, and only from that tab:
+          </p>
+          <p>
+            Before a recording starts, the extension also opens the microphone
+            for a short level check of a few seconds. That check audio is not
+            stored or sent.
+          </p>
+          <ul>
+            <li>
+              <strong>Tab video</strong> of the selected tab. Tab audio is not
+              recorded.
+            </li>
+            <li>
+              <strong>Microphone audio</strong> of your narration, after Chrome
+              asks for microphone permission.
+            </li>
+            <li>
+              <strong>Markers</strong> you place: time, pointer position or
+              rectangle, page URL, viewport, and the page elements under the
+              marker with their box geometry, visible label, role, identifying
+              attributes (such as id, name, type, placeholder, ARIA references
+              and test IDs) and a small set of computed styles, plus a frame of
+              the tab video at that moment.
+            </li>
+            <li>
+              <strong>Selected text</strong>: text you explicitly selected on
+              the page when you place a marker, capped at 2,000 characters.
+              Hidden and editable content is omitted.
+            </li>
+            <li>
+              <strong>Interaction events</strong>: pointer positions (at most
+              twice per second), clicks, scrolling, viewport changes, navigation
+              within the tab, page URLs and page titles.
+            </li>
+            <li>
+              <strong>Optional diagnostics</strong>, only if you enable them and
+              grant the optional <code>debugger</code> permission: console
+              messages, JavaScript errors and stack traces, and network request
+              URL, method, status, duration and errors. Request and response
+              bodies, cookies and headers, including authentication headers, are
+              not collected.
+            </li>
+            <li>
+              <strong>Session notes</strong> you type yourself (project, test
+              objective, environment, build or commit reference), and your
+              settings: OpenRouter API key, diagnostics preference and marker
+              timing.
+            </li>
+          </ul>
+          <p>
+            The extension does not record keystrokes or form field values. It
+            does not collect browsing activity outside a recording, and it does
+            not record other tabs or windows.
+          </p>
+
+          <h2>Where it is stored</h2>
+          <p>
+            Recordings, frames, markers, events and analysis results are stored
+            in the extension's local storage on your device (IndexedDB and the
+            extension's private file system). They stay there until you delete
+            the session or remove the extension. Your API key is stored in the
+            extension's local settings storage, which web pages cannot access.
+            When you download a ZIP export, that file is saved to your disk and
+            is under your control.
+          </p>
+
+          <h2>What is transmitted, and to whom</h2>
+          <p>
+            Nothing from a recording leaves your browser until you review the
+            transfer overview and select <strong>Start analysis</strong>. Then
+            the extension sends, directly from your browser:
+          </p>
+          <ul>
+            <li>the microphone audio, in segments, for transcription;</li>
+            <li>selected video frames and marker detail crops as images;</li>
+            <li>
+              sanitized text context: transcript, markers with their element and
+              style context, selected text, interaction events, page URLs,
+              optional diagnostics and session notes.
+            </li>
+          </ul>
+          <p>
+            The recipient is
+            <a href="https://openrouter.ai/privacy">OpenRouter</a>, which routes
+            each request to the model providers that serve the configured models
+            (currently <code>openai/whisper-large-v3</code> and
+            <code>google/gemini-3.8-flash</code>). Requests are authenticated
+            with your own OpenRouter API key; the key is sent to OpenRouter only
+            for that purpose. OpenRouter and the routed providers process the
+            data under their own terms and privacy policies, including their
+            retention rules and your OpenRouter account settings. The complete
+            tab video is not sent.
+          </p>
+          <p>
+            When you select <strong>Verify connection</strong>, the extension
+            sends bundled synthetic sample audio and a sample image to
+            OpenRouter to check your key and the models. These checks contain no
+            data from your recordings.
+          </p>
+
+          <h2>What the extension does not do</h2>
+          <ul>
+            <li>
+              No server operated by the Annotation Cast developer receives any
+              data.
+            </li>
+            <li>No analytics, telemetry, tracking or crash reporting.</li>
+            <li>
+              No sale or transfer of data to third parties, other than the
+              transfer to OpenRouter you start yourself.
+            </li>
+            <li>No advertising, and no use of data for creditworthiness.</li>
+            <li>
+              Your API key is never sent to the tested page and never included
+              in exports.
+            </li>
+          </ul>
+
+          <h2>Sanitization and its limits</h2>
+          <p>
+            Before text is transmitted or exported, the extension removes known
+            secret formats (for example private key blocks, bearer tokens, JWTs
+            and supported API key formats), values of sensitive field names,
+            your configured API key, and URL credentials, query values and
+            fragments. This is pattern matching and cannot detect every secret.
+            <strong
+              >Audio, images and video are not anonymized or checked for
+              secrets.</strong
+            >
+            Anything visible on screen or spoken aloud can be part of the data
+            sent for analysis and of the export. Record only pages that do not
+            show data you are not allowed to share.
+          </p>
+
+          <h2>Your control</h2>
+          <ul>
+            <li>
+              You choose the tab, start and stop each recording, and decide
+              whether diagnostics are enabled.
+            </li>
+            <li>
+              You can cancel before any transfer by not starting the analysis.
+            </li>
+            <li>
+              You can delete any saved session in the extension; this removes
+              its local data.
+            </li>
+            <li>
+              Removing the extension deletes its local data, including your API
+              key. ZIP files you downloaded remain on your disk.
+            </li>
+            <li>
+              Optional permissions (debugger, site access) can be revoked in
+              Chrome's extension settings.
+            </li>
+          </ul>
+
+          <h2>Chrome Web Store Limited Use</h2>
+          <p>
+            The use of information received from Chrome APIs complies with the
+            <a
+              href="https://developer.chrome.com/docs/webstore/program-policies/policies"
+              >Chrome Web Store User Data Policy</a
+            >, including the Limited Use requirements. Data is used only to
+            provide the extension's single purpose: turning a narrated test
+            session into a findings report.
+          </p>
+
+          <h2>Changes and contact</h2>
+          <p>
+            Changes to this policy are published on this page with a new
+            effective date; earlier versions are in the public repository.
+            Questions and requests:
+            <a href="https://github.com/mulkatz/annotation-cast/issues"
+              >GitHub issues</a
+            >.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>Annotation Cast · MIT License</span>
+      <nav aria-label="Footer">
+        <a href="https://github.com/mulkatz/annotation-cast">GitHub</a>
+        <a
+          href="https://github.com/mulkatz/annotation-cast/blob/main/docs/user-guide.md"
+          >User guide</a
+        >
+        <a href="https://github.com/mulkatz/annotation-cast/tree/main/docs/adr"
+          >Architecture decisions</a
+        >
+        <a href="privacy.html" aria-current="page">Privacy policy</a>
+      </nav>
+      <span>No cookies, no tracking, no scripts on this page.</span>
+    </footer>
+  </body>
+</html>
