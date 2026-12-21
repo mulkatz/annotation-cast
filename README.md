@@ -119,6 +119,10 @@ the synthetic bundle that `npm run test:report` writes to `.local/report-sample/
 again after report format changes. The landing page uses its own image copies in `site/assets/`
 and quotes times from the sample; update both when the sample changes.
 
+[`testbed/`](testbed/README.md) is a synthetic shop with eight seeded bugs and an answer key.
+Record it, let an agent score the export, and let another agent fix the shop from the report;
+`npm run testbed:check` counts the fixed bugs in a real browser.
+
 `npm run package` zips the built `dist/` into `.local/annotation-cast-<version>.zip` for the
 Chrome Web Store; listing texts and permission justifications are in
 [docs/chrome-web-store.md](docs/chrome-web-store.md).
