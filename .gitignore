@@ -12,3 +12,4 @@ playwright-report/
 *.wav
 *.zip
 !public/readiness.wav
+!site/sample/recording.webm

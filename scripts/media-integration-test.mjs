@@ -71,9 +71,9 @@ async function run() {
   clearInterval(framesTimer); combined.getTracks().forEach((track) => track.stop());
   const audioPath = id + '/audio/audio-1.webm';
   await writeMedia(audioPath, new Blob(audioChunks, { type: 'audio/webm' }));
-  const session = SessionSchema.parse({ schemaVersion:1, id, createdAt:created, tabId:1, url:'https://example.test/?state=synthetic-query-value#synthetic-fragment', notes:{project:'Synthetic project',objective:'Inspect clipping',environment:'Synthetic browser test',reference:'synthetic-build'}, status:'stopped', startedAt:created, duration, diagnostics:false, models:MODELS, audio:[{id:'audio-1',path:audioPath,start:0,end:duration}], transcript:[], frames:[{id:'frame-1',time:frameTime,path:'screenshots/frame-1.jpg',eventIds:['marker-1']}], findings:[], completedSegments:[],completedBatches:[],error:'',recordingPath,sanitization:{} });
+  const session = SessionSchema.parse({ schemaVersion:1, id, createdAt:created, tabId:1, url:'https://example.test/?state=synthetic-query-value#synthetic-fragment', notes:{project:'Synthetic project',objective:'Inspect clipping',environment:'Synthetic browser test',reference:'synthetic-build'}, status:'stopped', startedAt:created, duration, diagnostics:false, models:MODELS, audio:[{id:'audio-1',path:audioPath,start:0,end:duration}], transcript:[], frames:[{id:'frame-1',time:frameTime,path:'screenshots/frame-1.jpg',eventIds:['marker-1'],trigger:'marker'}], findings:[], completedSegments:[],completedBatches:[],error:'',recordingPath,sanitization:{} });
   await saveSession(session);
-  await addEvent({id:'marker-1',sessionId:id,time:frameTime,type:'point',url:session.url,data:{x:150,y:120,selection:'password=' + hidden}});
+  await addEvent({id:'marker-1',sessionId:id,time:frameTime,type:'point',url:session.url,data:{x:150,y:120,viewport:{width:640,height:360,scrollX:0,scrollY:0,devicePixelRatio:1,scale:1},selection:'password=' + hidden}});
   const recording = await getMedia(recordingPath); const audio = await getMedia(audioPath);
   await decode(recording, false); await decode(audio, true);
   const calls = { transcription:0, analysis:0 }; const transfers: string[] = [];
@@ -89,6 +89,7 @@ async function run() {
       require(!body.includes(key) && !body.includes(hidden) && !body.includes('synthetic-query-value') && !body.includes('synthetic-fragment'), 'Detected text must be sanitized before analysis transfer.');
       const evidence = JSON.parse(payload.messages[1].content[0].text);
       require(payload.messages[1].content.some((part: {type:string}) => part.type === 'image_url'), 'Analysis must include the actual recorded frame.');
+      require(payload.messages[1].content.some((part: {type:string,text?:string}) => part.type === 'text' && part.text?.includes('red marking for marker-1')) && payload.messages[1].content.filter((part: {type:string}) => part.type === 'image_url').length === 2, 'Analysis must receive the marked frame and its detail crop.');
       const issue = { id:'issue-1',title:'Button clips',description:'Narrated clipping. ' + key,start:400,end:1400,page:evidence.events[0].url,evidenceIds:['marker-1'],quoteIds:[evidence.transcript[0].id],hypotheses:[],expectedBehavior:null,reproduction:[],association:'supported' };
       return Response.json({choices:[{message:{content:JSON.stringify({findings:[issue]})}}]});
     }
@@ -106,23 +107,42 @@ async function run() {
   require((await getSession(id)).error === '' && (await getSession(id)).failures?.length === 1, 'Successful export clears current export failure and retains history.');
   const reader = new ZipReader(new BlobReader(zip), { useWebWorkers:false });
   const entries = await reader.getEntries(); const names = entries.map((entry) => entry.filename);
-  for (const name of ['README.md','recording.webm','report.md','issues.json','transcript.json','events.json','session.json','screenshots/frame-1.jpg']) require(names.includes(name), 'ZIP missing required file: ' + name);
+  for (const name of ['README.md','recording.webm','report.md','report.html','findings.json','issues.json','transcript.json','events.json','session.json','screenshots/frame-1.jpg']) require(names.includes(name), 'ZIP missing required file: ' + name);
   const textFiles: Record<string,string> = {};
   for (const entry of entries) {
     require(!entry.filename.startsWith('/') && !entry.filename.includes('..'), 'ZIP paths must stay relative.');
-    if ('getData' in entry && entry.getData && /\.(json|md)$/.test(entry.filename)) {
+    if ('getData' in entry && entry.getData && /\.(json|md|html)$/.test(entry.filename)) {
       const text = await entry.getData(new TextWriter());
       require(!text.includes(key) && !text.includes(hidden) && !text.includes('synthetic-query-value') && !text.includes('synthetic-fragment'), 'ZIP text must be sanitized.');
       textFiles[entry.filename] = text;
     }
   }
-  require(textFiles['report.md'].includes('![frame-1 at ') && textFiles['report.md'].includes('Temporal candidate'), 'Marker-only findings must have labeled contextual images in the consolidated report.');
-  require(JSON.parse(textFiles['issues.json']).frameAssociations[0].frames[0].provenance === 'marker-context', 'Machine-readable associations must preserve candidate provenance.');
+  require(textFiles['report.md'].includes('marker-frame') && textFiles['report.md'].includes('Original (unchanged): screenshots/frame-1.jpg'), 'Marker frames must be labeled and list their unchanged original.');
+  const model = JSON.parse(textFiles['findings.json']);
+  require(model.schemaVersion === 2 && model.findings[0].statements.length === 1 && model.findings[0].images[0].markings.length === 1, 'findings.json must carry statements and annotated images.');
+  const association = JSON.parse(textFiles['issues.json']).frameAssociations[0].frames[0];
+  require(association.provenance === 'marker-frame', 'Machine-readable associations must preserve marker-frame provenance.');
   const exportedRecording = entries.find((entry) => entry.filename === 'recording.webm');
   require(exportedRecording && 'getData' in exportedRecording && exportedRecording.getData, 'Exported recording must be readable.');
   const exportedVideo = await exportedRecording.getData(new BlobWriter('video/webm'));
   require(exportedVideo.size === recording.size, 'ZIP recording must preserve actual media bytes.');
   await decode(exportedVideo, false);
+  const drawn = association.annotations[0];
+  require(drawn?.status === 'drawn' && names.includes(drawn.path) && names.includes(drawn.detailPath), 'The marker must be drawn on an exported copy with a detail crop.');
+  const pixels = async (path: string) => {
+    const entry = entries.find((item) => item.filename === path);
+    require(entry && 'getData' in entry && entry.getData, 'Annotated image must be readable.');
+    const bitmap = await createImageBitmap(await entry.getData(new BlobWriter('image/jpeg')));
+    const surface = new OffscreenCanvas(bitmap.width, bitmap.height); const paint = surface.getContext('2d'); require(paint, 'Canvas unavailable.');
+    paint.drawImage(bitmap, 0, 0);
+    return { width: bitmap.width, height: bitmap.height, at: (x: number, y: number) => [...paint.getImageData(x, y, 1, 1).data] };
+  };
+  const annotated = await pixels(drawn.path); const original = await pixels('screenshots/frame-1.jpg');
+  const [red, green, blue] = annotated.at(164, 120);
+  require(annotated.width === 640 && red! > 180 && green! < 110 && blue! < 110, 'The point ring must be drawn in red at the recorded coordinates: ' + annotated.at(164,120).join(','));
+  require(original.at(164, 120)[0]! < 120, 'The original frame must stay unchanged (blue button at the marker).');
+  const detail = await pixels(drawn.detailPath);
+  require(detail.width < 640 && detail.height < 360, 'The detail crop must be a region of the frame.');
   const issues = JSON.parse(textFiles['issues.json']).issues;
   const transcript = JSON.parse(textFiles['transcript.json']).segments;
   const metadata = JSON.parse(textFiles['session.json']);

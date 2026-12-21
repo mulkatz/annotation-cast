@@ -149,7 +149,7 @@ export async function startWalkthrough() {
           checkedAt: Date.now(),
           keyFingerprint,
           transcription: 'openai/whisper-large-v3',
-          analysis: 'google/gemini-2.5-flash',
+          analysis: 'google/gemini-3.8-flash',
           version: 2,
         },
       });

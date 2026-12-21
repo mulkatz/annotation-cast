@@ -15,11 +15,13 @@
     "test:ui": "node scripts/ui-test.mjs",
     "test:media": "node scripts/media-integration-test.mjs",
     "test:review": "node scripts/recording-review-test.mjs",
+    "test:report": "node scripts/report-sample.mjs",
     "test:selection": "node tests/selection.browser.mjs",
     "test:markers": "node tests/markers.browser.mjs",
     "test:live": "node scripts/user-acceptance-test.mjs",
     "test:lifecycle": "node scripts/lifecycle-test.mjs",
     "test:soak-export": "node scripts/soak-export-test.mjs",
+    "package": "node scripts/package-extension.mjs",
     "secrets": "node scripts/scan-secrets.mjs",
     "verify": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build && npm run build:landing && npm run secrets",
     "build:landing": "node scripts/build-landing.mjs",
@@ -48,5 +50,6 @@
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.46.1",
     "vitest": "^5.0.5"
-  }
+  },
+  "homepage": "https://annotation-cast.mulkatz.dev"
 }

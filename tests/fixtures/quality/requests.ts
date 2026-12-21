@@ -20,6 +20,9 @@ export const AnalysisRequestSchema = z
     temperature: z.literal(0),
     max_tokens: z.number().int().positive(),
     provider: z.object({ require_parameters: z.literal(true) }).strict(),
+    reasoning: z
+      .object({ effort: z.literal('low'), exclude: z.literal(true) })
+      .strict(),
     messages: z.tuple([
       z.object({ role: z.literal('system'), content: z.string() }).strict(),
       z

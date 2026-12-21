@@ -40,7 +40,7 @@ function install(): void {
     const shadow = host.attachShadow({ mode: 'closed' });
     const style = document.createElement('style');
     style.textContent =
-      ':host{color-scheme:light}section{font:14px/1.5 system-ui,sans-serif;color:#182e2a;background:#fff;border:1px solid #dac5ba;border-left:4px solid #a8402c;border-radius:9px;padding:16px 18px;width:340px;max-width:calc(100vw - 80px);box-shadow:0 8px 28px #182e2a22}p{margin:6px 0 12px}strong{font-size:14px}button{font:600 12px system-ui;color:#216956;background:#f4f6f2;border:1px solid #dce3dc;border-radius:5px;padding:7px 10px;cursor:pointer;margin-right:8px}button:focus-visible{outline:2px solid #216956;outline-offset:2px}';
+      ':host{color-scheme:light}section{font:14px/1.5 system-ui,sans-serif;color:#171e2b;background:#fcfaef;border:2px solid #171e2b;border-left:8px solid #ff3b30;padding:16px 18px;width:340px;max-width:calc(100vw - 80px);box-shadow:6px 6px 0 #171e2b}p{margin:6px 0 12px}strong{font-size:14px}button{font:700 12px system-ui;color:#171e2b;background:#f1cd47;border:2px solid #171e2b;padding:6px 10px;cursor:pointer;margin-right:8px;box-shadow:2px 2px 0 #171e2b}button:focus-visible{outline:3px solid #173b98;outline-offset:2px}';
     const section = document.createElement('section');
     section.setAttribute('role', severity === 'error' ? 'alert' : 'status');
     const title = document.createElement('strong');
@@ -137,6 +137,7 @@ function install(): void {
   function candidate(element: Element) {
     const box = element.getBoundingClientRect();
     const style = getComputedStyle(element);
+    const parent = element.parentElement?.getBoundingClientRect();
     let selector = element.tagName.toLowerCase();
     if (element.id) selector += `#${CSS.escape(element.id.slice(0, 150))}`;
     else {
@@ -151,15 +152,60 @@ function install(): void {
       role: (element.getAttribute('role') ?? '').slice(0, 100),
       label: label(element),
       box: { x: box.x, y: box.y, width: box.width, height: box.height },
+      // Identifying attributes only; never values a user typed.
+      attributes: Object.fromEntries(
+        [
+          'id',
+          'name',
+          'type',
+          'placeholder',
+          'aria-label',
+          'aria-labelledby',
+          'aria-describedby',
+          'data-testid',
+        ].flatMap((name) => {
+          const value = element.getAttribute(name);
+          return value ? [[name, value.slice(0, 200)]] : [];
+        }),
+      ),
+      hasLabel:
+        'labels' in element && element.labels instanceof NodeList
+          ? element.labels.length > 0
+          : null,
+      parentBox: parent
+        ? {
+            x: parent.x,
+            y: parent.y,
+            width: parent.width,
+            height: parent.height,
+          }
+        : null,
+      scroll: {
+        width: element.scrollWidth,
+        height: element.scrollHeight,
+        clientWidth: element.clientWidth,
+        clientHeight: element.clientHeight,
+      },
       styles: {
         display: style.display,
-        flexDirection: style.flexDirection,
-        gap: style.gap,
+        position: style.position,
+        width: style.width,
+        maxWidth: style.maxWidth,
+        margin: style.margin,
         padding: style.padding,
+        overflowX: style.overflowX,
+        overflowY: style.overflowY,
+        flexDirection: style.flexDirection,
+        justifyContent: style.justifyContent,
+        alignItems: style.alignItems,
+        gap: style.gap,
+        whiteSpace: style.whiteSpace,
+        textOverflow: style.textOverflow,
         fontSize: style.fontSize,
         lineHeight: style.lineHeight,
         fontWeight: style.fontWeight,
         color: style.color,
+        backgroundColor: style.backgroundColor,
       },
     };
   }
@@ -263,11 +309,25 @@ function install(): void {
     if (document.activeElement && controls.isControl(document.activeElement))
       return;
     const { host, box } = makeOverlay();
-    host.style.setProperty('pointer-events', 'auto', 'important');
-    host.style.setProperty('cursor', 'crosshair', 'important');
+    // Hidden until drawing starts, so the pre-drawing frame shows no stray border.
+    box.style.display = 'none';
+    // Capturing the pointer ends hover states. Request a frame of the unchanged page first,
+    // but never block drawing for more than a short, bounded wait.
+    const activate = () => {
+      if (overlay !== host || cancelDrawing !== cancel) return;
+      host.style.setProperty('pointer-events', 'auto', 'important');
+      host.style.setProperty('cursor', 'crosshair', 'important');
+    };
+    void Promise.race([
+      chrome.runtime
+        .sendMessage({ target: 'background', type: 'marker-intent' })
+        .catch(() => undefined),
+      new Promise((resolve) => setTimeout(resolve, 250)),
+    ]).then(activate);
     let origin: { x: number; y: number } | undefined;
     const draw = (point: { x: number; y: number }) => {
       if (!origin) return;
+      box.style.display = 'block';
       box.style.left = `${Math.min(origin.x, point.x)}px`;
       box.style.top = `${Math.min(origin.y, point.y)}px`;
       box.style.width = `${Math.abs(origin.x - point.x)}px`;

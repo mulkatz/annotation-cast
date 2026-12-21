@@ -1,17 +1,27 @@
 # Annotation Cast continuation prompt
 
-Updated November 27, 2026. Start a fresh session in the
-`annotation-cast-product-redesign` worktree on `feat/product-redesign`. Inspect Git
-status and history first; preserve unrelated changes. Do not reset or recreate the
-branch. Conversation with the owner is German; repository content is English.
+Updated December 21, 2026. Start a fresh session in `~/Workspace/annotation-cast` on
+`feat/product-redesign`. Inspect Git status and history first; preserve unrelated
+changes. Do not reset or recreate the branch. Conversation with the owner is German;
+repository content is English.
 
 ## Authoritative state
 
 - `feat/product-redesign` is the single production line. It contains the floating
-  session panel, recording dock, transfer review flow, and (merged from `main` in
-  `acc8af2`) the local recording review. `main` still points to `8104b62` and is
-  updated only after owner acceptance. Nothing on either branch is pushed.
-- `annotation-cast-design-lab` is the accepted visual reference, not an implementation
+  session panel, recording dock, transfer review flow and the local recording review.
+  On December 21 `main` (marker frames, HTML/agent reports, repaint fix, Gemini 3.8
+  Flash, website in `site/`, store texts, privacy policy) was merged into it. The
+  landing-style restyle of the old central page (`9106079`) was dropped in favour of
+  Cutline. `main`'s ADRs were renumbered to 0017–0019. `main` is fast-forwarded only
+  after owner acceptance. Backup tags: `backup/2026-12-21/*`.
+- Do not start work on `main` while this branch is open: between December 14 and 15
+  sessions continued on an old `main` after the redesign worktree was archived.
+- The testbed (seeded-bug shop with answer key) is on `feat/testbed`, based on old
+  `main`; merge it after this branch is accepted.
+- Two websites exist: `site/` (live, deployed by `wrangler.json`, holds the reviewed
+  privacy policy) and the older `landing/` (`build:landing`, used by `test:ui`).
+  Consolidating them is an open owner decision.
+- `annotation-cast-labs` (formerly `annotation-cast-design-lab`) is the accepted visual reference, not an implementation
   destination. Accepted previews: `cutline-guide-final-08` (setup),
   `cutline-dock-compact-11` (dock), `cutline-review-chapters-13` (13A transfer review),
   `cutline-recording-review-23` (recording review). Run its `npm run dev` on port 4317

@@ -1,5 +1,6 @@
 import {
   MessageSchema,
+  type Frame,
   type Session,
   type AudioSegment,
   type Failure,
@@ -30,6 +31,9 @@ interface Capture {
   video: HTMLVideoElement;
   frameBusy: boolean;
   frameWork: Promise<void>;
+  markerWork: Promise<void>;
+  markerFrames: number;
+  pendingIntent?: { frame: Frame; time: number } | undefined;
   pendingChunks: number;
   recordedBytes: number;
   stopping: boolean;
@@ -53,6 +57,10 @@ let finishing: Promise<void> | undefined;
 let pendingStart:
   { canceled: boolean; controller: AbortController } | undefined;
 const MIME = 'video/webm;codecs=vp8,opus';
+// Bounds storage: full-resolution marker frames are roughly 0.1–0.5 MB each.
+const MAX_MARKER_FRAMES = 240;
+// A rectangle links the latest rectangle-start frame only if drawing finished soon after.
+const INTENT_LINK_MS = 60_000;
 const AUDIO_MIME = 'audio/webm;codecs=opus';
 function safeCaptureFailure(
   error: unknown,
@@ -189,6 +197,92 @@ function startAudio(current: Capture): void {
     );
   }
 }
+async function encodeFrame(
+  video: HTMLVideoElement,
+  maxWidth: number,
+  quality: number,
+): Promise<Blob> {
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.min(maxWidth, video.videoWidth);
+  if (!canvas.width || !video.videoHeight)
+    throw new Error('Video evidence has no usable dimensions.');
+  canvas.height = Math.round(
+    (video.videoHeight * canvas.width) / video.videoWidth,
+  );
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('Frame canvas is unavailable.');
+  context.drawImage(video, 0, 0, canvas.width, canvas.height);
+  return new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob(
+      (value) =>
+        value ? resolve(value) : reject(new Error('Frame encoding failed.')),
+      'image/jpeg',
+      quality,
+    ),
+  );
+}
+async function storeMarkerFrame(
+  current: Capture,
+  trigger: 'marker' | 'marker-intent',
+  eventId?: string,
+  eventType?: 'point' | 'rectangle',
+): Promise<void> {
+  // A new rectangle start always invalidates the previous one, even if its frame fails.
+  if (trigger === 'marker-intent') current.pendingIntent = undefined;
+  if (current.stopping || current.video.readyState < 2) return;
+  const time = sessionTime(current.session.startedAt);
+  let changed = false;
+  const intent = current.pendingIntent;
+  if (trigger === 'marker' && eventType === 'rectangle' && eventId && intent) {
+    current.pendingIntent = undefined;
+    if (time - intent.time <= INTENT_LINK_MS) {
+      intent.frame.eventIds.push(eventId);
+      changed = true;
+    }
+  }
+  if (current.markerFrames < MAX_MARKER_FRAMES) {
+    current.markerFrames++;
+    const id = `frame-${Math.round(time)}-${trigger === 'marker' ? 'm' : 'p'}${current.markerFrames}`;
+    const frame: Frame = {
+      id,
+      time,
+      path: `screenshots/${id}.jpg`,
+      eventIds: eventId ? [eventId] : [],
+      trigger,
+    };
+    try {
+      // Full captured resolution keeps small marked text legible in detail crops.
+      const blob = await encodeFrame(current.video, 1920, 0.85);
+      await writeMedia(`${current.session.id}/${frame.path}`, blob);
+      current.session.frames.push(frame);
+      if (trigger === 'marker-intent') current.pendingIntent = { frame, time };
+      changed = true;
+    } catch {
+      // Periodic frames remain; a missing marker frame does not interrupt recording.
+      await addEvent({
+        id: crypto.randomUUID(),
+        sessionId: current.session.id,
+        time,
+        type: 'status',
+        url: '',
+        data: { kind: 'marker-frame-failed', trigger },
+      }).catch(() => undefined);
+    }
+  }
+  if (changed) await saveSession(current.session);
+}
+function captureMarkerFrame(
+  current: Capture,
+  trigger: 'marker' | 'marker-intent',
+  eventId?: string,
+  eventType?: 'point' | 'rectangle',
+): Promise<void> {
+  const work = current.markerWork.then(() =>
+    storeMarkerFrame(current, trigger, eventId, eventType),
+  );
+  current.markerWork = work.catch(() => undefined);
+  return work;
+}
 async function saveFrame(current: Capture, required = false): Promise<void> {
   if (current.frameBusy || current.stopping || current.video.readyState < 2) {
     if (required) throw new Error('Initial video evidence is unavailable.');
@@ -197,24 +291,7 @@ async function saveFrame(current: Capture, required = false): Promise<void> {
   current.frameBusy = true;
   const time = sessionTime(current.session.startedAt);
   try {
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.min(960, current.video.videoWidth);
-    if (!canvas.width || !current.video.videoHeight)
-      throw new Error('Video evidence has no usable dimensions.');
-    canvas.height = Math.round(
-      (current.video.videoHeight * canvas.width) / current.video.videoWidth,
-    );
-    const context = canvas.getContext('2d');
-    if (!context) throw new Error('Frame canvas is unavailable.');
-    context.drawImage(current.video, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise<Blob>((resolve, reject) =>
-      canvas.toBlob(
-        (value) =>
-          value ? resolve(value) : reject(new Error('Frame encoding failed.')),
-        'image/jpeg',
-        0.75,
-      ),
-    );
+    const blob = await encodeFrame(current.video, 960, 0.75);
     const frame = {
       id: `frame-${Math.round(time)}`,
       time,
@@ -369,6 +446,8 @@ async function begin(sessionId: string, streamId: string): Promise<void> {
       }, 59_000),
       frameBusy: false,
       frameWork: Promise.resolve(),
+      markerWork: Promise.resolve(),
+      markerFrames: 0,
       pendingChunks: 0,
       recordedBytes: 0,
       stopping: false,
@@ -552,6 +631,7 @@ function finish(): Promise<void> {
       finalStepId = 'evidence-finalization';
       const finalized = await Promise.allSettled([
         current.frameWork,
+        current.markerWork,
         current.writes,
       ]);
       finalStepId = 'video-close';
@@ -617,6 +697,23 @@ chrome.runtime.onMessage.addListener((raw: unknown, sender, reply) => {
   )
     return false;
   const message = parsed.data;
+  if (message.type === 'capture-frame') {
+    const current = capture;
+    const work =
+      current && current.session.id === message.sessionId
+        ? captureMarkerFrame(
+            current,
+            message.trigger,
+            message.eventId,
+            message.eventType,
+          )
+        : Promise.resolve();
+    void work.then(
+      () => reply({ ok: true }),
+      () => reply({ ok: false, error: 'Marker frame was not stored.' }),
+    );
+    return true;
+  }
   const operation =
     message.type === 'record'
       ? begin(message.sessionId, message.streamId)

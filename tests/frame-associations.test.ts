@@ -215,3 +215,45 @@ describe('finding frame associations', () => {
     );
   });
 });
+
+describe('marker-triggered frames', () => {
+  it('labels frames captured for a cited marker as marker-frame before temporal candidates', () => {
+    const markerFrame: Frame = {
+      ...frame(9050),
+      id: 'frame-9050-m1',
+      path: 'screenshots/frame-9050-m1.jpg',
+      eventIds: [marker.id],
+      trigger: 'marker',
+    };
+    const result = resolveFrameAssociations(
+      { ...finding, evidenceIds: [marker.id] },
+      [frame(8000), markerFrame, frame(10000)],
+      [marker],
+    );
+    expect(result[0]).toMatchObject({
+      frame: { id: 'frame-9050-m1' },
+      provenance: 'marker-frame',
+      anchorId: marker.id,
+    });
+    expect(result.slice(1).map((item) => item.provenance)).toEqual([
+      'marker-context',
+      'marker-context',
+    ]);
+  });
+  it('does not treat a frame linked to an uncited marker as marker evidence', () => {
+    const other: Frame = {
+      ...frame(9050),
+      id: 'frame-9050-m2',
+      eventIds: ['marker-2'],
+      trigger: 'marker',
+    };
+    const result = resolveFrameAssociations(
+      { ...finding, evidenceIds: [marker.id] },
+      [other],
+      [marker, event('marker-2', 'point', 9040)],
+    );
+    expect(result.some((item) => item.provenance === 'marker-frame')).toBe(
+      false,
+    );
+  });
+});

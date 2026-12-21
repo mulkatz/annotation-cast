@@ -20,6 +20,10 @@ import {
 import { acquireMedia } from './core/media';
 import { processSession, transferOverview } from './core/pipeline';
 import { exportZip } from './core/export';
+import {
+  annotateFinding,
+  type AnnotationRecord,
+} from './core/annotated-evidence';
 import { sanitize } from './core/sanitize';
 import { checkProvider } from './providers/openrouter';
 import { resolveFrameAssociations } from './core/frame-associations';
@@ -681,8 +685,8 @@ function showTransferOverview(
   const transferPlan =
     session.status === 'complete'
       ? 'Analysis complete. No further transfers are planned.'
-      : `Remaining transfers: ${overview.pendingAudioSegments} audio segment(s) to transcribe and ${overview.pendingAnalysisBatches} evidence batch(es) to analyze. Completed steps are reused. Each remaining analysis batch sends up to 12 selected images, sanitized transcript, and limited page/diagnostic context.`;
-  transfer.textContent = `Provider: OpenRouter → Whisper Large v3 + Gemini 2.5 Flash\n${transferPlan}\nDetected text matches removed: ${matches}. ${Object.entries(
+      : `Remaining transfers: ${overview.pendingAudioSegments} audio segment(s) to transcribe and ${overview.pendingAnalysisBatches} evidence batch(es) to analyze. Completed steps are reused. Each remaining analysis batch sends up to 12 selected images, plus up to 6 enlarged detail crops around markers (marker images at full capture resolution, with the marker drawn in red), sanitized transcript, and limited page/diagnostic context.`;
+  transfer.textContent = `Provider: OpenRouter → Whisper Large v3 + Gemini 3.8 Flash\n${transferPlan}\nDetected text matches removed: ${matches}. ${Object.entries(
     overview.counts,
   )
     .map(([kind, count]) => `${kind}: ${count}`)
@@ -766,6 +770,8 @@ async function renderResults(
     return;
   }
   const events = sanitize(storedEvents ?? [], [key]).value;
+  // Frames shared by several findings are decoded and drawn once per render.
+  const annotationCache = new Map<string, AnnotationRecord>();
   if (!session.findings.length) {
     const p = document.createElement('p');
     p.textContent =
@@ -819,7 +825,23 @@ async function renderResults(
       session.frames,
       events,
     );
-    for (const { frame, provenance } of imageEvidence.slice(0, 6)) {
+    const shown = imageEvidence.slice(0, 6);
+    const annotations = await annotateFinding(
+      issue,
+      shown,
+      events,
+      (frame) => getMedia(`${session.id}/${frame.path}`),
+      annotationCache,
+    );
+    if (!isCurrentSelection(session.id, revision)) return;
+    for (const { frame, provenance } of shown) {
+      const drawn = annotations.find(
+        (record) => record.frameId === frame.id && record.annotated,
+      );
+      const annotatedKey = drawn ? `${frame.id}\n${drawn.markerId}` : '';
+      if (drawn?.annotated && !previewUrls.has(annotatedKey))
+        previewUrls.set(annotatedKey, URL.createObjectURL(drawn.annotated));
+      const annotatedUrl = previewUrls.get(annotatedKey);
       let url = previewUrls.get(frame.id);
       if (!url) {
         const file = await getMedia(`${session.id}/${frame.path}`).catch(
@@ -834,20 +856,45 @@ async function renderResults(
       const figure = document.createElement('figure');
       const caption = document.createElement('figcaption');
       caption.className = 'muted';
-      caption.textContent = `${frame.id} · ${(frame.time / 1000).toFixed(2)} s · ${provenance === 'model-cited' ? 'Model-cited image' : 'Automatically selected temporal candidate; visual support unconfirmed'}${url ? '' : ' · Image unavailable'}`;
-      if (url) {
+      const provenanceLabel = {
+        'model-cited': 'Model-cited image',
+        'marker-frame':
+          'Captured at the marker; visual support unconfirmed by the model',
+        'marker-context':
+          'Automatically selected temporal candidate; visual support unconfirmed',
+        'finding-context':
+          'Automatically selected temporal candidate; visual support unconfirmed',
+      }[provenance];
+      const skipped = annotations.find(
+        (record) =>
+          record.frameId === frame.id && record.plan.status === 'skipped',
+      );
+      caption.textContent = `${frame.id} · ${(frame.time / 1000).toFixed(2)} s · ${provenanceLabel}${annotatedUrl ? ' · Marker drawn in red from recorded coordinates' : ''}${!annotatedUrl && skipped?.plan.status === 'skipped' ? ` · Marker not drawn: ${skipped.plan.reason}` : ''}${url ? '' : ' · Image unavailable'}`;
+      const shownUrl = annotatedUrl ?? url;
+      if (shownUrl) {
         const image = document.createElement('img');
-        image.alt = `${frame.id} at ${frame.time} ms`;
+        image.alt = annotatedUrl
+          ? `${frame.id} at ${frame.time} ms with the marker outlined in red`
+          : `${frame.id} at ${frame.time} ms`;
         image.loading = 'lazy';
-        image.src = url;
+        image.src = shownUrl;
         const link = document.createElement('a');
-        link.href = url;
+        link.href = shownUrl;
         link.target = '_blank';
         link.rel = 'noopener';
         link.append(image);
         figure.append(link);
       }
       figure.append(caption);
+      if (annotatedUrl && url) {
+        const original = document.createElement('a');
+        original.href = url;
+        original.target = '_blank';
+        original.rel = 'noopener';
+        original.className = 'muted';
+        original.textContent = 'Open original frame';
+        figure.append(original);
+      }
       article.append(figure);
     }
     const evidence = document.createElement('p');

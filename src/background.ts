@@ -1,3 +1,4 @@
+import { repaintPixel } from './core/repaint';
 import { z } from 'zod';
 import { sanitize } from './core/sanitize';
 import {
@@ -95,6 +96,18 @@ async function event(
     url: url.slice(0, 4000),
     data,
   });
+}
+/** Starts a short page repaint for the capture's first frame; never delays or fails start. */
+function nudgeRepaint(tabId: number): void {
+  // Not awaited: the tab stream ID expires quickly, and the pixel only has to exist
+  // once offscreen attaches the stream. Pages without script access rely on natural repaints.
+  void chrome.scripting
+    .executeScript({
+      target: { tabId },
+      injectImmediately: true,
+      func: repaintPixel,
+    })
+    .catch(() => undefined);
 }
 async function initialize(tabId: number): Promise<void> {
   await recovery();
@@ -329,6 +342,7 @@ async function start(
       }
     }
     assertNotCanceled();
+    nudgeRepaint(tabId);
     await sendOffscreen({
       target: 'offscreen',
       type: 'record',
@@ -1077,6 +1091,7 @@ chrome.runtime.onMessage.addListener((raw: unknown, sender, reply) => {
     (sender.frameId === undefined || sender.frameId === 0);
   if (
     message.type !== 'event' &&
+    message.type !== 'marker-intent' &&
     message.type !== 'open-controls' &&
     !fromExtension
   ) {
@@ -1134,6 +1149,32 @@ chrome.runtime.onMessage.addListener((raw: unknown, sender, reply) => {
         )
           throw new Error('Event timestamp is outside the session timeline.');
         await addEvent(message.event);
+        if (
+          message.event.type === 'point' ||
+          message.event.type === 'rectangle'
+        )
+          // A marker-time frame is best effort; periodic frames remain the fallback.
+          void sendOffscreen({
+            target: 'offscreen',
+            type: 'capture-frame',
+            sessionId: recording.id,
+            trigger: 'marker',
+            eventId: message.event.id,
+            eventType: message.event.type,
+          }).catch(() => undefined);
+        break;
+      }
+      case 'marker-intent': {
+        if (await captureStopped()) break;
+        const recording = await active();
+        if (!recording || sender.tab?.id !== recording.tabId)
+          throw new Error('Marker does not belong to the recorded tab.');
+        await sendOffscreen({
+          target: 'offscreen',
+          type: 'capture-frame',
+          sessionId: recording.id,
+          trigger: 'marker-intent',
+        });
         break;
       }
       case 'recording-ended':

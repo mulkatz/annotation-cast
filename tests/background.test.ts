@@ -273,8 +273,20 @@ describe('background recording ownership', () => {
     });
   });
   it('retains warning badge when page injection fails and restores REC when access returns', async () => {
-    vi.mocked(chrome.scripting.executeScript).mockRejectedValueOnce(
-      new Error('Synthetic page access failure'),
+    let failed = false;
+    vi.mocked(chrome.scripting.executeScript).mockImplementation(
+      async (options) => {
+        // Fail the first content script injection; the repaint nudge is separate.
+        if (
+          !failed &&
+          'files' in options &&
+          options.files?.includes('content.js')
+        ) {
+          failed = true;
+          throw new Error('Synthetic page access failure');
+        }
+        return [];
+      },
     );
     const pending = request(start);
     await vi.waitFor(() => expect(streamId).toHaveBeenCalledTimes(1));
@@ -435,6 +447,45 @@ describe('background recording ownership', () => {
       await request({ target: 'background', type: 'sync-controls', tabId: 7 }),
     ).toEqual({ ok: true });
     expect(streamId).not.toHaveBeenCalled();
+  });
+  it('makes the recorded page repaint before capture so a static page yields a first frame', async () => {
+    const pending = request(start);
+    await vi.waitFor(() => expect(streamId).toHaveBeenCalledTimes(1));
+    if (!releaseStream) throw new Error('Capture setup was not reached.');
+    releaseStream();
+    expect(await pending).toEqual({ ok: true });
+    const repaint = vi
+      .mocked(chrome.scripting.executeScript)
+      .mock.calls.findIndex(
+        ([options]) =>
+          options.target.tabId === 7 && 'func' in options && !!options.func,
+      );
+    expect(repaint).toBeGreaterThanOrEqual(0);
+    const repaintOrder = vi.mocked(chrome.scripting.executeScript).mock
+      .invocationCallOrder[repaint]!;
+    const recordIndex = runtimeSend.mock.calls.findIndex(
+      ([message]) => (message as { type?: string }).type === 'record',
+    );
+    expect(recordIndex).toBeGreaterThanOrEqual(0);
+    expect(repaintOrder).toBeLessThan(
+      runtimeSend.mock.invocationCallOrder[recordIndex]!,
+    );
+  });
+  it('still starts when the repaint script cannot run on the page', async () => {
+    vi.mocked(chrome.scripting.executeScript).mockImplementation(
+      async (options) => {
+        if ('func' in options && options.func)
+          throw new Error('Cannot access contents of the page.');
+        return [];
+      },
+    );
+    const pending = request(start);
+    await vi.waitFor(() => expect(streamId).toHaveBeenCalledTimes(1));
+    if (!releaseStream) throw new Error('Capture setup was not reached.');
+    releaseStream();
+    expect(await pending).toEqual({ ok: true });
+    // The marker content script still reached the page.
+    expect(state.contextStatus).toBe('available');
   });
   it('sends the configured marker timing to the recorded page without credentials', async () => {
     localGet.mockResolvedValue({

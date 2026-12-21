@@ -12,7 +12,12 @@ import {
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { analyze } from '../src/providers/openrouter';
 import { FindingSchema, type Finding, type Session } from '../src/core/schema';
-import { exportData, report, writeBundle } from '../src/core/export';
+import {
+  exportAnnotations,
+  exportData,
+  report,
+  writeBundle,
+} from '../src/core/export';
 import { selectAnalysisContext } from '../src/core/context';
 import { mergeFindings, processSession } from '../src/core/pipeline';
 import { resolveFrameAssociations } from '../src/core/frame-associations';
@@ -605,16 +610,17 @@ it('compares identical findings in illustrated and compact outputs and verifies 
     }
     const video = new Blob(['SYNTHETIC NON-PLAYABLE VIDEO PLACEHOLDER']);
     const output = new BlobWriter('application/zip');
-    await writeBundle(
-      data,
-      output.writable,
-      async (path) => {
-        const frame = data.session.frames.find((item) => item.path === path);
-        if (!frame) throw new Error('Unmapped export frame.');
-        return new Blob([frameBytes(sample, frame.id)], { type: 'image/jpeg' });
-      },
-      video,
-      () => undefined,
+    const loadImage = async (path: string) => {
+      const frame = data.session.frames.find((item) => item.path === path);
+      if (!frame) throw new Error('Unmapped export frame.');
+      return new Blob([frameBytes(sample, frame.id)], { type: 'image/jpeg' });
+    };
+    await writeBundle(data, output.writable, loadImage, video, () => undefined);
+    // The bundle's report.md also lists marker drawing results (ADR 0017).
+    const exported = report(
+      data.session,
+      data.events,
+      (await exportAnnotations(data, loadImage)).byIssue,
     );
     const archive = await output.getData();
     const reader = new ZipReader(new BlobReader(archive), {
@@ -627,6 +633,8 @@ it('compares identical findings in illustrated and compact outputs and verifies 
       'README.md',
       'recording.webm',
       'report.md',
+      'report.html',
+      'findings.json',
       'issues.json',
       'transcript.json',
       'events.json',
@@ -652,7 +660,7 @@ it('compares identical findings in illustrated and compact outputs and verifies 
         expect(hash(bytes)).toBe(hash(frameBytes(sample, frame.id)));
       }
       if (entry.filename === 'report.md')
-        expect(new TextDecoder().decode(bytes)).toBe(illustrated);
+        expect(new TextDecoder().decode(bytes)).toBe(exported);
       if (entry.filename === 'issues.json') {
         const json = JSON.parse(await entry.getData(new TextWriter()));
         expect(json.issues).toEqual(results);

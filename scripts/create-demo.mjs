@@ -121,7 +121,7 @@ try {
       }
       if (
         url.pathname === '/api/v1/chat/completions' &&
-        body.model === 'google/gemini-2.5-flash'
+        body.model === 'google/gemini-3.8-flash'
       ) {
         calls.analysis++;
         const data = JSON.parse(body.messages[1].content[0].text);
@@ -197,7 +197,7 @@ try {
             checkedAt: Date.now(),
             keyFingerprint,
             transcription: 'openai/whisper-large-v3',
-            analysis: 'google/gemini-2.5-flash',
+            analysis: 'google/gemini-3.8-flash',
             version: 2,
           },
         });

@@ -1,0 +1,609 @@
+{
+  "schemaVersion": 2,
+  "generated": true,
+  "reviewed": false,
+  "session": {
+    "url": "https://shop.example.test/checkout",
+    "recordedAt": 1797335828922,
+    "durationMs": 6000,
+    "findingCount": 3,
+    "frameCount": 7,
+    "diagnostics": true,
+    "models": {
+      "transcription": "openai/whisper-large-v3",
+      "analysis": "google/gemini-3.8-flash"
+    },
+    "notes": {
+      "project": "Example Shop",
+      "objective": "Check the checkout page before release",
+      "environment": "Chrome, staging",
+      "reference": "build 2026.12.14-rc1"
+    }
+  },
+  "diagnostics": {
+    "items": [
+      {
+        "id": "net-500",
+        "timeMs": 1392,
+        "url": "https://shop.example.test/api/cart/total",
+        "kind": "network",
+        "method": "POST",
+        "status": 500
+      },
+      {
+        "id": "err-1",
+        "timeMs": 2192,
+        "url": "",
+        "kind": "console",
+        "level": "error",
+        "text": "TypeError: Cannot read properties of undefined (reading 'total')",
+        "stack": [
+          {
+            "functionName": "renderTotal",
+            "url": "https://shop.example.test/assets/checkout.js",
+            "lineNumber": 211,
+            "columnNumber": 17
+          }
+        ]
+      }
+    ],
+    "omitted": 0
+  },
+  "findings": [
+    {
+      "id": "issue-1",
+      "title": "Pay button is clipped at the right edge",
+      "aiSummary": "The user reports that the pay button is cut off on the right and the full price is not readable. The marked frame shows the button text truncated at the container edge.",
+      "association": "supported",
+      "startMs": 792,
+      "endMs": 2592,
+      "page": "https://shop.example.test/checkout",
+      "recording": {
+        "path": "recording.webm",
+        "startSeconds": 0.792,
+        "endSeconds": 2.592,
+        "link": "recording.webm#t=0.792,2.592"
+      },
+      "statements": [
+        {
+          "id": "audio-1-quote-1",
+          "startMs": 792,
+          "endMs": 2592,
+          "text": "The pay button is cut off on the right, I cannot read the whole price."
+        }
+      ],
+      "expectedBehavior": null,
+      "reproduction": [],
+      "hypotheses": [
+        "The actions container may clip overflowing content (overflow hidden) at a fixed width."
+      ],
+      "markers": [
+        {
+          "id": "rect-pay",
+          "type": "rectangle",
+          "timeMs": 1692,
+          "url": "https://shop.example.test/checkout",
+          "region": {
+            "x": 540,
+            "y": 520,
+            "width": 300,
+            "height": 76
+          },
+          "viewport": {
+            "width": 1280,
+            "height": 720,
+            "scrollX": 0,
+            "scrollY": 0,
+            "devicePixelRatio": 1,
+            "scale": 1
+          },
+          "selectedText": null,
+          "selectedTextTruncated": false,
+          "selectedTextOmitted": {
+            "formContent": false,
+            "hiddenContent": false
+          },
+          "theme": {
+            "colorScheme": null,
+            "dataTheme": null,
+            "systemPreference": null
+          },
+          "frameIds": [
+            "frame-intent-1285",
+            "frame-marker-1848"
+          ],
+          "elements": [
+            {
+              "selector": "button.pay-button",
+              "tag": "button",
+              "role": "",
+              "label": "Pay 95,90 € now",
+              "box": {
+                "x": 560,
+                "y": 530,
+                "width": 260,
+                "height": 56
+              },
+              "attributes": {
+                "type": "submit",
+                "data-testid": "pay"
+              },
+              "hasLabel": false,
+              "facts": [
+                "extends 60 px beyond its parent box on the right"
+              ],
+              "styles": {
+                "display": "inline-flex",
+                "overflowX": "visible",
+                "whiteSpace": "nowrap",
+                "padding": "0px 40px",
+                "fontSize": "22px",
+                "lineHeight": "56px",
+                "fontWeight": "700",
+                "color": "rgb(255, 255, 255)"
+              }
+            },
+            {
+              "selector": "div.checkout-actions",
+              "tag": "div",
+              "role": "",
+              "label": "Pay 95,90 € now",
+              "box": {
+                "x": 0,
+                "y": 520,
+                "width": 760,
+                "height": 80
+              },
+              "attributes": {},
+              "hasLabel": null,
+              "facts": [
+                "content is wider than its box (scrollWidth 820 exceeds clientWidth 760)"
+              ],
+              "styles": {
+                "display": "flex",
+                "overflowX": "hidden",
+                "width": "760px",
+                "justifyContent": "flex-end",
+                "flexDirection": "row",
+                "gap": "0px",
+                "padding": "0px",
+                "fontSize": "16px",
+                "lineHeight": "24px",
+                "fontWeight": "400",
+                "color": "rgb(16, 24, 40)"
+              }
+            }
+          ],
+          "limitations": []
+        }
+      ],
+      "images": [
+        {
+          "frameId": "frame-marker-1848",
+          "timeMs": 1848,
+          "provenance": "model-cited",
+          "capture": "marker",
+          "anchorId": null,
+          "capturedForMarkers": [
+            "rect-pay"
+          ],
+          "original": "screenshots/frame-marker-1848.jpg",
+          "markings": [
+            {
+              "markerId": "rect-pay",
+              "annotated": "screenshots/annotated/frame-marker-1848-a1.jpg",
+              "detail": "screenshots/annotated/frame-marker-1848-a1-detail.jpg"
+            }
+          ],
+          "notDrawn": []
+        },
+        {
+          "frameId": "frame-intent-1285",
+          "timeMs": 1285,
+          "provenance": "marker-frame",
+          "capture": "before-drawing",
+          "anchorId": "rect-pay",
+          "capturedForMarkers": [
+            "rect-pay"
+          ],
+          "original": "screenshots/frame-intent-1285.jpg",
+          "markings": [
+            {
+              "markerId": "rect-pay",
+              "annotated": "screenshots/annotated/frame-intent-1285-a2.jpg",
+              "detail": "screenshots/annotated/frame-intent-1285-a2-detail.jpg"
+            }
+          ],
+          "notDrawn": []
+        },
+        {
+          "frameId": "frame-308",
+          "timeMs": 308,
+          "provenance": "marker-context",
+          "capture": "sampled",
+          "anchorId": "rect-pay",
+          "capturedForMarkers": [],
+          "original": "screenshots/frame-308.jpg",
+          "markings": [
+            {
+              "markerId": "rect-pay",
+              "annotated": "screenshots/annotated/frame-308-a3.jpg",
+              "detail": "screenshots/annotated/frame-308-a3-detail.jpg"
+            }
+          ],
+          "notDrawn": []
+        }
+      ],
+      "citedEvents": [],
+      "nearbyDiagnostics": [
+        {
+          "id": "net-500",
+          "timeMs": 1392,
+          "offsetMs": 600,
+          "url": "https://shop.example.test/api/cart/total",
+          "kind": "network",
+          "method": "POST",
+          "status": 500
+        },
+        {
+          "id": "err-1",
+          "timeMs": 2192,
+          "offsetMs": 1400,
+          "url": "",
+          "kind": "console",
+          "level": "error",
+          "text": "TypeError: Cannot read properties of undefined (reading 'total')",
+          "stack": [
+            {
+              "functionName": "renderTotal",
+              "url": "https://shop.example.test/assets/checkout.js",
+              "lineNumber": 211,
+              "columnNumber": 17
+            }
+          ]
+        }
+      ],
+      "nearbyDiagnosticsOmitted": 0
+    },
+    {
+      "id": "issue-2",
+      "title": "Promo code field has no label",
+      "aiSummary": "The user says the promo code field has no label and they do not know what to enter.",
+      "association": "supported",
+      "startMs": 3059,
+      "endMs": 4259,
+      "page": "https://shop.example.test/checkout",
+      "recording": {
+        "path": "recording.webm",
+        "startSeconds": 3.059,
+        "endSeconds": 4.259,
+        "link": "recording.webm#t=3.059,4.259"
+      },
+      "statements": [
+        {
+          "id": "audio-1-quote-2",
+          "startMs": 3059,
+          "endMs": 4259,
+          "text": "This promo code field has no label, I do not know what to type here."
+        }
+      ],
+      "expectedBehavior": null,
+      "reproduction": [],
+      "hypotheses": [],
+      "markers": [
+        {
+          "id": "point-promo",
+          "type": "point",
+          "timeMs": 3459,
+          "url": "https://shop.example.test/checkout",
+          "region": {
+            "x": 180,
+            "y": 402,
+            "width": 0,
+            "height": 0
+          },
+          "viewport": {
+            "width": 1280,
+            "height": 720,
+            "scrollX": 0,
+            "scrollY": 0,
+            "devicePixelRatio": 1,
+            "scale": 1
+          },
+          "selectedText": null,
+          "selectedTextTruncated": false,
+          "selectedTextOmitted": {
+            "formContent": false,
+            "hiddenContent": false
+          },
+          "theme": {
+            "colorScheme": null,
+            "dataTheme": null,
+            "systemPreference": null
+          },
+          "frameIds": [
+            "frame-marker-3565"
+          ],
+          "elements": [
+            {
+              "selector": "input#promo",
+              "tag": "input",
+              "role": "",
+              "label": "",
+              "box": {
+                "x": 32,
+                "y": 380,
+                "width": 300,
+                "height": 44
+              },
+              "attributes": {
+                "id": "promo",
+                "name": "promo",
+                "type": "text",
+                "placeholder": "XXXX-XXXX"
+              },
+              "hasLabel": false,
+              "facts": [],
+              "styles": {
+                "display": "block",
+                "padding": "10px 12px",
+                "fontSize": "20px",
+                "lineHeight": "24px",
+                "fontWeight": "400",
+                "color": "rgb(152, 162, 179)"
+              }
+            },
+            {
+              "selector": "form.promo-form",
+              "tag": "form",
+              "role": "",
+              "label": "",
+              "box": {
+                "x": 32,
+                "y": 370,
+                "width": 680,
+                "height": 64
+              },
+              "attributes": {},
+              "hasLabel": null,
+              "facts": [],
+              "styles": {
+                "display": "block",
+                "padding": "0px",
+                "fontSize": "16px",
+                "lineHeight": "24px",
+                "fontWeight": "400",
+                "color": "rgb(16, 24, 40)"
+              }
+            }
+          ],
+          "limitations": []
+        }
+      ],
+      "images": [
+        {
+          "frameId": "frame-marker-3565",
+          "timeMs": 3565,
+          "provenance": "marker-frame",
+          "capture": "marker",
+          "anchorId": "point-promo",
+          "capturedForMarkers": [
+            "point-promo"
+          ],
+          "original": "screenshots/frame-marker-3565.jpg",
+          "markings": [
+            {
+              "markerId": "point-promo",
+              "annotated": "screenshots/annotated/frame-marker-3565-a4.jpg",
+              "detail": "screenshots/annotated/frame-marker-3565-a4-detail.jpg"
+            }
+          ],
+          "notDrawn": []
+        },
+        {
+          "frameId": "frame-2656",
+          "timeMs": 2656,
+          "provenance": "marker-context",
+          "capture": "sampled",
+          "anchorId": "point-promo",
+          "capturedForMarkers": [],
+          "original": "screenshots/frame-2656.jpg",
+          "markings": [
+            {
+              "markerId": "point-promo",
+              "annotated": "screenshots/annotated/frame-2656-a5.jpg",
+              "detail": "screenshots/annotated/frame-2656-a5-detail.jpg"
+            }
+          ],
+          "notDrawn": []
+        },
+        {
+          "frameId": "frame-4473",
+          "timeMs": 4473,
+          "provenance": "marker-context",
+          "capture": "sampled",
+          "anchorId": "point-promo",
+          "capturedForMarkers": [],
+          "original": "screenshots/frame-4473.jpg",
+          "markings": [
+            {
+              "markerId": "point-promo",
+              "annotated": "screenshots/annotated/frame-4473-a6.jpg",
+              "detail": "screenshots/annotated/frame-4473-a6-detail.jpg"
+            }
+          ],
+          "notDrawn": []
+        }
+      ],
+      "citedEvents": [],
+      "nearbyDiagnostics": [
+        {
+          "id": "net-500",
+          "timeMs": 1392,
+          "offsetMs": -1667,
+          "url": "https://shop.example.test/api/cart/total",
+          "kind": "network",
+          "method": "POST",
+          "status": 500
+        },
+        {
+          "id": "err-1",
+          "timeMs": 2192,
+          "offsetMs": -867,
+          "url": "",
+          "kind": "console",
+          "level": "error",
+          "text": "TypeError: Cannot read properties of undefined (reading 'total')",
+          "stack": [
+            {
+              "functionName": "renderTotal",
+              "url": "https://shop.example.test/assets/checkout.js",
+              "lineNumber": 211,
+              "columnNumber": 17
+            }
+          ]
+        }
+      ],
+      "nearbyDiagnosticsOmitted": 0
+    },
+    {
+      "id": "issue-3",
+      "title": "Uneven spacing around the shipping row",
+      "aiSummary": "The user perceives the spacing between the shipping row and the other rows as uneven.",
+      "association": "incomplete",
+      "startMs": 5159,
+      "endMs": 5999,
+      "page": "https://shop.example.test/checkout",
+      "recording": {
+        "path": "recording.webm",
+        "startSeconds": 5.159,
+        "endSeconds": 5.999,
+        "link": "recording.webm#t=5.159,5.999"
+      },
+      "statements": [
+        {
+          "id": "audio-1-quote-3",
+          "startMs": 5159,
+          "endMs": 5999.600000023842,
+          "text": "And the spacing between the shipping row and the others looks uneven. It should be the same as the other rows."
+        }
+      ],
+      "expectedBehavior": "The spacing should be the same as between the other rows.",
+      "reproduction": [],
+      "hypotheses": [],
+      "markers": [],
+      "images": [
+        {
+          "frameId": "frame-5385",
+          "timeMs": 5385,
+          "provenance": "finding-context",
+          "capture": "sampled",
+          "anchorId": null,
+          "capturedForMarkers": [],
+          "original": "screenshots/frame-5385.jpg",
+          "markings": [],
+          "notDrawn": []
+        },
+        {
+          "frameId": "frame-4473",
+          "timeMs": 4473,
+          "provenance": "finding-context",
+          "capture": "sampled",
+          "anchorId": null,
+          "capturedForMarkers": [],
+          "original": "screenshots/frame-4473.jpg",
+          "markings": [],
+          "notDrawn": []
+        }
+      ],
+      "citedEvents": [],
+      "nearbyDiagnostics": [
+        {
+          "id": "net-500",
+          "timeMs": 1392,
+          "offsetMs": -3767,
+          "url": "https://shop.example.test/api/cart/total",
+          "kind": "network",
+          "method": "POST",
+          "status": 500
+        },
+        {
+          "id": "err-1",
+          "timeMs": 2192,
+          "offsetMs": -2967,
+          "url": "",
+          "kind": "console",
+          "level": "error",
+          "text": "TypeError: Cannot read properties of undefined (reading 'total')",
+          "stack": [
+            {
+              "functionName": "renderTotal",
+              "url": "https://shop.example.test/assets/checkout.js",
+              "lineNumber": 211,
+              "columnNumber": 17
+            }
+          ]
+        }
+      ],
+      "nearbyDiagnosticsOmitted": 0
+    }
+  ],
+  "otherMarkers": [
+    {
+      "id": "point-extra",
+      "type": "point",
+      "timeMs": 5700,
+      "url": "https://shop.example.test/checkout",
+      "region": {
+        "x": 900,
+        "y": 200,
+        "width": 0,
+        "height": 0
+      },
+      "viewport": {
+        "width": 1280,
+        "height": 720,
+        "scrollX": 0,
+        "scrollY": 240,
+        "devicePixelRatio": 1,
+        "scale": 1
+      },
+      "selectedText": null,
+      "selectedTextTruncated": false,
+      "selectedTextOmitted": {
+        "formContent": false,
+        "hiddenContent": false
+      },
+      "theme": {
+        "colorScheme": null,
+        "dataTheme": null,
+        "systemPreference": null
+      },
+      "frameIds": [],
+      "elements": [],
+      "limitations": []
+    }
+  ],
+  "gaps": [],
+  "analysisLimits": [],
+  "transcript": [
+    {
+      "id": "audio-1-quote-1",
+      "startMs": 792,
+      "endMs": 2592,
+      "text": "The pay button is cut off on the right, I cannot read the whole price."
+    },
+    {
+      "id": "audio-1-quote-2",
+      "startMs": 3059,
+      "endMs": 4259,
+      "text": "This promo code field has no label, I do not know what to type here."
+    },
+    {
+      "id": "audio-1-quote-3",
+      "startMs": 5159,
+      "endMs": 5999.600000023842,
+      "text": "And the spacing between the shipping row and the others looks uneven. It should be the same as the other rows."
+    }
+  ]
+}

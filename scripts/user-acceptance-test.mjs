@@ -59,11 +59,16 @@ async function stage(name, action) {
 }
 async function settle(page, success, timeout = 180_000) {
   await page.waitForFunction(success, undefined, { timeout });
-  const error = await page
-    .locator('#notice')
-    .evaluate((node) =>
-      node.classList.contains('error') ? node.textContent : '',
-    );
+  const error = await page.evaluate(() => {
+    const notice = document.querySelector('#notice');
+    if (!notice?.classList.contains('error')) return '';
+    // The notice points to these panels for the actual cause.
+    const details = ['#capture-error', '#operation-error']
+      .map((selector) => document.querySelector(selector))
+      .filter((node) => node && !node.hidden)
+      .map((node) => node.textContent);
+    return [notice.textContent, ...details].join(' ');
+  });
   if (error) throw new Error(scrub(error));
 }
 async function tap(page, key) {
@@ -248,9 +253,11 @@ async function main() {
   assert.ok(address && typeof address !== 'string');
   const fixtureUrl = `http://127.0.0.1:${address.port}/`;
   context = await chromium.launchPersistentContext(profile, {
+    // Real window size: viewport emulation renders a larger page than the captured tab
+    // surface, which shifts annotated markers in the exported report.
+    viewport: null,
     channel: 'chromium',
     headless: true,
-    viewport: null,
     acceptDownloads: true,
     args: [
       `--load-extension=${extension}`,

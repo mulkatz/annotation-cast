@@ -50,10 +50,20 @@ const ProbeSchema = z
     findings: FindingsSchema.shape.findings,
   })
   .strict();
+const imageDataUrl = z
+  .string()
+  .regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/);
 export type AnalysisInput = {
   transcript: Transcript[];
   events: SessionEvent[];
-  frames: Array<Frame & { dataUrl: string }>;
+  /** annotatedMarkerId marks a copy with that marker drawn; detailDataUrl is its crop. */
+  frames: Array<
+    Frame & {
+      dataUrl: string;
+      annotatedMarkerId?: string;
+      detailDataUrl?: string;
+    }
+  >;
   duration: number;
   notes?: z.infer<typeof NotesSchema>;
   contextLimits?: ContextLimits;
@@ -327,6 +337,8 @@ async function structured<T>(
         temperature: 0,
         max_tokens: 12_000,
         provider: { require_parameters: true },
+        // Thinking tokens count against max_tokens; bound them and keep them out of the reply.
+        reasoning: { effort: 'low', exclude: true },
         messages,
         response_format: {
           type: 'json_schema',
@@ -387,9 +399,9 @@ export async function analyze(
       events: z.array(EventSchema).max(CONTEXT_BUDGET.events),
       frames: z.array(
         FrameSchema.extend({
-          dataUrl: z
-            .string()
-            .regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/),
+          dataUrl: imageDataUrl,
+          annotatedMarkerId: z.string().max(200).optional(),
+          detailDataUrl: imageDataUrl.optional(),
         }),
       ),
       duration: z.number().nonnegative(),
@@ -468,9 +480,21 @@ export async function analyze(
           ...safe.frames.flatMap((frame) => [
             {
               type: 'text',
-              text: `Frame ID: ${frame.id}; timestamp: ${frame.time} ms; file: ${frame.path}`,
+              text: `Frame ID: ${frame.id}; timestamp: ${frame.time} ms; file: ${frame.path}${frame.annotatedMarkerId ? `. Annotation Cast drew the red marking for ${frame.annotatedMarkerId} from its recorded coordinates; the marking is not part of the page.` : ''}`,
             },
             { type: 'image_url', image_url: { url: frame.dataUrl } },
+            ...(frame.annotatedMarkerId && frame.detailDataUrl
+              ? [
+                  {
+                    type: 'text',
+                    text: `Detail of ${frame.id}: enlarged region around ${frame.annotatedMarkerId}. Cite ${frame.id} when it corroborates an observation.`,
+                  },
+                  {
+                    type: 'image_url',
+                    image_url: { url: frame.detailDataUrl },
+                  },
+                ]
+              : []),
           ]),
         ],
       },

@@ -31,6 +31,7 @@ npm run test:floating   # actual floating-panel capture, remount, and transfer-r
 npm run test:browser    # setup, microphone, toolbar, page access, provider cache
 npm run test:media      # canvas/microphone, mocked AI, checkpoints, streamed ZIP
 npm run test:review     # recording review on synthetic local sessions
+npm run test:report     # synthetic bundle through pipeline/export; report.html rendered from disk
 npm run test:selection  # DOM ranges, hidden/form text omission, traversal limits
 npm run test:markers    # trusted gestures, frozen point context, rectangle and focus
 npm run test:quality    # synthetic response replay, context boundaries, report/ZIP integrity
@@ -528,3 +529,27 @@ No provider/model calls, production prompt/schema/export/UI changes, owner UI te
 recording/capture suites or duration soak occurred. Request equality and synthetic
 replay do not establish model accuracy or a prompt-quality gain. The video remains
 non-playable placeholder data. BYOK, direction B and prototype A are preserved.
+
+## Live provider and capture start runs — December 14, 2026
+
+On 2026-12-14 the live journey first failed readiness with HTTP 404: OpenRouter had
+retired `google/gemini-2.5-flash` ([ADR 0019](adr/0019-replace-retired-analysis-model.md)).
+With `google/gemini-3.8-flash` the full journey passed twice (4 provider requests each,
+reported 0.014 and 0.012 USD), with `referenceObservationLinked`. One earlier attempt
+failed at tab setup ("did not produce video frames"), as the 65-second capture did
+intermittently; this is a setup flake, not a provider failure. The live runner now uses
+the real window size (`viewport: null`): with Playwright's emulated 1280×720 viewport the
+captured surface was about 1280×635, so drawn markers sat about 40 CSS px too high. The
+corrected run drew the point marker on the marked Cancel button.
+
+The intermittent setup failure "The selected tab did not produce video frames" was
+reproduced with 6-second actual-tab captures: 3 of 8 runs passed. Temporary
+diagnostics showed a live video track and `readyState` 0 for the full 10-second wait,
+so the static fixture page delivered no first frame. Repainting the page during start
+made 8 of 8 pass. With the product fix (a transparent 1-pixel element repainted for
+about four seconds before `record`), 10 of 10 runs passed without test help. Review
+then extended the repaint to about 12 seconds, so it covers microphone acquisition plus
+the full 10-second first-frame wait, and made the injection immediate and unawaited so
+it cannot delay the short-lived tab stream ID. The revised build passed 10 of 10
+short captures, the marker and lifecycle suites, and a 65-second capture/export.
+Pages without script access still depend on natural repaints.

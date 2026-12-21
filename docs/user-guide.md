@@ -67,18 +67,30 @@ or uninstalling during capture interrupts it. Uninstalling removes local data.
   at `chrome://extensions/shortcuts`. Page gestures require recording, trusted page
   events, and available site access. They do not work from the address bar or
   inaccessible frames; the browser or OS may also intercept repeated modifier taps.
-- DOM candidates, their small style allowlist, viewport, theme preference, and
-  explicit text selection are frozen with markers. Form values and keystrokes
+- DOM candidates (box, parent box, scroll size, identifying attributes such as id,
+  name, placeholder, and ARIA references), their small style allowlist, viewport,
+  theme preference, and explicit text selection are frozen with markers. Form values and keystrokes
   are not collected. Selectors help search; they do not identify confirmed source files.
   Selection traversal is bounded to 2,000 characters and 500 nodes, omits hidden
   and editable content, and records when the quote was shortened or content omitted.
 - Visible controls can appear in both video and sampled evidence images. Moving
   controls only changes where they obstruct the page. Hide them before inspecting
   evidence that must remain clear; previously captured overlays remain in the media.
+- When recording starts, Annotation Cast adds one transparent 1-pixel element at the
+  bottom-right corner for about 12 seconds. Chrome delivers tab video only when the
+  page paints, so a static page could otherwise fail to start with "did not produce
+  video frames". The element ignores pointer input and removes itself; page code that
+  watches DOM changes can notice it.
 - Evidence frames are extracted from the captured stream every two seconds, up to
   960 px wide, and tagged with measured timestamps. Pre/post-marker frames help
   avoid overlays. Sampling can miss a brief tooltip or state; associations may
   remain uncertain. Images are reduced samples, not pixel-perfect measurements.
+- Each point or rectangle marker also saves a full-resolution frame at the marker.
+  Starting a rectangle first saves the unchanged page, so hover states survive the
+  drawing; drawing becomes active after at most a quarter second. Markers are drawn
+  on copies from their recorded coordinates, never by relying on the brief in-page
+  outline. Drawing is skipped with a stated reason when the page scrolled, resized,
+  navigated, or was pinch-zoomed in between.
 - Same-tab navigation continues video and microphone capture. An origin change may
   revoke DOM permission: return to the recorded tab and click the toolbar button
   to restore temporary access. **Restore page access** can request ongoing access
@@ -109,7 +121,11 @@ or uninstalling during capture interrupts it. Uninstalling removes local data.
 5. Choose **Back to results** to return to the selected session.
 
 Video position, source time, and image capture time are shown separately.
-Images cited by a finding and nearby temporal candidates have their own labels.
+Images cited by a finding, marker frames, and nearby temporal candidates have their
+own labels. The results view shows markers drawn in red with a link to the original.
+Red markings are drawn from recorded page coordinates. DevTools device emulation
+renders a viewport that differs from the captured tab, so markings can be offset;
+close device emulation while recording.
 Saved text and images remain available to inspect when local video is missing
 or incomplete. A recording may play before the browser knows its duration,
 and some source times may fall outside the playable portion.
@@ -117,7 +133,7 @@ and some source times may fall outside the playable portion.
 ## Providers and privacy
 
 The initial combination is `openai/whisper-large-v3` for transcription and
-`google/gemini-2.5-flash` for image/text analysis. It follows the current official
+`google/gemini-3.8-flash` (low reasoning effort) for image/text analysis. It follows the current official
 [OpenRouter STT](https://openrouter.ai/docs/guides/overview/multimodal/stt),
 [image input](https://openrouter.ai/docs/guides/overview/multimodal/image-understanding),
 and [structured output](https://openrouter.ai/docs/guides/features/structured-outputs)
@@ -145,7 +161,8 @@ Video is appended to an OPFS file and flushed every recorder chunk. Audio uses
 independent, playable 60-second recordings starting every 59 seconds, preserving
 one second of overlap. Segment timestamps map to the recording timeline; recorder
 chunk numbers are not timestamps. Metadata/events and completed provider steps
-are persisted locally. Analysis runs in two-minute batches with up to 12 images,
+are persisted locally. Analysis runs in two-minute batches with up to 12 images (marker frames at full
+capture resolution, with the marker drawn) plus up to 6 detail crops around markers,
 160 events / 48 KiB of event context, and 256 complete transcript statements /
 64 KiB of transcript context per request. Omission counts appear in exported status
 events; complete original evidence remains available in the sanitized export.
@@ -171,16 +188,19 @@ explicit deletion. ZIP writing streams media from disk back to disk, without
 building multiple full in-memory copies of the recording. Preparing a ZIP requires
 additional local space roughly equal to the recording and images.
 
-| Path                | Contents                                                                                       |
-| ------------------- | ---------------------------------------------------------------------------------------------- |
-| `README.md`         | Agent reading workflow and evidence/privacy limitations                                        |
-| `recording.webm`    | Selected tab video with synchronized microphone                                                |
-| `report.md`         | Central illustrated report with notes, findings, quotes, marker context, gaps, full transcript |
-| `issues.json`       | Versioned findings with stable IDs and evidence references                                     |
-| `transcript.json`   | Sanitized timestamped source statements                                                        |
-| `events.json`       | Sanitized markers, interactions, diagnostics, gaps                                             |
-| `session.json`      | Version, measured recording timeline, notes, models, processing state, frames                  |
-| `screenshots/*.jpg` | Timestamped evidence samples                                                                   |
+| Path                          | Contents                                                                       |
+| ----------------------------- | ------------------------------------------------------------------------------ |
+| `README.md`                   | Which file serves whom, and evidence/privacy limitations                       |
+| `recording.webm`              | Selected tab video with synchronized microphone                                |
+| `report.html`                 | Report for people: overview, statements, marked screenshots, details on demand |
+| `report.md`                   | Report for coding agents: self-contained findings with exact values and paths  |
+| `findings.json`               | Same content as `report.md` as structured data (schema version 2)              |
+| `issues.json`                 | Versioned findings with stable IDs and evidence references                     |
+| `transcript.json`             | Sanitized timestamped source statements                                        |
+| `events.json`                 | Sanitized markers, interactions, diagnostics, gaps                             |
+| `session.json`                | Version, measured recording timeline, notes, models, processing state, frames  |
+| `screenshots/*.jpg`           | Timestamped evidence samples and marker frames, unchanged                      |
+| `screenshots/annotated/*.jpg` | Copies with the marker drawn in red, plus detail crops                         |
 
 Times are milliseconds from recording start; media time zero maps to session time
 zero. Frames and speech use measured times rather than indices. WebM is recorded
@@ -190,10 +210,15 @@ and unreviewed. Observations and tentative AI causes are separate; unsupported
 expected behavior and reproduction steps stay absent. Validate statements and
 images before deciding a code change is required, and verify any later fix separately.
 
-Start with `report.md` beside its `screenshots/` folder. Each finding groups its
-source statements, cited marker data, and relevant images. Images explicitly cited
-by the model are labeled separately from automatically selected temporal candidates;
-proximity does not prove visual support. `issues.json` includes derived frame
+People open `report.html`; coding agents start with `report.md` or `findings.json`.
+Keep them beside the `screenshots/` folder. Each finding carries its verbatim source
+statements, cited markers with region and the DOM elements under them, relevant images,
+and console errors or failed requests within 5 s, which are listed as nearby context and
+never as evidence. Images explicitly cited
+by the model are labeled separately from marker frames (captured at the marker) and
+automatically selected temporal candidates; proximity does not prove visual support.
+Where a marker could be placed safely, the report shows the annotated copy and its
+detail, links the unchanged original, and otherwise states why it was not drawn. `issues.json` includes derived frame
 associations without changing the original model evidence IDs. Passive `pointer`
 events are the sampled movement trail, distinct from explicit `point` markers.
 

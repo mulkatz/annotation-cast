@@ -84,12 +84,18 @@ Gestures work in the recorded page with site access. You can also narrate withou
 
 ## An illustrated report, with its sources
 
-Open **`report.md`** in the exported ZIP. It brings together findings, source statements,
-marker context, images, gaps, and the transcript. Model-cited images and automatically
-selected temporal candidates are labeled separately; proximity does not establish support.
+Open **`report.html`** from the exported ZIP in a browser: a findings overview, then each
+finding with what the user said, the marked screenshot, and technical details on demand.
+Coding agents start with **`report.md`**: one self-contained block per finding with verbatim
+statements, page URL, marker region, the DOM elements under it, image paths, and nearby
+console errors or failed requests. `findings.json` holds the same content as structured data.
+Each marker captures its own full-resolution
+frame, and report images show the marker drawn in red from its recorded coordinates, with an
+enlarged detail. Model-cited images, marker frames, and automatically selected temporal
+candidates are labeled separately; proximity does not establish support.
 
-The ZIP also includes `recording.webm`, `issues.json`, `transcript.json`, `events.json`,
-`session.json`, and `screenshots/`, with relative references for people and agents.
+The ZIP also includes `findings.json`, `recording.webm`, `issues.json`, `transcript.json`, `events.json`,
+`session.json`, `screenshots/`, and `screenshots/annotated/`, with relative references for people and agents.
 [Export format and recovery →](docs/user-guide.md#processing-recovery-and-zip-format)
 
 ## Privacy and preview limits
@@ -109,6 +115,17 @@ The ZIP also includes `recording.webm`, `issues.json`, `transcript.json`, `event
 
 `npm run verify` checks formatting, lint, strict types, synthetic tests, build, and secrets.
 Default verification and CI block or mock providers; paid live checks require explicit opt-in.
+
+The landing page in `site/` is static HTML and CSS without scripts, served at
+<https://annotation-cast.mulkatz.dev> through Cloudflare Workers static assets (`wrangler.json`,
+deployed with `npx wrangler deploy`). `site/sample/` is a copy of
+the synthetic bundle that `npm run test:report` writes to `.local/report-sample/bundle`; copy it
+again after report format changes. The landing page uses its own image copies in `site/assets/`
+and quotes times from the sample; update both when the sample changes.
+
+`npm run package` zips the built `dist/` into `.local/annotation-cast-<version>.zip` for the
+Chrome Web Store; listing texts and permission justifications are in
+[docs/chrome-web-store.md](docs/chrome-web-store.md).
 
 [Commands and acceptance tests](docs/testing.md) ·
 [Architecture decisions](docs/adr/) ·

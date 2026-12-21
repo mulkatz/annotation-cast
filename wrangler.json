@@ -1,14 +1,13 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
   "name": "annotation-cast",
-  "compatibility_date": "2026-11-10",
-  "assets": {
-    "directory": "./dist/landing"
-  },
+  "compatibility_date": "2026-12-15",
   "routes": [
     {
       "pattern": "annotation-cast.mulkatz.dev",
       "custom_domain": true
     }
-  ]
+  ],
+  "assets": {
+    "directory": "site"
+  }
 }

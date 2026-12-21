@@ -75,7 +75,7 @@ try {
     } else if (
       request.method() === 'POST' &&
       url.pathname === '/api/v1/chat/completions' &&
-      body.model === 'google/gemini-2.5-flash'
+      body.model === 'google/gemini-3.8-flash'
     ) {
       calls.analysis++;
       assert.ok(
@@ -150,7 +150,14 @@ try {
   let imageCount = 0;
   try {
     const entries = await archive.getEntries();
-    assert.equal(entries.length, 7 + inventory.session.frames.length);
+    const annotated = entries.filter((entry) =>
+      entry.filename.startsWith('screenshots/annotated/'),
+    ).length;
+    // Nine documents plus every original frame plus annotated marker copies.
+    assert.equal(
+      entries.length,
+      9 + inventory.session.frames.length + annotated,
+    );
     for (const entry of entries) {
       assert.ok(
         !entry.directory &&
@@ -158,7 +165,7 @@ try {
           !entry.filename.startsWith('/') &&
           !entry.filename.includes('..'),
       );
-      if (/\.(json|md)$/.test(entry.filename)) {
+      if (/\.(json|md|html)$/.test(entry.filename)) {
         documents[entry.filename] = await entry.getData(new TextWriter(), {
           checkSignature: true,
         });
@@ -178,6 +185,11 @@ try {
         if (entry.filename === 'recording.webm') {
           mediaHash = hash.digest('hex');
           assert.equal(bytes, inventory.videoBytes);
+        } else if (entry.filename.startsWith('screenshots/annotated/')) {
+          assert.match(
+            entry.filename,
+            /^screenshots\/annotated\/[a-zA-Z0-9_-]+\.jpg$/,
+          );
         } else {
           assert.match(entry.filename, /^screenshots\/[a-zA-Z0-9_-]+\.jpg$/);
           assert.equal(
@@ -195,6 +207,8 @@ try {
       'Streamed export must preserve every recorded video byte.',
     );
     assert.equal(imageCount, inventory.session.frames.length);
+    assert.ok(documents['report.html']?.startsWith('<!doctype html>'));
+    assert.equal(JSON.parse(documents['findings.json']).schemaVersion, 2);
     const metadata = JSON.parse(documents['session.json']);
     assert.equal(metadata.duration, inventory.session.duration);
     assert.equal(metadata.processing.status, 'complete');

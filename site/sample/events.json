@@ -1,0 +1,310 @@
+{
+  "schemaVersion": 1,
+  "events": [
+    {
+      "id": "ctx-1",
+      "sessionId": "synthetic-report-sample",
+      "time": 50,
+      "type": "context",
+      "url": "https://shop.example.test/checkout",
+      "data": {
+        "reason": "page context initialized",
+        "viewport": {
+          "width": 1280,
+          "height": 720,
+          "scrollX": 0,
+          "scrollY": 0,
+          "devicePixelRatio": 1,
+          "scale": 1
+        }
+      }
+    },
+    {
+      "id": "ptr-1",
+      "sessionId": "synthetic-report-sample",
+      "time": 900,
+      "type": "pointer",
+      "url": "https://shop.example.test/checkout",
+      "data": {
+        "x": 640,
+        "y": 560,
+        "viewport": {
+          "width": 1280,
+          "height": 720,
+          "scrollX": 0,
+          "scrollY": 0,
+          "devicePixelRatio": 1,
+          "scale": 1
+        }
+      }
+    },
+    {
+      "id": "net-500",
+      "sessionId": "synthetic-report-sample",
+      "time": 1392,
+      "type": "network",
+      "url": "https://shop.example.test/api/cart/total",
+      "data": {
+        "method": "POST",
+        "status": 500,
+        "duration": 132,
+        "error": ""
+      }
+    },
+    {
+      "id": "rect-pay",
+      "sessionId": "synthetic-report-sample",
+      "time": 1692,
+      "type": "rectangle",
+      "url": "https://shop.example.test/checkout",
+      "data": {
+        "x": 540,
+        "y": 520,
+        "width": 300,
+        "height": 76,
+        "viewport": {
+          "width": 1280,
+          "height": 720,
+          "scrollX": 0,
+          "scrollY": 0,
+          "devicePixelRatio": 1,
+          "scale": 1
+        },
+        "selection": "",
+        "candidates": [
+          {
+            "tag": "button",
+            "selector": "button.pay-button",
+            "role": "",
+            "label": "Pay 95,90 € now",
+            "box": {
+              "x": 560,
+              "y": 530,
+              "width": 260,
+              "height": 56
+            },
+            "attributes": {
+              "type": "submit",
+              "data-testid": "pay"
+            },
+            "hasLabel": false,
+            "parentBox": {
+              "x": 0,
+              "y": 520,
+              "width": 760,
+              "height": 80
+            },
+            "scroll": {
+              "width": 260,
+              "height": 56,
+              "clientWidth": 260,
+              "clientHeight": 56
+            },
+            "styles": {
+              "display": "inline-flex",
+              "overflowX": "visible",
+              "whiteSpace": "nowrap",
+              "padding": "0px 40px",
+              "fontSize": "22px",
+              "lineHeight": "56px",
+              "fontWeight": "700",
+              "color": "rgb(255, 255, 255)"
+            }
+          },
+          {
+            "tag": "div",
+            "selector": "div.checkout-actions",
+            "role": "",
+            "label": "Pay 95,90 € now",
+            "box": {
+              "x": 0,
+              "y": 520,
+              "width": 760,
+              "height": 80
+            },
+            "attributes": {},
+            "hasLabel": null,
+            "parentBox": {
+              "x": 0,
+              "y": 0,
+              "width": 1280,
+              "height": 720
+            },
+            "scroll": {
+              "width": 820,
+              "height": 80,
+              "clientWidth": 760,
+              "clientHeight": 80
+            },
+            "styles": {
+              "display": "flex",
+              "overflowX": "hidden",
+              "width": "760px",
+              "justifyContent": "flex-end",
+              "flexDirection": "row",
+              "gap": "0px",
+              "padding": "0px",
+              "fontSize": "16px",
+              "lineHeight": "24px",
+              "fontWeight": "400",
+              "color": "rgb(16, 24, 40)"
+            }
+          }
+        ],
+        "limitations": []
+      }
+    },
+    {
+      "id": "err-1",
+      "sessionId": "synthetic-report-sample",
+      "time": 2192,
+      "type": "console",
+      "url": "",
+      "data": {
+        "level": "error",
+        "text": "TypeError: Cannot read properties of undefined (reading 'total')",
+        "stack": [
+          {
+            "functionName": "renderTotal",
+            "url": "https://shop.example.test/assets/checkout.js",
+            "lineNumber": 211,
+            "columnNumber": 17
+          }
+        ]
+      }
+    },
+    {
+      "id": "point-promo",
+      "sessionId": "synthetic-report-sample",
+      "time": 3459,
+      "type": "point",
+      "url": "https://shop.example.test/checkout",
+      "data": {
+        "x": 180,
+        "y": 402,
+        "viewport": {
+          "width": 1280,
+          "height": 720,
+          "scrollX": 0,
+          "scrollY": 0,
+          "devicePixelRatio": 1,
+          "scale": 1
+        },
+        "selection": "",
+        "candidates": [
+          {
+            "tag": "input",
+            "selector": "input#promo",
+            "role": "",
+            "label": "",
+            "box": {
+              "x": 32,
+              "y": 380,
+              "width": 300,
+              "height": 44
+            },
+            "attributes": {
+              "id": "promo",
+              "name": "promo",
+              "type": "text",
+              "placeholder": "XXXX-XXXX"
+            },
+            "hasLabel": false,
+            "parentBox": {
+              "x": 32,
+              "y": 370,
+              "width": 680,
+              "height": 64
+            },
+            "scroll": {
+              "width": 300,
+              "height": 44,
+              "clientWidth": 300,
+              "clientHeight": 44
+            },
+            "styles": {
+              "display": "block",
+              "padding": "10px 12px",
+              "fontSize": "20px",
+              "lineHeight": "24px",
+              "fontWeight": "400",
+              "color": "rgb(152, 162, 179)"
+            }
+          },
+          {
+            "tag": "form",
+            "selector": "form.promo-form",
+            "role": "",
+            "label": "",
+            "box": {
+              "x": 32,
+              "y": 370,
+              "width": 680,
+              "height": 64
+            },
+            "attributes": {},
+            "hasLabel": null,
+            "parentBox": {
+              "x": 0,
+              "y": 0,
+              "width": 1280,
+              "height": 720
+            },
+            "scroll": {
+              "width": 680,
+              "height": 64,
+              "clientWidth": 680,
+              "clientHeight": 64
+            },
+            "styles": {
+              "display": "block",
+              "padding": "0px",
+              "fontSize": "16px",
+              "lineHeight": "24px",
+              "fontWeight": "400",
+              "color": "rgb(16, 24, 40)"
+            }
+          }
+        ],
+        "limitations": []
+      }
+    },
+    {
+      "id": "scroll-1",
+      "sessionId": "synthetic-report-sample",
+      "time": 4959,
+      "type": "scroll",
+      "url": "https://shop.example.test/checkout",
+      "data": {
+        "width": 1280,
+        "height": 720,
+        "scrollX": 0,
+        "scrollY": 240,
+        "devicePixelRatio": 1,
+        "scale": 1
+      }
+    },
+    {
+      "id": "point-extra",
+      "sessionId": "synthetic-report-sample",
+      "time": 5700,
+      "type": "point",
+      "url": "https://shop.example.test/checkout",
+      "data": {
+        "x": 900,
+        "y": 200,
+        "viewport": {
+          "width": 1280,
+          "height": 720,
+          "scrollX": 0,
+          "scrollY": 240,
+          "devicePixelRatio": 1,
+          "scale": 1
+        },
+        "selection": "",
+        "candidates": [],
+        "limitations": []
+      }
+    }
+  ]
+}

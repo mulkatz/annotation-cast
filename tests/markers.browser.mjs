@@ -118,6 +118,16 @@ try {
     ),
   );
   assert.ok(
+    frozen.event.data.candidates.every(
+      (candidate) =>
+        typeof candidate.styles.overflowX === 'string' &&
+        candidate.parentBox &&
+        Number.isFinite(candidate.scroll.clientWidth) &&
+        typeof candidate.attributes === 'object',
+    ),
+    'Candidates must carry layout data for measured geometry.',
+  );
+  assert.ok(
     Math.abs(frozen.receivedAt - releasedAt) < 30,
     'Point evidence must be captured and delivered at the second release.',
   );
