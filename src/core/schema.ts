@@ -173,6 +173,12 @@ export const MessageSchema = z.discriminatedUnion('type', [
     target: z.literal('background'),
     type: z.literal('marker-intent'),
   }),
+  /** Marker feedback for the session controls: drawing, a pointer gap, or done. */
+  z.object({
+    target: z.literal('background'),
+    type: z.literal('marker-state'),
+    state: z.enum(['drawing', 'gap', 'idle']),
+  }),
   z.object({
     target: z.literal('background'),
     type: z.literal('open-controls'),
@@ -239,8 +245,17 @@ export const MessageSchema = z.discriminatedUnion('type', [
     target: z.literal('content'),
     type: z.literal('marker'),
     mode: z.enum(['point', 'rectangle']),
-    /** Set when the gesture was detected in the focused session controls. */
-    source: z.literal('panel').optional(),
+    /**
+     * Trusted input outside the page: a gesture the focused session controls
+     * detected, or a browser keyboard shortcut. Both may mark while the controls
+     * have focus; page key events never do.
+     */
+    source: z.enum(['panel', 'command']).optional(),
+  }),
+  /** The pointer entered the session controls; the last page position is stale. */
+  z.object({
+    target: z.literal('content'),
+    type: z.literal('pointer-left-page'),
   }),
   z.object({ target: z.literal('content'), type: z.literal('cleanup') }),
 ]);

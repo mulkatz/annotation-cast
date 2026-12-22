@@ -301,6 +301,10 @@ function install(): void {
   // focused controls detected themselves is the exception.
   const controlsFocused = () =>
     !!document.activeElement && controls.isControl(document.activeElement);
+  const markerState = (state: 'drawing' | 'gap' | 'idle') =>
+    void chrome.runtime
+      .sendMessage({ target: 'background', type: 'marker-state', state })
+      .catch(() => undefined);
   function freezePoint(fromPanel = false): SessionEvent | undefined {
     if (!fromPanel && controlsFocused()) return undefined;
     const position = pointer;
@@ -311,6 +315,7 @@ function install(): void {
         reason:
           'Point marker unavailable: move the pointer on this page before marking.',
       };
+      markerState('gap');
       return event;
     }
     cancelDrawing?.();
@@ -343,6 +348,7 @@ function install(): void {
   function rectangleMarker(fromPanel = false): void {
     if (!fromPanel && controlsFocused()) return;
     const { host, box } = makeOverlay();
+    markerState('drawing');
     if (controlsFocused()) {
       // Drawing happens on the page: move keyboard focus there so Escape cancels it.
       host.tabIndex = -1;
@@ -375,6 +381,7 @@ function install(): void {
     };
     const cancel = () => {
       removeEventListener('keydown', escape, true);
+      if (cancelDrawing === cancel) markerState('idle');
       host.remove();
       if (overlay === host) overlay = undefined;
       cancelDrawing = undefined;
@@ -415,6 +422,7 @@ function install(): void {
         host.releasePointerCapture(event.pointerId);
       removeEventListener('keydown', escape, true);
       cancelDrawing = undefined;
+      markerState('idle');
       if (width >= 2 && height >= 2)
         emit('rectangle', {
           x,
@@ -481,6 +489,15 @@ function install(): void {
       if (event.isTrusted && (event.shiftKey || event.ctrlKey)) gesture.reset();
     },
     { capture: true, passive: true },
+  );
+  // Outside the window the page sees no pointer moves; forget the last position so
+  // a marker reports a gap instead of landing on a stale element.
+  window.addEventListener(
+    'pointerout',
+    (event) => {
+      if (event.isTrusted && event.relatedTarget === null) pointer = undefined;
+    },
+    { capture: true },
   );
   window.addEventListener(
     'pointermove',
@@ -576,10 +593,15 @@ function install(): void {
       case 'marker':
         gesture.reset();
         if (sessionId) {
-          const fromPanel = message.source === 'panel';
+          // Controls gestures and browser shortcuts are trusted input outside the page.
+          const fromPanel = message.source !== undefined;
           if (message.mode === 'point') pointMarker(fromPanel);
           else rectangleMarker(fromPanel);
         }
+        break;
+      case 'pointer-left-page':
+        // The cross-process controls frame hides pointer moves from the page.
+        pointer = undefined;
         break;
       case 'cleanup':
         gesture.reset();

@@ -207,16 +207,24 @@ function render(next: SessionControlState): void {
           : media.diagnostics === 'disconnected'
             ? 'Diagnostics disconnected · capture continues'
             : '';
+  const hint = !recording
+    ? ''
+    : next.marker === 'drawing'
+      ? 'Drag an area · Esc cancels'
+      : next.marker === 'gap'
+        ? 'Move the pointer onto the page, then mark again'
+        : '';
+  const line = warning || hint;
   // The visible line is one row (ellipsis when narrow); its text stays complete.
   for (const id of ['dock-status', 'session-live-status']) {
-    text(id, warning || 'This tab + microphone · recording');
-    const line = element(id, HTMLParagraphElement);
-    line.classList.toggle('is-lost', !!warning);
-    line.classList.toggle('sr-only', !warning);
-    if (warning) line.title = warning;
-    else line.removeAttribute('title');
+    text(id, line || 'This tab + microphone · recording');
+    const node = element(id, HTMLParagraphElement);
+    node.classList.toggle('is-lost', !!warning);
+    node.classList.toggle('sr-only', !line);
+    if (line) node.title = line;
+    else node.removeAttribute('title');
   }
-  const attention = !!warning;
+  const attention = !!line;
   if (attention !== fittedAttention) {
     fittedAttention = attention;
     request({ kind: 'fit', attention }, false).catch(() => {
@@ -295,7 +303,7 @@ const gesture = new ModifierGesture({
 });
 let gestureInterval = 180;
 function marker(mode: 'point' | 'rectangle'): void {
-  void request({ kind: 'marker', mode }, false).catch((error: unknown) =>
+  void request({ kind: 'marker', mode }).catch((error: unknown) =>
     showError(
       error instanceof Error
         ? error.message
@@ -328,6 +336,11 @@ function gestureKey(event: KeyboardEvent, down: boolean): void {
   if (down) gesture.keydown(event);
   else gesture.keyup(event);
 }
+// The page cannot see the pointer over this frame; tell it its last position is stale.
+document.documentElement.addEventListener('pointerenter', (event) => {
+  if (event.isTrusted && state?.phase === 'recording')
+    void request({ kind: 'pointer-enter' }, false).catch(() => undefined);
+});
 window.addEventListener('keydown', (event) => gestureKey(event, true), true);
 window.addEventListener('keyup', (event) => gestureKey(event, false), true);
 for (const type of ['blur', 'focusin', 'compositionstart', 'compositionend'])
@@ -336,7 +349,7 @@ document.addEventListener('visibilitychange', () => gesture.reset());
 window.addEventListener(
   'pointerdown',
   (event) => {
-    if (event.shiftKey || event.ctrlKey) gesture.reset();
+    if (event.isTrusted && (event.shiftKey || event.ctrlKey)) gesture.reset();
   },
   true,
 );

@@ -451,6 +451,73 @@ try {
       ),
     'a point marker from double Control while the dock has focus',
   );
+  // Over the controls the last page position is stale: expect a stated gap, no point.
+  const points = async () =>
+    (await stored(worker, sessionId)).events.filter(
+      (event) => event.type === 'point',
+    ).length;
+  const pointsBefore = await points();
+  const dockBox = await page
+    .locator('[data-annotation-cast-controls]')
+    .boundingBox();
+  assert.ok(dockBox);
+  await page.mouse.move(dockBox.x + 12, dockBox.y + dockBox.height / 2, {
+    steps: 4,
+  });
+  await page.waitForTimeout(300);
+  await doubleTap('Control');
+  await until(
+    async () =>
+      (await stored(worker, sessionId)).events.some(
+        (event) =>
+          event.type === 'gap' &&
+          /move the pointer/.test(String(event.data.reason)),
+      ),
+    'a pointer gap when marking over the controls',
+  );
+  assert.equal(await points(), pointsBefore, 'No point lands on a stale spot.');
+  await until(
+    async () =>
+      /Move the pointer onto the page/.test(
+        await frame.locator('#dock-status').textContent(),
+      ),
+    'the dock explains the missing pointer position',
+  );
+  // A rectangle started from the dock says how to draw, and Escape cancels it.
+  await page.mouse.move(
+    sample.x + sample.width / 2,
+    sample.y + sample.height / 2,
+    { steps: 4 },
+  );
+  await page.waitForTimeout(300);
+  await frame.locator('#dock-move').focus();
+  await doubleTap('Shift');
+  await until(
+    async () =>
+      /Drag an area · Esc cancels/.test(
+        await frame.locator('#dock-status').textContent(),
+      ),
+    'the dock shows the drawing hint',
+  );
+  await page.keyboard.press('Escape');
+  await until(
+    async () =>
+      !/Drag an area/.test(await frame.locator('#dock-status').textContent()),
+    'Escape ends the drawing hint',
+  );
+  await page.mouse.move(sample.x - 20, sample.y - 20);
+  await page.mouse.down();
+  await page.mouse.move(sample.x + 40, sample.y + 30, { steps: 4 });
+  await page.mouse.up();
+  await page.waitForTimeout(300);
+  assert.equal(
+    (await stored(worker, sessionId)).events.some(
+      (event) => event.type === 'rectangle',
+    ),
+    false,
+    'Escape cancels the rectangle without recording one.',
+  );
+  await frame.locator('#dock-move').focus();
   await doubleTap('Shift');
   await page.waitForTimeout(400);
   await page.mouse.move(sample.x - 20, sample.y - 20);
@@ -469,6 +536,10 @@ try {
         (event) => event.type === 'rectangle',
       ),
     'a rectangle marker from double Shift while the dock has focus',
+  );
+  await until(
+    async () => (await frameSize(frame)).height === 88,
+    'the dock returns to its compact size after marker hints',
   );
   await scan(frame, 'recording-dock');
   await screenshot(page, 'recording-dock');

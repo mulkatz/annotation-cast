@@ -44,6 +44,8 @@ export const SessionCommandSchema = z.object({
       kind: z.literal('marker'),
       mode: z.enum(['point', 'rectangle']),
     }),
+    /** The pointer entered the controls, so the page's last position is stale. */
+    z.object({ kind: z.literal('pointer-enter') }),
     z.object({ kind: z.literal('settings') }),
     z.object({ kind: z.literal('workspace') }),
     z.object({ kind: z.literal('review') }),
@@ -68,6 +70,8 @@ export const SessionControlStateSchema = z.object({
   sessionId: z.string().optional(),
   presentation: SessionPresentationSchema,
   position: SessionPositionSchema,
+  /** Transient marker feedback shown in the dock. */
+  marker: z.enum(['drawing', 'gap']).optional(),
   status: z.object({
     microphone: z.string().max(80),
     recording: z.string().max(80),

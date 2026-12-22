@@ -128,6 +128,7 @@ async function initialize(tabId: number): Promise<void> {
       shiftTapIntervalMs: recording.shiftTapIntervalMs,
     });
     await chrome.storage.session.set({ contextStatus: 'available' });
+    await chrome.storage.session.remove('markerState');
     await refreshRecordingBadge(tabId);
   } catch {
     await chrome.storage.session.set({ contextStatus: 'unavailable' });
@@ -376,7 +377,7 @@ async function start(
         /* Keep runtime cleanup possible when local durable storage is unavailable. */
       }
     }
-    await chrome.storage.session.remove('activeSession');
+    await chrome.storage.session.remove(['activeSession', 'markerState']);
     await chrome.storage.session.set({
       diagnosticsStatus: 'disabled',
       captureStatus: { microphone: 'stopped', recording: 'stopped' },
@@ -414,7 +415,7 @@ async function cleanup(sessionId: string): Promise<void> {
   await chrome.action
     .setBadgeText({ text: interrupted ? 'ERR' : '', tabId: recording.tabId })
     .catch(() => undefined);
-  await chrome.storage.session.remove('activeSession');
+  await chrome.storage.session.remove(['activeSession', 'markerState']);
   const controls = await editPanel(async (current) => {
     if (current?.tabId !== recording.tabId) return undefined;
     current.sessionId = recording.id;
@@ -685,7 +686,19 @@ async function sessionState(
     'captureStatus',
     'contextStatus',
     'diagnosticsStatus',
+    'markerState',
   ]);
+  const markerState = z
+    .object({ state: z.enum(['drawing', 'gap']), at: z.number() })
+    .safeParse(states.markerState);
+  // A gap hint fades after a few seconds; a stale drawing state expires too.
+  const marker =
+    ownRecording &&
+    markerState.success &&
+    Date.now() - markerState.data.at <
+      (markerState.data.state === 'gap' ? 5000 : 120_000)
+      ? markerState.data.state
+      : undefined;
   const capture = z
     .object({ microphone: z.string().max(80), recording: z.string().max(80) })
     .safeParse(states.captureStatus);
@@ -726,6 +739,7 @@ async function sessionState(
     ...(current.sessionId ? { sessionId: current.sessionId } : {}),
     presentation: current.presentation,
     position: current.position,
+    ...(marker ? { marker } : {}),
     status: {
       microphone: capture.success ? capture.data.microphone : 'idle',
       recording: capture.success ? capture.data.recording : 'idle',
@@ -1022,6 +1036,22 @@ async function handleSession(
       }
       break;
     }
+    case 'pointer-enter': {
+      const recording = await active();
+      if (
+        recording &&
+        recording.id === current.sessionId &&
+        recording.tabId === current.tabId
+      )
+        await chrome.tabs
+          .sendMessage(
+            current.tabId,
+            { target: 'content', type: 'pointer-left-page' },
+            { documentId: current.topDocumentId },
+          )
+          .catch(() => undefined);
+      break;
+    }
     case 'settings':
       await openWorkspace(current, 'settings');
       break;
@@ -1082,6 +1112,7 @@ chrome.commands.onCommand.addListener((command) => {
         target: 'content',
         type: 'marker',
         mode: command === 'point-marker' ? 'point' : 'rectangle',
+        source: 'command',
       });
     } catch {
       await event('gap', tab.url ?? '', {
@@ -1124,6 +1155,7 @@ chrome.runtime.onMessage.addListener((raw: unknown, sender, reply) => {
   if (
     message.type !== 'event' &&
     message.type !== 'marker-intent' &&
+    message.type !== 'marker-state' &&
     message.type !== 'open-controls' &&
     !fromExtension
   ) {
@@ -1194,6 +1226,18 @@ chrome.runtime.onMessage.addListener((raw: unknown, sender, reply) => {
             eventId: message.event.id,
             eventType: message.event.type,
           }).catch(() => undefined);
+        break;
+      }
+      case 'marker-state': {
+        const recording = await active();
+        if (!recording || sender.tab?.id !== recording.tabId)
+          throw new Error('Marker does not belong to the recorded tab.');
+        if (message.state === 'idle')
+          await chrome.storage.session.remove('markerState');
+        else
+          await chrome.storage.session.set({
+            markerState: { state: message.state, at: Date.now() },
+          });
         break;
       }
       case 'marker-intent': {

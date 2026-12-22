@@ -416,6 +416,22 @@ describe('background recording ownership', () => {
       tabId: 7,
     });
   });
+  it('forwards keyboard-shortcut markers as trusted browser commands', async () => {
+    state.activeSession = { id: 'existing', tabId: 7, shiftTapIntervalMs: 180 };
+    state.captureStatus = { microphone: 'recording', recording: 'recording' };
+    const onCommand = vi.mocked(chrome.commands.onCommand.addListener).mock
+      .calls[0]?.[0];
+    if (!onCommand) throw new Error('No command listener was registered.');
+    onCommand('point-marker', undefined as unknown as chrome.tabs.Tab);
+    await vi.waitFor(() =>
+      expect(chrome.tabs.sendMessage).toHaveBeenCalledWith(7, {
+        target: 'content',
+        type: 'marker',
+        mode: 'point',
+        source: 'command',
+      }),
+    );
+  });
   it('leaves an existing recording untouched when another page attempts to start', async () => {
     state.activeSession = { id: 'existing', tabId: 7 };
     state.captureStatus = { microphone: 'recording', recording: 'recording' };

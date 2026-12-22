@@ -51,7 +51,13 @@ describe('point marker availability', () => {
     });
     send.mockClear();
     message({ target: 'content', type: 'marker', mode: 'point' });
-    expect(send).toHaveBeenCalledTimes(1);
+    // One gap event, plus the feedback that lets the controls explain the gap.
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(send).toHaveBeenCalledWith({
+      target: 'background',
+      type: 'marker-state',
+      state: 'gap',
+    });
     expect(send).toHaveBeenCalledWith(
       expect.objectContaining({
         event: expect.objectContaining({
