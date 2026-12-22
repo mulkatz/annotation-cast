@@ -33,7 +33,6 @@ and the locally bundled Space Grotesk font (SIL OFL 1.1). It is light only. Shar
 tokens and primitives live in `public/cutline.css`; page stylesheets own layout.
 Working controls keep native form semantics and restrained motion. Use CSS/SVG
 illustration, with no remote fonts, tracking or third-party embeds.
-`landing/design.html` still compares the earlier marketing art directions.
 
 ### Separate visual exploration workshop
 
@@ -107,7 +106,7 @@ global provider and credential settings stay in trusted extension UI. Preserve
 the explicit transfer decision and existing analysis/export lifecycle guarantees.
 
 The production slice follows this direction. Observe consenting makers before
-finalizing visual polish and aligning the landing page/demo with the real flow.
+finalizing visual polish and aligning the website/demo with the real flow.
 Technical checks and agent reviews do not establish human usability.
 See [ADR 0013](../adr/0013-floating-session-controls.md) and the
 [continuation prompt](../continuation-prompt.md).

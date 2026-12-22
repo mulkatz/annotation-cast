@@ -44,7 +44,8 @@ a {
   color: var(--blue);
 }
 a:focus-visible,
-summary:focus-visible {
+summary:focus-visible,
+pre:focus-visible {
   outline: 3px solid var(--blue);
   outline-offset: 3px;
 }

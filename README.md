@@ -56,16 +56,16 @@ npm run verify
 3. Choose **Set up connection** in the floating panel. Save your OpenRouter key and select **Verify connection**. Sample API requests may incur charges.
    A verified connection is reused for up to 24 hours; microphone, tab, and storage are checked
    before each recording.
-4. Return to the target and reopen the toolbar panel. Add an objective and optional context.
+4. Return to the target and reopen the toolbar panel. Optionally open **Session context** to add a session note.
    Select **Start recording**, speak during the microphone check, and keep working as the
    panel collapses to a recording dock. First microphone access may need **Settings**.
-5. Select **Stop** in the dock. The saved session's transfer review opens automatically.
-   Review the transfer overview, confirm what will be sent,
+5. Select **Stop & review** in the dock. The saved session's transfer review opens automatically.
+   Review what will be sent, confirm it,
    select **Start analysis**, inspect the findings, then **Download ZIP**. Keep the workspace
    open during analysis and export; completed processing checkpoints are retained for retries.
 
-Only the selected tab and microphone are recorded; tab audio is excluded. Closing controls
-keeps capture running. Sessions stop automatically after 30 minutes. Rebuild and reload
+Only the selected tab and microphone are recorded; tab audio is excluded. Visible controls can
+appear in the recording; **Hide** keeps later frames clear. Closing controls keeps capture running. Sessions stop automatically after 30 minutes. Rebuild and reload
 the unpacked extension after code changes.
 
 [Full operating guide →](docs/user-guide.md)
@@ -116,16 +116,17 @@ The ZIP also includes `findings.json`, `recording.webm`, `issues.json`, `transcr
 `npm run verify` checks formatting, lint, strict types, synthetic tests, build, and secrets.
 Default verification and CI block or mock providers; paid live checks require explicit opt-in.
 
-The landing page in `site/` is static HTML and CSS without scripts, served at
+The website in `site/` is static HTML and CSS without scripts, served at
 <https://annotation-cast.mulkatz.dev> through Cloudflare Workers static assets (`wrangler.json`,
 deployed with `npx wrangler deploy`). `site/sample/` is a copy of
 the synthetic bundle that `npm run test:report` writes to `.local/report-sample/bundle`; copy it
-again after report format changes. The landing page uses its own image copies in `site/assets/`
+again after report format changes. The website uses its own image copies in `site/assets/`
 and quotes times from the sample; update both when the sample changes.
 
-`npm run package` zips the built `dist/` into `.local/annotation-cast-<version>.zip` for the
-Chrome Web Store; listing texts and permission justifications are in
-[docs/chrome-web-store.md](docs/chrome-web-store.md).
+`npm run package` runs `npm run verify`, then zips the built `dist/` into
+`.local/annotation-cast-<version>.zip` for the Chrome Web Store. It does not publish. Listing texts and permission justifications are in
+[docs/chrome-web-store.md](docs/chrome-web-store.md); see also
+[launch preparation](docs/product/launch.md).
 
 [Commands and acceptance tests](docs/testing.md) ·
 [Architecture decisions](docs/adr/) ·
@@ -146,8 +147,3 @@ for unobstructed subsequent frames, then reopen them with the toolbar. Visible c
 can appear in the recording. Restricted pages use a trusted fallback window.
 Settings, analysis, and export remain in the extension workspace. A is retained as a
 comparison in the standalone interaction lab; no human pilot results are claimed.
-
-`npm run build:landing` prepares the marketing site in `dist/landing` after the
-extension build. `landing/design.html` compares two art directions.
-`npm run package:extension` verifies and packages the extension locally for store
-review; it does not publish. See [launch preparation](docs/product/launch.md).

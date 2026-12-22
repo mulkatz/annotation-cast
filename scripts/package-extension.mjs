@@ -4,7 +4,7 @@ import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join, relative, resolve, sep } from 'node:path';
 
 // Packs the built extension in dist/ into a Chrome Web Store upload ZIP with
-// manifest.json at the archive root. Run `npm run build` first.
+// manifest.json at the archive root. `npm run package` verifies and builds first.
 const dist = resolve('dist');
 const manifestPath = join(dist, 'manifest.json');
 if (!existsSync(manifestPath)) {
@@ -24,13 +24,7 @@ const files = (await readdir(dist, { recursive: true, withFileTypes: true }))
   .filter((entry) => entry.isFile())
   .map((entry) => relative(dist, join(entry.parentPath, entry.name)))
   .map((path) => path.split(sep).join('/'))
-  // dist/landing holds the website build, not extension files.
-  .filter(
-    (path) =>
-      !path.startsWith('landing/') &&
-      !path.endsWith('.map') &&
-      !path.endsWith('.DS_Store'),
-  )
+  .filter((path) => !path.endsWith('.map') && !path.endsWith('.DS_Store'))
   .sort();
 
 const writer = new ZipWriter(new BlobWriter('application/zip'), {

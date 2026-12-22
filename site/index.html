@@ -120,8 +120,9 @@
             <span class="step-no">01</span>
             <h3>Record and narrate</h3>
             <p>
-              Pick a tab and speak as you click through it. Navigation within
-              the tab is part of the session, for up to 30 minutes.
+              Click the toolbar button on your app's tab, start recording in the
+              floating panel and speak as you click through it. Navigation
+              within the tab is part of the session, for up to 30 minutes.
             </p>
           </li>
           <li class="panel">
@@ -183,7 +184,11 @@
           </figure>
           <div class="panel code-panel">
             <div class="code-bar">report.md · excerpt, shortened</div>
-            <pre><code><b>## issue-1: Pay button is clipped at the right edge</b>
+            <pre
+              tabindex="0"
+              role="region"
+              aria-label="report.md excerpt"
+            ><code><b>## issue-1: Pay button is clipped at the right edge</b>
 
 ### What the user said (verbatim, primary evidence)
 The pay button is cut off on the right, I cannot
@@ -276,9 +281,9 @@ read the whole price.
             <span class="step-no">You decide</span>
             <h3>Analysis goes to OpenRouter</h3>
             <p>
-              After you review the transfer overview and select Start analysis,
-              audio, selected frames and context go directly to OpenRouter and
-              its routed model providers.
+              After you review what will be sent, confirm it and select Start
+              analysis, audio, selected frames and context go directly to
+              OpenRouter and its routed model providers.
             </p>
           </li>
           <li class="panel">
@@ -345,7 +350,11 @@ read the whole price.
         <div class="install">
           <div class="panel code-panel">
             <div class="code-bar">terminal</div>
-            <pre><code>git clone https://github.com/mulkatz/annotation-cast.git
+            <pre
+              tabindex="0"
+              role="region"
+              aria-label="Install commands"
+            ><code>git clone https://github.com/mulkatz/annotation-cast.git
 cd annotation-cast
 npm ci
 npm run build</code></pre>
@@ -359,11 +368,12 @@ npm run build</code></pre>
               <code>dist</code> folder.
             </li>
             <li>
-              Pin Annotation Cast, open the app you want to test, click the
-              toolbar button.
+              Pin Annotation Cast, open the app you want to test, and click the
+              toolbar button. A floating session panel opens on that page.
             </li>
             <li>
-              Save your OpenRouter key and select <b>Verify connection</b>.
+              Select <b>Provider settings</b> in the panel, save your OpenRouter
+              key and select <b>Verify connection</b>.
             </li>
           </ol>
         </div>

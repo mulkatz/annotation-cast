@@ -62,11 +62,11 @@ coordinated votes. Confirm the intended submission channel before publication.
 
 ## Release procedure
 
-1. Run `npm run package:extension`; inspect the ZIP in `.local/release/`.
+1. Run `npm run package`; inspect `.local/annotation-cast-<version>.zip`.
 2. Complete browser acceptance and pilot checks; capture only synthetic store assets.
-3. Review the landing page, privacy text, store metadata, and release contents.
+3. Review the website (`site/`), privacy text, store metadata, and release contents.
 4. Obtain publication authorization before DNS/deployment, store submission, or posting.
-5. Deploy `dist/landing` with the repository's Cloudflare configuration using an
+5. Deploy `site/` with the repository's Cloudflare configuration (`wrangler.json`) using an
    authenticated Cloudflare account. No credentials belong in the repository.
 6. After store approval, replace preview installation links with the actual listing;
    never invent a listing URL or imply store availability before approval.

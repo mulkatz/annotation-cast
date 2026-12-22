@@ -12,8 +12,9 @@ const work = await mkdtemp(resolve('.local/ui/run-'));
 const profile = resolve(work, 'profile');
 const extension = resolve(work, 'extension');
 await cp(resolve('dist'), extension, { recursive: true });
-const landingRoot = resolve(extension, 'landing');
-await readFile(resolve(landingRoot, 'index.html'));
+// The public website (site/, deployed by wrangler.json) is served as static files.
+const siteRoot = resolve('site');
+await readFile(resolve(siteRoot, 'index.html'));
 const failures = [];
 const checked = [];
 const manualReview = [];
@@ -35,14 +36,16 @@ const server = createServer(async (request, response) => {
       );
       return;
     }
-    const path = resolve(
-      landingRoot,
+    const requested = resolve(
+      siteRoot,
       `.${decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname)}`,
     );
-    if (!path.startsWith(landingRoot + sep)) {
+    if (!requested.startsWith(siteRoot + sep)) {
       response.writeHead(403).end();
       return;
     }
+    // Like the Cloudflare assets host, serve /privacy from privacy.html.
+    const path = extname(requested) ? requested : `${requested}.html`;
     const types = {
       '.html': 'text/html',
       '.css': 'text/css',
@@ -183,36 +186,13 @@ try {
   });
   await page.goto(origin);
   assert.ok(await page.title());
-  await keyboardReach(page, '.skip-link');
+  await keyboardReach(page, '.skip');
   await page.keyboard.press('Enter');
   assert.equal(new URL(page.url()).hash, '#main');
   for (const width of [360, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    await noOverflow(page, `landing-${width}`);
-    await scan(page, `landing-${width}`);
-  }
-  for (const preview of ['issues', 'evidence', 'report']) {
-    await keyboardReach(page, `[data-preview="${preview}"]`);
-    await page.keyboard.press('Enter');
-    assert.equal(
-      await page
-        .locator(`[data-preview="${preview}"]`)
-        .getAttribute('aria-pressed'),
-      'true',
-    );
-    for (const other of ['issues', 'evidence', 'report']) {
-      assert.equal(
-        await page.locator(`#preview-${other}`).isVisible(),
-        other === preview,
-      );
-      assert.equal(
-        await page
-          .locator(`[data-preview="${other}"]`)
-          .getAttribute('aria-pressed'),
-        String(other === preview),
-      );
-    }
-    await scan(page, `landing-preview-${preview}`);
+    await noOverflow(page, `site-${width}`);
+    await scan(page, `site-${width}`);
   }
   const anchors = await page.locator('a[href^="#"]').evaluateAll((links) =>
     links.map((link) => ({
@@ -224,23 +204,17 @@ try {
     anchors.every((anchor) => anchor.exists),
     'Every local anchor must resolve.',
   );
-  assert.equal(
-    await page.getByRole('link', { name: /Try the developer preview/ }).count(),
-    2,
-  );
-  for (const link of await page
-    .getByRole('link', { name: /Try the developer preview/ })
-    .all())
+  for (const link of await page.locator('a[href^="https://github.com/"]').all())
     assert.match(
       await link.getAttribute('href'),
-      /^https:\/\/github\.com\/[^/]+\/annotation-cast#readme$/,
+      /^https:\/\/github\.com\/[^/]+\/annotation-cast(\/|$)/,
     );
-  await page.getByRole('link', { name: /Read the privacy details/ }).click();
+  await page.getByRole('link', { name: 'Privacy policy' }).click();
   await page.locator('main').waitFor();
   await page.setViewportSize({ width: 360, height: 800 });
   await noOverflow(page, 'privacy-mobile');
   await scan(page, 'privacy-mobile');
-  assert.deepEqual(badAssets, [], 'Local landing assets must load.');
+  assert.deepEqual(badAssets, [], 'Local website assets must load.');
 
   const target = await context.newPage();
   await target.goto(`${origin}/fixture?synthetic=${'long-target-'.repeat(24)}`);

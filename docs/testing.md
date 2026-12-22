@@ -406,14 +406,11 @@ were distinct from the reproduced zero-video finalization defect.
 
 ## Product surfaces and release preparation
 
-`npm run build:landing` builds the static landing into `dist/landing`. Run it
-after the extension build, which clears `dist`. Preview using a local static server.
-`npm run package:extension` runs the integrated verification gate and creates
-`.local/release/annotation-cast.zip`, excluding the landing page. Nothing is uploaded.
-
-Review `landing/design.html` for the two visual directions. The current default is
-the expressive cream/ink/coral direction; final brand selection and a maker pilot
-remain separate product validation steps. Publication preparation is documented in
+The public website is the static `site/` directory, deployed by `wrangler.json`.
+`npm run test:ui` serves it locally and checks keyboard skip link, local anchors,
+GitHub links, horizontal overflow and axe at 360, 768 and 1440 px, and the privacy
+page at 360 px. `npm run package` runs the integrated verification gate and creates
+`.local/annotation-cast-<version>.zip` from `dist/`. Nothing is uploaded. Publication preparation is documented in
 [launch preparation](product/launch.md).
 
 UI reviews, context separation, manual acceptance, and visual-testing limits are

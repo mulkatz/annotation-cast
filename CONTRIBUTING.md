@@ -19,8 +19,7 @@ npm run test:media
 ```
 
 Load `dist` as an unpacked extension. After rebuilding, reload it in
-`chrome://extensions`. The extension build clears `dist`; rebuild the landing with
-`npm run build:landing` afterward. More capture, gesture, lifecycle, and export
+`chrome://extensions`. More capture, gesture, lifecycle, and export
 checks are documented in [testing](docs/testing.md).
 
 Automated checks use synthetic data and block or mock provider calls. Live provider

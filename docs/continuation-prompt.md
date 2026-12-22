@@ -18,9 +18,9 @@ repository content is English.
   sessions continued on an old `main` after the redesign worktree was archived.
 - The testbed (seeded-bug shop with answer key) is on `feat/testbed`, based on old
   `main`; merge it after this branch is accepted.
-- Two websites exist: `site/` (live, deployed by `wrangler.json`, holds the reviewed
-  privacy policy) and the older `landing/` (`build:landing`, used by `test:ui`).
-  Consolidating them is an open owner decision.
+- The website is `site/` (live, deployed by `wrangler.json`, holds the reviewed
+  privacy policy; `test:ui` checks it). The older `landing/` and `build:landing`
+  were removed. `npm run package` is the single packaging command.
 - `annotation-cast-labs` (formerly `annotation-cast-design-lab`) is the accepted visual reference, not an implementation
   destination. Accepted previews: `cutline-guide-final-08` (setup),
   `cutline-dock-compact-11` (dock), `cutline-review-chapters-13` (13A transfer review),
@@ -55,24 +55,23 @@ Completed and committed after independent review and full checks:
    all legacy `app.css` rules removed (pages set a 14px body size because Chrome
    gives extension pages a 75% body font). The unused toolbar popup
    (`popup.html`, `src/popup.ts`) was removed; the toolbar opens the floating
-   panel. Slices 4 and 5 still await an independent review.
-
-Remaining slices:
-
-6. Host-page capture notice in `src/content.ts` (token values, system font; marker
-   rectangle stays red), then the full gate and independent UI reviews.
+   panel.
+5. `4a97d0b` host-page capture notice in `src/content.ts` on Cutline tokens (slice 6),
+   then `9d005d6` review fixes for slices 4–6. Remaining: independent UI review of
+   the integrated result.
 
 The detailed plan, measured lab values, file mapping and carry-forward review items
 are in `.local/plan/plan.md` (ignored scratch; recreate from the lab if missing).
 
 ## Verification gate
 
-`npm run build && npm run build:landing`, `npm run verify`, `npm run test:ui`,
+`npm run verify`, `npm run test:ui`,
 `npm run test:floating`, `npm run test:review` (also `REVIEW_LONG=1`),
 `npm run test:media`, `npm run test:selection`, `npm run test:markers`,
 `BROWSER_CAPTURE=1 BROWSER_RECORD_SECONDS=65 BROWSER_EXPORT=1 npm run test:browser`,
-`LIFECYCLE_CRASH=1 npm run test:lifecycle`. `test:ui` needs `build:landing` after
-`build`.
+`LIFECYCLE_CRASH=1 npm run test:lifecycle`. `test:soak-export` needs a run kept
+with `BROWSER_KEEP_ARTIFACTS=1` and without `BROWSER_EXPORT=1`.
+`node scripts/create-demo.mjs` currently fails at its marker step (also on `main`).
 
 ## After the slices
 
