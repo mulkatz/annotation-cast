@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { NotesSchema } from './schema';
+import { NotesSchema, ShiftTapIntervalSchema } from './schema';
 
 export const SessionPresentationSchema = z.enum(['panel', 'dock', 'hidden']);
 export const SessionPositionSchema = z
@@ -39,6 +39,11 @@ export const SessionCommandSchema = z.object({
     }),
     /** Layout only: the dock grows by one status line while it needs attention. */
     z.object({ kind: z.literal('fit'), attention: z.boolean() }),
+    /** A trusted marker gesture detected while the controls have keyboard focus. */
+    z.object({
+      kind: z.literal('marker'),
+      mode: z.enum(['point', 'rectangle']),
+    }),
     z.object({ kind: z.literal('settings') }),
     z.object({ kind: z.literal('workspace') }),
     z.object({ kind: z.literal('review') }),
@@ -51,7 +56,13 @@ export const SessionControlStateSchema = z.object({
   notes: NotesSchema,
   diagnostics: z.boolean(),
   providerReady: z.boolean(),
-  recording: z.object({ id: z.string(), startedAt: z.number() }).optional(),
+  recording: z
+    .object({
+      id: z.string(),
+      startedAt: z.number(),
+      shiftTapIntervalMs: ShiftTapIntervalSchema,
+    })
+    .optional(),
   phase: z.enum(['ready', 'checking', 'starting', 'recording', 'stopped']),
   error: z.string().max(1800),
   sessionId: z.string().optional(),

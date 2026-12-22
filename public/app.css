@@ -128,6 +128,9 @@ textarea {
   font-size: 13px;
   overflow-wrap: anywhere;
 }
+.notice:empty {
+  display: none;
+}
 .recording-controls {
   position: sticky;
   top: 8px;

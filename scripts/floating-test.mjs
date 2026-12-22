@@ -413,6 +413,63 @@ try {
     async () => (await stored(worker, sessionId)).session.frames.length >= 2,
     'real captured frames',
   );
+  stage = 'markers-after-panel-start';
+  // Start leaves keyboard focus in the dock. Marker taps must work without first
+  // clicking into the page, as a real user would expect.
+  assert.equal(
+    await frame.evaluate(() => document.hasFocus()),
+    true,
+    'The dock keeps keyboard focus after Start.',
+  );
+  const sample = await page.locator('#cancel').boundingBox();
+  assert.ok(sample);
+  await page.mouse.move(
+    sample.x + sample.width / 2,
+    sample.y + sample.height / 2,
+    {
+      steps: 4,
+    },
+  );
+  await page.waitForTimeout(600);
+  const doubleTap = async (key) => {
+    for (let index = 0; index < 2; index++) {
+      await page.keyboard.down(key);
+      await page.waitForTimeout(20);
+      await page.keyboard.up(key);
+      if (!index) await page.waitForTimeout(40);
+    }
+  };
+  await doubleTap('Control');
+  await until(
+    async () =>
+      (await stored(worker, sessionId)).events.some(
+        (event) =>
+          event.type === 'point' &&
+          event.data.candidates?.some(
+            (candidate) => candidate.label === 'Sample action',
+          ),
+      ),
+    'a point marker from double Control while the dock has focus',
+  );
+  await doubleTap('Shift');
+  await page.waitForTimeout(400);
+  await page.mouse.move(sample.x - 20, sample.y - 20);
+  await page.mouse.down();
+  await page.mouse.move(
+    sample.x + sample.width + 20,
+    sample.y + sample.height + 20,
+    {
+      steps: 6,
+    },
+  );
+  await page.mouse.up();
+  await until(
+    async () =>
+      (await stored(worker, sessionId)).events.some(
+        (event) => event.type === 'rectangle',
+      ),
+    'a rectangle marker from double Shift while the dock has focus',
+  );
   await scan(frame, 'recording-dock');
   await screenshot(page, 'recording-dock');
   await dockReachable(frame);

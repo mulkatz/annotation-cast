@@ -239,6 +239,8 @@ export const MessageSchema = z.discriminatedUnion('type', [
     target: z.literal('content'),
     type: z.literal('marker'),
     mode: z.enum(['point', 'rectangle']),
+    /** Set when the gesture was detected in the focused session controls. */
+    source: z.literal('panel').optional(),
   }),
   z.object({ target: z.literal('content'), type: z.literal('cleanup') }),
 ]);

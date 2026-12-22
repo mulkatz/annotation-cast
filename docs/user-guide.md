@@ -70,6 +70,9 @@ or uninstalling during capture interrupts it. Uninstalling removes local data.
   at `chrome://extensions/shortcuts`. Page gestures require recording, trusted page
   events, and available site access. They do not work from the address bar or
   inaccessible frames; the browser or OS may also intercept repeated modifier taps.
+  Taps also work while the floating controls have keyboard focus (for example right
+  after Start); text fields in the controls are ignored. A rectangle started this
+  way moves keyboard focus to the page, so Escape cancels it.
 - DOM candidates (box, parent box, scroll size, identifying attributes such as id,
   name, placeholder, and ARIA references), their small style allowlist, viewport,
   theme preference, and explicit text selection are frozen with markers. Form values and keystrokes

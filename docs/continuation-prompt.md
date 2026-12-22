@@ -71,7 +71,7 @@ are in `.local/plan/plan.md` (ignored scratch; recreate from the lab if missing)
 `BROWSER_CAPTURE=1 BROWSER_RECORD_SECONDS=65 BROWSER_EXPORT=1 npm run test:browser`,
 `LIFECYCLE_CRASH=1 npm run test:lifecycle`. `test:soak-export` needs a run kept
 with `BROWSER_KEEP_ARTIFACTS=1` and without `BROWSER_EXPORT=1`.
-`node scripts/create-demo.mjs` currently fails at its marker step (also on `main`).
+`node scripts/create-demo.mjs` regenerates `docs/assets/demo.*` (needs ffmpeg).
 
 ## After the slices
 

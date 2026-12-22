@@ -113,8 +113,10 @@ npm run build
 node scripts/create-demo.mjs
 ```
 
-The silent demo records the production controls and actual selected-tab capture against a
-synthetic app with a fake microphone and mocked AI responses. It loads no `.env`,
+The silent demo opens the floating session panel with the real toolbar action, starts
+recording from it, places a point and a rectangle marker without first clicking the page,
+stops into the transfer review, and analyzes and exports with actual selected-tab capture
+against a synthetic app with a fake microphone and mocked AI responses. It loads no `.env`,
 uses an isolated profile, and makes no paid provider calls. Raw recordings, profiles,
 and scratch files stay in ignored `.local/`; final documentation media is written to
 `docs/assets/`. This demonstrates the workflow, not live provider compatibility.

@@ -51,3 +51,12 @@ Isolation limits accidental interference; a hostile page can obscure or remove
 the host, so the toolbar remains the recovery route. Hidden controls cannot
 obstruct subsequent frames, but earlier recorded overlays remain in local media.
 Synthetic browser checks and independent reviews do not establish human usability.
+
+## Amendment — 2026-12-22: marker gestures while the controls have focus
+
+Start leaves keyboard focus in the dock, so the page never received marker taps.
+The session frame now runs the same trusted `ModifierGesture` (ADRs 0005/0008) on
+its own key events while recording, ignoring text fields, and sends an
+authenticated `marker` session command. The background forwards it to the page
+script, which places a point at the last page pointer position, or enters
+rectangle mode and moves focus to the page overlay so Escape cancels the drawing.

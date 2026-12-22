@@ -1342,6 +1342,8 @@ async function initialize(): Promise<void> {
       'This session needs attention. See its failure details in Sessions.',
       true,
     );
+  // Recording hints do not belong on a review that Stop opened for one session.
+  else if (new URLSearchParams(location.search).has('session')) notice('');
   else if (providerReady && targetTabId)
     notice(
       'Ready to record. Microphone, tab, and storage are checked when you start.',

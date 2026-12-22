@@ -704,7 +704,11 @@ async function sessionState(
     providerReady: ready,
     ...(ownRecording
       ? {
-          recording: { id: ownRecording.id, startedAt: ownRecording.startedAt },
+          recording: {
+            id: ownRecording.id,
+            startedAt: ownRecording.startedAt,
+            shiftTapIntervalMs: recording?.shiftTapIntervalMs ?? 180,
+          },
         }
       : {}),
     phase:
@@ -990,6 +994,34 @@ async function handleSession(
         attention: command.attention,
       });
       break;
+    case 'marker': {
+      const recording = await active();
+      if (
+        !recording ||
+        recording.id !== current.sessionId ||
+        recording.tabId !== current.tabId
+      )
+        throw new Error('Markers need an active recording on this page.');
+      try {
+        await chrome.tabs.sendMessage(
+          current.tabId,
+          {
+            target: 'content',
+            type: 'marker',
+            mode: command.mode,
+            source: 'panel',
+          },
+          { documentId: current.topDocumentId },
+        );
+      } catch {
+        const tab = await chrome.tabs.get(current.tabId).catch(() => undefined);
+        await event('gap', tab?.url ?? '', {
+          reason:
+            'Marker context is unavailable on this page. Renew site access.',
+        });
+      }
+      break;
+    }
     case 'settings':
       await openWorkspace(current, 'settings');
       break;

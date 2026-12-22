@@ -4,6 +4,7 @@ import {
   type SessionCommand,
   type SessionControlState,
 } from './core/session-controls';
+import { ModifierGesture } from './capture/shift-gesture';
 import { mountMarkerIllustrations } from './ui/marker-illustration';
 
 function element<T extends HTMLElement>(
@@ -284,6 +285,61 @@ for (const field of [
   field.addEventListener('blur', save);
 }
 addEventListener('pagehide', save);
+
+// Start leaves keyboard focus in the controls, so the page never sees marker taps.
+// Detect the same trusted gestures here and let the page script place the marker.
+const gesture = new ModifierGesture({
+  intervalMs: 180,
+  point: () => marker('point'),
+  rectangle: () => marker('rectangle'),
+});
+let gestureInterval = 180;
+function marker(mode: 'point' | 'rectangle'): void {
+  void request({ kind: 'marker', mode }, false).catch((error: unknown) =>
+    showError(
+      error instanceof Error
+        ? error.message
+        : 'The marker could not be placed.',
+    ),
+  );
+}
+function typing(target: EventTarget | null): boolean {
+  return (
+    target instanceof HTMLTextAreaElement ||
+    (target instanceof HTMLInputElement && target.type !== 'checkbox') ||
+    (target instanceof HTMLElement && target.isContentEditable)
+  );
+}
+function gestureKey(event: KeyboardEvent, down: boolean): void {
+  const interval = state?.recording?.shiftTapIntervalMs;
+  if (
+    !event.isTrusted ||
+    state?.phase !== 'recording' ||
+    !interval ||
+    typing(event.target)
+  ) {
+    gesture.reset();
+    return;
+  }
+  if (interval !== gestureInterval) {
+    gestureInterval = interval;
+    gesture.configure(interval);
+  }
+  if (down) gesture.keydown(event);
+  else gesture.keyup(event);
+}
+window.addEventListener('keydown', (event) => gestureKey(event, true), true);
+window.addEventListener('keyup', (event) => gestureKey(event, false), true);
+for (const type of ['blur', 'focusin', 'compositionstart', 'compositionend'])
+  addEventListener(type, () => gesture.reset(), true);
+document.addEventListener('visibilitychange', () => gesture.reset());
+window.addEventListener(
+  'pointerdown',
+  (event) => {
+    if (event.shiftKey || event.ctrlKey) gesture.reset();
+  },
+  true,
+);
 button('session-start').onclick = () => {
   if (!state || busy) return;
   if (!state.providerReady) {

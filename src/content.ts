@@ -296,9 +296,12 @@ function install(): void {
     overlay = host;
     return { host, box };
   }
-  function freezePoint(): SessionEvent | undefined {
-    if (document.activeElement && controls.isControl(document.activeElement))
-      return undefined;
+  // Gestures typed in the page never fire while the controls have focus; a gesture the
+  // focused controls detected themselves is the exception.
+  const controlsFocused = () =>
+    !!document.activeElement && controls.isControl(document.activeElement);
+  function freezePoint(fromPanel = false): SessionEvent | undefined {
+    if (!fromPanel && controlsFocused()) return undefined;
     const position = pointer;
     const event = createEvent(position ? 'point' : 'gap', {});
     if (!event) return undefined;
@@ -332,14 +335,19 @@ function install(): void {
     box.style.borderRadius = '50%';
     setTimeout(() => host.remove(), 1000);
   }
-  function pointMarker(): void {
-    const event = freezePoint();
+  function pointMarker(fromPanel = false): void {
+    const event = freezePoint(fromPanel);
     if (event) publishPoint(event);
   }
-  function rectangleMarker(): void {
-    if (document.activeElement && controls.isControl(document.activeElement))
-      return;
+  function rectangleMarker(fromPanel = false): void {
+    if (!fromPanel && controlsFocused()) return;
     const { host, box } = makeOverlay();
+    if (controlsFocused()) {
+      // Drawing happens on the page: move keyboard focus there so Escape cancels it.
+      host.tabIndex = -1;
+      host.style.setProperty('outline', 'none', 'important');
+      host.focus({ preventScroll: true });
+    }
     // Hidden until drawing starts, so the pre-drawing frame shows no stray border.
     box.style.display = 'none';
     // Capturing the pointer ends hover states. Request a frame of the unchanged page first,
@@ -434,7 +442,10 @@ function install(): void {
   });
   const keyboard = (event: KeyboardEvent, down: boolean) => {
     if (!event.isTrusted) return;
-    if (controls.contains(event)) {
+    if (
+      controls.contains(event) ||
+      (noticeHost && event.composedPath().includes(noticeHost))
+    ) {
       gesture.reset();
       return;
     }
@@ -564,8 +575,9 @@ function install(): void {
       case 'marker':
         gesture.reset();
         if (sessionId) {
-          if (message.mode === 'point') pointMarker();
-          else rectangleMarker();
+          const fromPanel = message.source === 'panel';
+          if (message.mode === 'point') pointMarker(fromPanel);
+          else rectangleMarker(fromPanel);
         }
         break;
       case 'cleanup':
