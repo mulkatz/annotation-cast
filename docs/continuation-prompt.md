@@ -43,18 +43,18 @@ Completed and committed after independent review and full checks:
 2. `7ba31ea` floating setup panel (setup 08) and recording dock/details (dock 11),
    including the layout-only `fit` session command.
 
+3. Transfer review 13A in the Sessions view (slice 4): chapter view model and DOM
+   builder (`src/review/transfer-view.ts`), decision rail, yellow workspace band,
+   explicit consent checkbox gating Start analysis (in memory only; clears on
+   session, key or overview change and on each start). The
+   `wip/cutline-transfer-review` branch is superseded and can be deleted.
+   Pending independent review.
+
 Remaining slices:
 
-4. Transfer review 13A in the Sessions view: chapter view model and DOM builder
-   (`src/review/transfer-view.ts`), decision rail, explicit consent checkbox gating
-   Start analysis (reset on session/key change, overview change and analysis start;
-   never persisted), CONCEPT.md and user guide, tests that start analysis tick the
-   checkbox, vitest for the view model, browser assertion for the gate.
-   An interrupted, unverified partial attempt (fails typecheck and lint) is saved on
-   branch `wip/cutline-transfer-review`. Review it critically; keep only what is
-   sound, or discard it and restart the slice on `feat/product-redesign`.
-5. Workspace shell, Record and Settings views, popup: shared styles only; remove
-   remaining old focus, `kbd` and `.sr-only` rules from `app.css`.
+5. Workspace intro, view navigation, Record and Settings views, popup: shared
+   styles only; replace the remaining legacy `app.css` rules (palette, `.card`,
+   legacy `button` rules scoped away from `ac-*` primitives).
 6. Host-page capture notice in `src/content.ts` (token values, system font; marker
    rectangle stays red), then the full gate and independent UI reviews.
 

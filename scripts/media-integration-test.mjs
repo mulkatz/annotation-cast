@@ -332,7 +332,21 @@ try {
   };
   await page.close();
   page = await openRetryControls();
-  assert.equal(await page.locator('#analyze').textContent(), 'Start analysis');
+  assert.equal(
+    await page.locator('#analyze-label').textContent(),
+    'Start analysis',
+  );
+  // Explicit consent gates analysis in addition to every readiness condition.
+  await page.waitForFunction(
+    () => !document.querySelector('#transfer-consent').disabled,
+  );
+  assert.equal(await page.locator('#transfer-consent').isChecked(), false);
+  assert.equal(await page.locator('#analyze').isDisabled(), true);
+  await page.locator('#transfer-consent').check();
+  assert.equal(await page.locator('#analyze').isEnabled(), true);
+  await page.locator('#transfer-consent').uncheck();
+  assert.equal(await page.locator('#analyze').isDisabled(), true);
+  await page.locator('#transfer-consent').check();
   await page.locator('#analyze').click();
   const assertVisibleFailure = async (count) => {
     await page
@@ -342,9 +356,12 @@ try {
     await page.waitForFunction(
       (expected) =>
         document.querySelectorAll('#failure-history li').length === expected &&
-        !document.querySelector('#analyze').disabled,
+        !document.querySelector('#transfer-consent').disabled,
       count,
     );
+    // Consent covers one start; a retry needs a fresh confirmation.
+    assert.equal(await page.locator('#transfer-consent').isChecked(), false);
+    assert.equal(await page.locator('#analyze').isDisabled(), true);
     assert.equal(await page.locator('#session-error').isVisible(), true);
     assert.match(
       await page.locator('#session-summary').textContent(),
@@ -383,15 +400,17 @@ try {
   page = await openRetryControls();
   await assertVisibleFailure(1);
   assert.equal(
-    await page.locator('#analyze').textContent(),
+    await page.locator('#analyze-label').textContent(),
     'Retry incomplete steps',
   );
+  await page.locator('#transfer-consent').check();
   await page.locator('#analyze').click();
   await assertVisibleFailure(2);
   assert.deepEqual(uiCalls, { transcription: 1, analysis: 2 });
   await page.evaluate(() => {
     globalThis.syntheticAnalysisRecovery = true;
   });
+  await page.locator('#transfer-consent').check();
   await page.locator('#analyze').click();
   await page
     .locator('#results h3')

@@ -353,6 +353,7 @@ async function main() {
       (id) => document.querySelector('#sessions').value === id,
       sessionId,
     );
+    await app.locator('#transfer-consent').check();
     await app.locator('#analyze').click();
     await settle(
       app,
@@ -412,7 +413,7 @@ async function main() {
       await testedPage.waitForTimeout(3500);
       await app.locator('#stop').click();
       await app.waitForFunction(
-        () => !document.querySelector('#analyze').disabled,
+        () => !document.querySelector('#transfer-consent').disabled,
         undefined,
         { timeout: 30_000 },
       );

@@ -171,6 +171,12 @@ kbd {
 .ac-secondary:enabled:active {
   transform: translateY(1px);
 }
+.ac-secondary:disabled {
+  border-color: var(--ac-soft-line);
+  background: var(--ac-surface-alt);
+  color: var(--ac-muted);
+  cursor: not-allowed;
+}
 
 .ac-text-button {
   min-height: 30px;
@@ -288,7 +294,8 @@ kbd {
     border-color: GrayText;
     color: GrayText;
   }
-  .ac-text-button:disabled {
+  .ac-text-button:disabled,
+  .ac-secondary:disabled {
     color: GrayText;
   }
   .ac-notice {

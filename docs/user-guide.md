@@ -33,9 +33,12 @@ Node.js 22.12+ and Chrome/Chromium 120+ are required.
    visible overlay while recording continues. The toolbar reopens the controls.
 8. Select **Stop & review** in the dock or in its **Details** view. The saved
    session's transfer review opens in the trusted workspace. No analysis starts
-   automatically. Review the overview, choose **Start analysis**, then **Download
-   ZIP**. Keep the workspace open during analysis/export; completed checkpoints
-   remain available if you must reopen and retry.
+   automatically. Review the three chapters (your session, what will be sent,
+   where it goes), check **I understand what will be sent to OpenRouter.**,
+   choose **Start analysis**, then **Download ZIP**. The confirmation covers one
+   start: it clears when the overview, session or key changes and after each
+   start, and is never saved. Keep the workspace open during analysis/export;
+   completed checkpoints remain available if you must reopen and retry.
 
 A restricted page or lost access uses an explicit trusted fallback. It does not
 silently select a different tab. If an origin change removes the floating dock,

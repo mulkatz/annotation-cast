@@ -259,6 +259,10 @@ try {
   );
   await app.locator('[data-view="sessions"]').click();
   await app.locator('#analyze').scrollIntoViewIfNeeded();
+  await app.waitForFunction(
+    () => !document.querySelector('#transfer-consent').disabled,
+  );
+  await app.locator('#transfer-consent').check();
   await app.waitForFunction(() => !document.querySelector('#analyze').disabled);
   endClip = clip(app, '3 / Analyze the captured evidence');
   await pause(app, 2000);

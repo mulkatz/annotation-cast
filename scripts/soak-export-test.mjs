@@ -118,9 +118,10 @@ try {
   await app.waitForFunction(
     (sessionId) =>
       document.querySelector('#sessions').value === sessionId &&
-      !document.querySelector('#analyze').disabled,
+      !document.querySelector('#transfer-consent').disabled,
     inventory.session.id,
   );
+  await app.locator('#transfer-consent').check();
   await app.locator('#analyze').click();
   await app.waitForFunction(
     () =>

@@ -12,8 +12,12 @@
   <body>
     <header id="app-header">
       <a class="brand" href="app.html"
-        ><span class="brand-mark">ac</span> Annotation Cast</a
-      ><span class="local-badge">YOUR VOICE. YOUR CONTEXT.</span>
+        ><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+          <path
+            d="M4 12V4h8M20 4h8v8M28 20v8h-8M12 28H4v-8M11 16h10M16 11v10"
+          /></svg
+        ><span>Annotation Cast</span></a
+      ><span class="local-badge">Saved on this device</span>
     </header>
     <main id="session-results">
       <div
@@ -169,43 +173,106 @@
         </div>
       </div>
 
-      <section class="card results-panel" data-panel="sessions" hidden>
-        <div class="section-title">
-          <span class="step">03</span>
-          <h2>Your session library</h2>
+      <section
+        class="sessions-panel"
+        data-panel="sessions"
+        aria-labelledby="library-title"
+        hidden
+      >
+        <div class="library">
+          <h2 id="library-title">Your session library</h2>
+          <label for="sessions">Saved sessions</label>
+          <div class="inline">
+            <select id="sessions">
+              <option value="">No sessions yet</option></select
+            ><button
+              id="refresh"
+              class="ac-secondary"
+              aria-label="Refresh sessions"
+            >
+              Refresh
+            </button>
+          </div>
         </div>
-        <label for="sessions">Saved sessions</label>
-        <div class="inline">
-          <select id="sessions">
-            <option value="">No sessions yet</option></select
-          ><button id="refresh" class="secondary" aria-label="Refresh sessions">
-            Refresh
-          </button>
+        <div class="transfer-layout">
+          <div id="transfer" class="transfer-chapters">
+            <p class="transfer-message">
+              Stop a recording to review its transfer overview.
+            </p>
+          </div>
+          <aside class="decision-rail" aria-labelledby="decision-title">
+            <p class="decision-eyebrow">Your call</p>
+            <h2 id="decision-title">Ready for analysis?</h2>
+            <p>
+              Give permission to send the listed scope to OpenRouter, or keep
+              this session on your device.
+            </p>
+            <p class="media-warning">
+              Audio, screenshots, and the original video may contain private
+              information. They are not automatically anonymized. You can cancel
+              analysis and delete the local session.
+            </p>
+            <div
+              id="session-error"
+              class="ac-notice ac-notice--error decision-notice"
+              role="alert"
+              hidden
+            ></div>
+            <label class="ac-check decision-consent"
+              ><input id="transfer-consent" type="checkbox" disabled />I
+              understand what will be sent to OpenRouter.</label
+            >
+            <div id="analysis-actions" class="decision-actions">
+              <button
+                id="analyze"
+                class="ac-primary ac-primary--large"
+                disabled
+              >
+                <span class="ac-face"
+                  ><span id="analyze-label">Start analysis</span
+                  ><span aria-hidden="true">↗</span></span
+                >
+              </button>
+              <button id="cancel" class="ac-secondary" disabled hidden>
+                Cancel
+              </button>
+            </div>
+            <p class="decision-hint">
+              Opening this review does not start a transfer.
+            </p>
+            <p class="decision-hint decision-warning">
+              Keep this workspace open during analysis and export. Completed
+              analysis steps are saved for retry.
+            </p>
+            <p
+              id="progress"
+              class="decision-progress"
+              role="status"
+              aria-live="polite"
+            >
+              Completed processing steps are saved locally.
+            </p>
+            <div class="decision-secondary">
+              <button id="export" class="ac-secondary" disabled>
+                Download ZIP</button
+              ><button id="review-recording" class="ac-secondary" disabled>
+                Review recording</button
+              ><button id="delete" class="ac-text-button" disabled>
+                Delete session
+              </button>
+            </div>
+            <a class="ac-text-button decision-settings" href="#settings"
+              >Provider settings <span aria-hidden="true">↗</span></a
+            >
+          </aside>
         </div>
-        <div id="session-error" class="error-panel" role="alert" hidden></div>
-        <div id="transfer" class="transfer">
-          Stop a recording to review its transfer overview.
-        </div>
-        <p class="media-warning">
-          Audio, screenshots, and the original video may contain private
-          information. They are not automatically anonymized. You can cancel
-          analysis and delete the local session.
-        </p>
-        <div id="analysis-actions" class="actions">
-          <button id="analyze" class="primary" disabled>Start analysis</button
-          ><button id="cancel" class="secondary" disabled>Cancel</button
-          ><button id="export" class="secondary" disabled>Download ZIP</button
-          ><button id="delete" class="text-button" disabled>
-            Delete session
-          </button>
-        </div>
-        <details id="session-details" class="session-details">
+        <details id="session-details" class="ac-disclosure session-details">
           <summary>Session details &amp; failure history</summary>
           <p id="session-summary">
             Choose a session to inspect its processing status.
           </p>
           <ol id="failure-history"></ol>
-          <button id="copy-diagnostics" class="secondary" disabled>
+          <button id="copy-diagnostics" class="ac-secondary" disabled>
             Copy diagnostic summary
           </button>
           <p class="hint">
@@ -213,16 +280,6 @@
             recordings, or API keys.
           </p>
         </details>
-        <p class="hint">
-          Keep this window open during analysis and export. Completed analysis
-          steps are saved for retry.
-        </p>
-        <p id="progress" role="status" aria-live="polite" class="muted">
-          Completed processing steps are saved locally.
-        </p>
-        <button id="review-recording" class="secondary" disabled>
-          Review recording
-        </button>
         <div id="results"></div>
       </section>
       <section class="card settings-panel" data-panel="settings" hidden>

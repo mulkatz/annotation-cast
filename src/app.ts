@@ -18,7 +18,7 @@ import {
   writeMedia,
 } from './core/store';
 import { acquireMedia } from './core/media';
-import { processSession, transferOverview } from './core/pipeline';
+import { processSession } from './core/pipeline';
 import { exportZip } from './core/export';
 import {
   annotateFinding,
@@ -38,6 +38,12 @@ import {
 } from './core/provider-readiness';
 import { failureDetail, failureAction, OperationError } from './core/failures';
 import { openRecordingReview } from './review/recording-review';
+import {
+  TransferConsent,
+  renderTransferMessage,
+  renderTransferView,
+  transferView,
+} from './review/transfer-view';
 
 function element<T extends HTMLElement>(
   id: string,
@@ -117,7 +123,9 @@ let displayedResults:
 let refreshInProgress = false;
 let refreshPending = false;
 let selectionRevision = 0;
-let consentOverview: { sessionId: string; key: string } | undefined;
+// The overview on screen and the user's explicit consent to it; never persisted.
+const consent = new TransferConsent();
+const consentBox = input('transfer-consent');
 let sessionOptions = '';
 let stopping = false;
 let recordingReview:
@@ -197,11 +205,11 @@ for (const link of document.querySelectorAll<HTMLAnchorElement>(
 function chosenSession(): Session | undefined {
   return selected?.id === sessionsSelect.value ? selected : undefined;
 }
-function canAnalyze(session: Session | undefined): boolean {
+/** Every analysis precondition except the user's explicit consent. */
+function analysisReady(session: Session | undefined): boolean {
   return Boolean(
     session &&
-    consentOverview?.sessionId === session.id &&
-    consentOverview.key === key &&
+    consent.shows(session.id, key) &&
     session.status !== 'recording' &&
     session.status !== 'complete' &&
     !active &&
@@ -211,6 +219,9 @@ function canAnalyze(session: Session | undefined): boolean {
     session.frames.length &&
     session.failures?.at(-1)?.retryable !== false,
   );
+}
+function canAnalyze(session: Session | undefined): boolean {
+  return analysisReady(session) && !!session && consent.holds(session.id, key);
 }
 function updateButtons(): void {
   for (const link of document.querySelectorAll<HTMLAnchorElement>(
@@ -238,8 +249,12 @@ function updateButtons(): void {
     input(id).disabled = busy || !!active;
   element('objective', HTMLTextAreaElement).disabled = busy || !!active;
   button('start').hidden = !!active;
+  const ready = analysisReady(session);
+  if (!ready) consent.withdraw();
+  consentBox.checked = consent.given;
+  consentBox.disabled = busy || !ready;
   button('analyze').disabled = busy || !canAnalyze(session);
-  button('analyze').textContent =
+  element('analyze-label', HTMLSpanElement).textContent =
     session?.status === 'failed' || session?.status === 'processing'
       ? 'Retry incomplete steps'
       : 'Start analysis';
@@ -250,6 +265,7 @@ function updateButtons(): void {
   button('delete').disabled =
     busy || !session || session.status === 'recording';
   button('cancel').disabled = !aborter;
+  button('cancel').hidden = !aborter;
   const cancel = button('cancel');
   const cancelSlot = element(
     checkingMicrophonePermission
@@ -636,9 +652,9 @@ async function refresh(): Promise<void> {
     const session = chosenSession();
     renderSessionDetails(session);
     if (active) {
-      consentOverview = undefined;
-      element('transfer', HTMLDivElement).textContent =
-        'Recording in progress. Stop recording to review the transfer overview.';
+      showTransferMessage(
+        'Recording in progress. Stop recording to review the transfer overview.',
+      );
     } else if (session && !busy && !recordingReview) {
       const revision = selectionRevision;
       const events = await getEvents(session.id).catch(() => undefined);
@@ -666,40 +682,29 @@ async function refresh(): Promise<void> {
 function isCurrentSelection(id: string, revision: number): boolean {
   return revision === selectionRevision && chosenSession()?.id === id;
 }
+function showTransferMessage(message: string): void {
+  consent.show(undefined);
+  renderTransferMessage(element('transfer', HTMLDivElement), message);
+}
 function showTransferOverview(
   session: Session,
   events: SessionEvent[] | undefined,
 ): void {
-  const transfer = element('transfer', HTMLDivElement);
-  consentOverview = undefined;
-  if (!events) {
-    transfer.textContent =
-      'The transfer overview is unavailable because the saved events could not be read. Refresh the session before starting analysis.';
+  const presentation = transferView(session, events, key);
+  if (presentation.kind === 'unavailable') {
+    showTransferMessage(presentation.message);
     return;
   }
-  const overview = transferOverview(session, events, key);
-  const matches = Object.values(overview.counts).reduce(
-    (sum, count) => sum + count,
-    0,
-  );
-  const transferPlan =
-    session.status === 'complete'
-      ? 'Analysis complete. No further transfers are planned.'
-      : `Remaining transfers: ${overview.pendingAudioSegments} audio segment(s) to transcribe and ${overview.pendingAnalysisBatches} evidence batch(es) to analyze. Completed steps are reused. Each remaining analysis batch sends up to 12 selected images, plus up to 6 enlarged detail crops around markers (marker images at full capture resolution, with the marker drawn in red), sanitized transcript, and limited page/diagnostic context.`;
-  transfer.textContent = `Provider: OpenRouter → Whisper Large v3 + Gemini 3.8 Flash\n${transferPlan}\nDetected text matches removed: ${matches}. ${Object.entries(
-    overview.counts,
-  )
-    .map(([kind, count]) => `${kind}: ${count}`)
-    .join(
-      ' · ',
-    )}\nThe returned transcript is checked again before analysis. Sanitized session notes are sent as analysis context and included in the export. Image/audio content is not automatically checked for secrets.`;
-  consentOverview = { sessionId: session.id, key };
+  // Re-render only when the content changes, so open disclosures and focus survive polling.
+  if (consent.show({ sessionId: session.id, key, view: presentation.view }))
+    renderTransferView(element('transfer', HTMLDivElement), presentation.view);
 }
 function resetSessionPresentation(loading: boolean): void {
-  consentOverview = undefined;
-  element('transfer', HTMLDivElement).textContent = loading
-    ? 'Loading the selected session’s transfer overview…'
-    : 'Stop a recording to review its transfer overview.';
+  showTransferMessage(
+    loading
+      ? 'Loading the selected session’s transfer overview…'
+      : 'Stop a recording to review its transfer overview.',
+  );
   clearResults();
   renderSessionDetails(undefined);
 }
@@ -970,6 +975,11 @@ keyInput.oninput = () => {
   updateButtons();
 };
 input('diagnostics').onchange = updateButtons;
+consentBox.onchange = () => {
+  if (consentBox.checked) consent.give();
+  else consent.withdraw();
+  updateButtons();
+};
 button('readiness').onclick = () => void run(readiness);
 button('allow-microphone').onclick = () =>
   void run(async () => {
@@ -1090,6 +1100,8 @@ button('analyze').onclick = () => {
   const session = chosenSession();
   if (!session || !canAnalyze(session)) return;
   const providerKey = key;
+  // Consent covers one start; a retry needs a fresh, deliberate confirmation.
+  consent.withdraw();
   void run(
     async () => {
       notice('Analyzing the saved session. Completed steps will be reused.');
@@ -1116,8 +1128,6 @@ button('analyze').onclick = () => {
         throw error;
       } finally {
         aborter = undefined;
-        if (consentOverview?.sessionId === session.id)
-          consentOverview = undefined;
       }
     },
     'analysis',

@@ -60,7 +60,7 @@ npm run verify
    Select **Start recording**, speak during the microphone check, and keep working as the
    panel collapses to a recording dock. First microphone access may need **Settings**.
 5. Select **Stop** in the dock. The saved session's transfer review opens automatically.
-   Review the transfer overview,
+   Review the transfer overview, confirm what will be sent,
    select **Start analysis**, inspect the findings, then **Download ZIP**. Keep the workspace
    open during analysis and export; completed processing checkpoints are retained for retries.
 

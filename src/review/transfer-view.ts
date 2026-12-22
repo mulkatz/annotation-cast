@@ -1,0 +1,344 @@
+import { transferOverview } from '../core/pipeline';
+import { sanitize } from '../core/sanitize';
+import { MODELS, type Session, type SessionEvent } from '../core/schema';
+
+export interface TransferField {
+  label: string;
+  value: string;
+}
+export interface TransferItem {
+  icon: 'audio' | 'frames' | 'diagnostics';
+  title: string;
+  detail: string;
+  count: string;
+}
+/** Everything the transfer review shows; consent is bound to this exact content. */
+export interface TransferView {
+  sessionLabel: string;
+  title: string;
+  duration: string;
+  address: string;
+  scope: string;
+  items: TransferItem[];
+  plan: string;
+  context: TransferField[];
+  textCheck: { title: string; kinds: string; detail: string };
+  models: TransferField[];
+}
+export type TransferPresentation =
+  | { kind: 'overview'; view: TransferView }
+  | { kind: 'unavailable'; message: string };
+
+function clock(milliseconds: number): string {
+  const seconds = Math.max(0, Math.floor(milliseconds / 1000));
+  return `${Math.floor(seconds / 60)
+    .toString()
+    .padStart(2, '0')}:${(seconds % 60).toString().padStart(2, '0')}`;
+}
+
+/**
+ * Builds the transfer review from saved data only. Without readable events the
+ * overview is unavailable, so analysis cannot be consented to on partial context.
+ */
+export function transferView(
+  session: Session,
+  events: SessionEvent[] | undefined,
+  key: string,
+): TransferPresentation {
+  if (!events)
+    return {
+      kind: 'unavailable',
+      message:
+        'The transfer overview is unavailable because the saved events could not be read. Refresh the session before starting analysis.',
+    };
+  const overview = transferOverview(session, events, key);
+  const complete = session.status === 'complete';
+  const total = overview.audioSegments;
+  const pending = overview.pendingAudioSegments;
+  const notes = sanitize(session.notes, [key]).value;
+  const matches = Object.values(overview.counts).reduce(
+    (sum, count) => sum + count,
+    0,
+  );
+  const audio: TransferItem = !total
+    ? {
+        icon: 'audio',
+        title: 'Microphone audio',
+        detail: 'No audio was saved for this session.',
+        count: 'None',
+      }
+    : complete || !pending
+      ? {
+          icon: 'audio',
+          title: 'Microphone audio',
+          detail: 'Already transcribed; audio is not sent again.',
+          count: 'Retained',
+        }
+      : {
+          icon: 'audio',
+          title: 'Microphone audio',
+          detail:
+            'For timestamped transcription. Raw speech may contain sensitive information.',
+          count:
+            pending === total
+              ? clock(session.duration)
+              : `${pending} of ${total} segments`,
+        };
+  return {
+    kind: 'overview',
+    view: {
+      sessionLabel: `Session ${session.id}`,
+      title: notes.project.trim() || 'Untitled session',
+      duration: clock(session.duration),
+      address: sanitize(session.url, [key]).value,
+      scope: complete
+        ? 'No further transfers'
+        : total && !pending
+          ? 'Remaining analysis only'
+          : 'Audio, selected frames and context',
+      items: [
+        audio,
+        {
+          icon: 'frames',
+          title: 'Selected frames & transcript',
+          detail: 'For finding analysis, with marker context and page URLs.',
+          count: `${overview.availableFrames} ${overview.availableFrames === 1 ? 'frame' : 'frames'}`,
+        },
+        session.diagnostics
+          ? {
+              icon: 'diagnostics',
+              title: 'Optional diagnostics included',
+              detail:
+                'Console and network metadata only. No bodies, headers or form values.',
+              count: 'On',
+            }
+          : {
+              icon: 'diagnostics',
+              title: 'Optional diagnostics excluded',
+              detail: 'No console or network metadata in this session.',
+              count: 'Off',
+            },
+      ],
+      plan: complete
+        ? 'Analysis complete. No further transfers are planned.'
+        : `Remaining transfers: ${pending} audio segment(s) to transcribe and ${overview.pendingAnalysisBatches} evidence batch(es) to analyze. Completed steps are reused. Each remaining analysis batch sends up to 12 selected images, plus up to 6 enlarged detail crops around markers (marker images at full capture resolution, with the marker drawn in red), sanitized transcript, and limited page/diagnostic context.`,
+      context: [
+        { label: 'Session note', value: notes.objective },
+        { label: 'Project', value: notes.project },
+        { label: 'Environment', value: notes.environment },
+        { label: 'Build / commit', value: notes.reference },
+      ].filter((field) => field.value.trim()),
+      textCheck: {
+        title: `Text check: ${matches} detected ${matches === 1 ? 'match' : 'matches'} removed`,
+        kinds: Object.entries(overview.counts)
+          .sort(([left], [right]) => left.localeCompare(right))
+          .map(([kind, count]) => `${kind}: ${count}`)
+          .join(' · '),
+        detail:
+          'The returned transcript is checked again before analysis. Text matching cannot detect every secret. Images and audio are not automatically checked or anonymized. The local video may still contain sensitive content.',
+      },
+      models: [
+        { label: 'Transcription model', value: MODELS.transcription },
+        { label: 'Analysis model', value: MODELS.analysis },
+      ],
+    },
+  };
+}
+
+interface ConsentScope {
+  sessionId: string;
+  key: string;
+  view: TransferView;
+}
+
+/**
+ * Explicit, in-memory consent to one shown overview. Any change to the session,
+ * key or overview content withdraws it. It is never persisted.
+ */
+export class TransferConsent {
+  #shown: { sessionId: string; key: string; signature: string } | undefined;
+  #given = false;
+
+  /** Records the overview on screen; returns true when it differs from before. */
+  show(scope: ConsentScope | undefined): boolean {
+    const next = scope && {
+      sessionId: scope.sessionId,
+      key: scope.key,
+      signature: JSON.stringify(scope.view),
+    };
+    const changed =
+      next?.sessionId !== this.#shown?.sessionId ||
+      next?.key !== this.#shown?.key ||
+      next?.signature !== this.#shown?.signature;
+    if (changed) {
+      this.#shown = next;
+      this.#given = false;
+    }
+    return changed;
+  }
+  give(): void {
+    this.#given = this.#shown !== undefined;
+  }
+  withdraw(): void {
+    this.#given = false;
+  }
+  get given(): boolean {
+    return this.#given;
+  }
+  /** True when an overview for this session and key is on screen. */
+  shows(sessionId: string, key: string): boolean {
+    return this.#shown?.sessionId === sessionId && this.#shown.key === key;
+  }
+  holds(sessionId: string, key: string): boolean {
+    return this.#given && this.shows(sessionId, key);
+  }
+}
+
+function node<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className?: string,
+  text?: string,
+): HTMLElementTagNameMap[K] {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text !== undefined) element.textContent = text;
+  return element;
+}
+
+function chapter(
+  number: number,
+  title: string,
+  ...content: Node[]
+): HTMLElement {
+  const section = node('section', 'transfer-chapter');
+  const headingId = `transfer-chapter-${number}`;
+  section.setAttribute('aria-labelledby', headingId);
+  const heading = node('div', 'transfer-chapter-heading');
+  const badge = node('span', 'transfer-number', String(number));
+  badge.setAttribute('aria-hidden', 'true');
+  const h2 = node('h2', undefined, title);
+  h2.id = headingId;
+  heading.append(badge, h2);
+  const body = node('div', 'transfer-chapter-body');
+  body.append(...content);
+  section.append(heading, body);
+  return section;
+}
+
+function fields(className: string, entries: TransferField[]): HTMLElement {
+  const list = node('dl', className);
+  for (const entry of entries)
+    list.append(
+      node('dt', undefined, entry.label),
+      node('dd', undefined, entry.value),
+    );
+  return list;
+}
+
+/** Renders the three review chapters with text nodes only; no markup from data. */
+export function renderTransferView(
+  container: HTMLElement,
+  view: TransferView,
+): void {
+  const intro = node('div', 'transfer-intro');
+  const page = node('p', 'transfer-page', view.title);
+  page.append(node('span', 'transfer-duration', view.duration));
+  intro.append(
+    node('p', 'transfer-session-label', view.sessionLabel),
+    node('p', 'transfer-lead', 'Review before you send.'),
+    page,
+    node('p', 'transfer-address', view.address),
+  );
+
+  const items = node('ul', 'transfer-payload');
+  for (const item of view.items) {
+    const row = node('li');
+    const icon = node(
+      'span',
+      `transfer-payload-icon transfer-payload-icon--${item.icon}`,
+      item.icon === 'audio' ? '◉' : item.icon === 'frames' ? '▧' : '≡',
+    );
+    icon.setAttribute('aria-hidden', 'true');
+    const text = node('div');
+    text.append(
+      node('h3', undefined, item.title),
+      node('p', undefined, item.detail),
+    );
+    row.append(icon, text, node('span', 'transfer-count', item.count));
+    items.append(row);
+  }
+
+  const context = node('div', 'transfer-context');
+  const disclosure = node('details', 'transfer-context-details');
+  disclosure.append(
+    node('summary', undefined, 'Inspect context & sources'),
+    fields('transfer-fields', [
+      ...view.context,
+      { label: 'Page', value: view.address },
+    ]),
+  );
+  context.append(
+    node('h3', undefined, 'Included context'),
+    node(
+      'p',
+      undefined,
+      'Session note, project, environment and build reference, where added. Sanitized session notes are sent as analysis context and included in the export. Manual context is supplied by you, not observed from the page.',
+    ),
+    disclosure,
+  );
+
+  const check = node('section', 'transfer-check');
+  check.setAttribute('aria-labelledby', 'transfer-text-check');
+  const checkTitle = node('h3', undefined, view.textCheck.title);
+  checkTitle.id = 'transfer-text-check';
+  check.append(checkTitle);
+  if (view.textCheck.kinds)
+    check.append(node('p', 'transfer-kinds', view.textCheck.kinds));
+  check.append(node('p', undefined, view.textCheck.detail));
+
+  const route = node('p', 'transfer-route');
+  const arrow = node('span', undefined, '→');
+  arrow.setAttribute('aria-hidden', 'true');
+  const provider = node('strong', undefined, 'OpenRouter ');
+  const byok = node('abbr', 'transfer-byok', 'BYOK');
+  byok.title = 'Bring your own key';
+  provider.append(byok);
+  route.append(
+    node('span', undefined, 'This device'),
+    arrow,
+    node('span', 'sr-only', 'to'),
+    provider,
+  );
+
+  container.replaceChildren(
+    chapter(1, 'Your session', intro),
+    chapter(
+      2,
+      'What will be sent',
+      node('p', 'transfer-scope', view.scope),
+      items,
+      node('p', 'transfer-plan', view.plan),
+      context,
+      check,
+    ),
+    chapter(
+      3,
+      'Where it goes',
+      route,
+      node(
+        'p',
+        undefined,
+        'Requests use your configured provider and may incur usage charges.',
+      ),
+      fields('transfer-models', view.models),
+    ),
+  );
+}
+
+/** Replaces the chapters with a single status message. */
+export function renderTransferMessage(
+  container: HTMLElement,
+  message: string,
+): void {
+  container.replaceChildren(node('p', 'transfer-message', message));
+}

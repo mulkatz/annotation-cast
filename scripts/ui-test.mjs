@@ -441,6 +441,17 @@ try {
     .getByRole('heading', { name: 'Synthetic previous finding' })
     .waitFor();
   await scan(app, 'requested-older-session');
+  // Transfer review: chapters, decision rail and expanded disclosures.
+  await app.locator('.transfer-chapter').first().waitFor();
+  assert.equal(await app.locator('#transfer-consent').isDisabled(), true);
+  assert.equal(await app.locator('#analyze').isDisabled(), true);
+  await app.locator('.transfer-context-details > summary').click();
+  await app.locator('#session-details > summary').click();
+  for (const width of [1440, 1100, 420]) {
+    await app.setViewportSize({ width, height: 900 });
+    await noOverflow(app, `transfer-review-${width}`);
+    await scan(app, `transfer-review-${width}`);
+  }
   await app.goto(
     `${extensionOrigin}/app.html?session=synthetic-missing#sessions`,
   );
