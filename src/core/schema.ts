@@ -178,6 +178,8 @@ export const MessageSchema = z.discriminatedUnion('type', [
     target: z.literal('background'),
     type: z.literal('marker-state'),
     state: z.enum(['drawing', 'gap', 'idle']),
+    /** Page time (timeOrigin + now); only the newest state is kept. */
+    at: z.number().finite(),
   }),
   z.object({
     target: z.literal('background'),
@@ -256,6 +258,8 @@ export const MessageSchema = z.discriminatedUnion('type', [
   z.object({
     target: z.literal('content'),
     type: z.literal('pointer-left-page'),
+    /** When the pointer entered the controls (timeOrigin + now). */
+    at: z.number().finite(),
   }),
   z.object({ target: z.literal('content'), type: z.literal('cleanup') }),
 ]);

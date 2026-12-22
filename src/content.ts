@@ -16,6 +16,7 @@ function install(): void {
   let sessionId = '';
   let startedAt = 0;
   let pointer: { x: number; y: number } | undefined;
+  let pointerAt = 0;
   let lastPointer = 0;
   let lastScroll = 0;
   let overlay: HTMLDivElement | undefined;
@@ -301,9 +302,15 @@ function install(): void {
   // focused controls detected themselves is the exception.
   const controlsFocused = () =>
     !!document.activeElement && controls.isControl(document.activeElement);
+  const pageTime = () => performance.timeOrigin + performance.now();
   const markerState = (state: 'drawing' | 'gap' | 'idle') =>
     void chrome.runtime
-      .sendMessage({ target: 'background', type: 'marker-state', state })
+      .sendMessage({
+        target: 'background',
+        type: 'marker-state',
+        state,
+        at: pageTime(),
+      })
       .catch(() => undefined);
   function freezePoint(fromPanel = false): SessionEvent | undefined {
     if (!fromPanel && controlsFocused()) return undefined;
@@ -504,6 +511,7 @@ function install(): void {
     (event) => {
       if (!event.isTrusted || controls.contains(event)) return;
       pointer = { x: event.clientX, y: event.clientY };
+      pointerAt = pageTime();
       if (
         performance.now() - lastPointer >= 500 &&
         !overlay?.matches(':active')
@@ -600,8 +608,9 @@ function install(): void {
         }
         break;
       case 'pointer-left-page':
-        // The cross-process controls frame hides pointer moves from the page.
-        pointer = undefined;
+        // The cross-process controls frame hides pointer moves from the page; a
+        // later page move means the pointer has already come back.
+        if (message.at >= pointerAt) pointer = undefined;
         break;
       case 'cleanup':
         gesture.reset();

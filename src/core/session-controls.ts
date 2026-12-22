@@ -45,7 +45,7 @@ export const SessionCommandSchema = z.object({
       mode: z.enum(['point', 'rectangle']),
     }),
     /** The pointer entered the controls, so the page's last position is stale. */
-    z.object({ kind: z.literal('pointer-enter') }),
+    z.object({ kind: z.literal('pointer-enter'), at: z.number().finite() }),
     z.object({ kind: z.literal('settings') }),
     z.object({ kind: z.literal('workspace') }),
     z.object({ kind: z.literal('review') }),

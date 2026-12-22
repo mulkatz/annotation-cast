@@ -340,7 +340,10 @@ function gestureKey(event: KeyboardEvent, down: boolean): void {
 // The page cannot see the pointer over this frame; tell it its last position is stale.
 document.documentElement.addEventListener('pointerenter', (event) => {
   if (event.isTrusted && state?.phase === 'recording')
-    void request({ kind: 'pointer-enter' }, false).catch(() => undefined);
+    void request(
+      { kind: 'pointer-enter', at: performance.timeOrigin + performance.now() },
+      false,
+    ).catch(() => undefined);
 });
 window.addEventListener('keydown', (event) => gestureKey(event, true), true);
 window.addEventListener('keyup', (event) => gestureKey(event, false), true);

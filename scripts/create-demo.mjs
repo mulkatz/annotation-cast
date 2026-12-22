@@ -381,9 +381,9 @@ try {
   for (const item of clips) item.video = await item.page.video().path();
   // Editorial labels are separate transparent images, never injected into product UI.
   const labels = await context.newPage();
-  async function renderLabel(title, path) {
+  async function renderLabel(title, path, captionSide = 'left') {
     await labels.setContent(
-      `<style>body{margin:0;background:transparent;font-family:Arial,sans-serif}.label{position:absolute;left:16px;color:white;background:#101827ef;padding:10px 12px;border-radius:8px}.title{top:16px;font-size:24px}.caption{bottom:16px;font-size:19px}</style>${title ? `<div class="label title">${title}</div>` : ''}<div class="label caption">Synthetic demo · AI responses mocked</div>`,
+      `<style>body{margin:0;background:transparent;font-family:Arial,sans-serif}.label{position:absolute;left:16px;color:white;background:#101827ef;padding:10px 12px;border-radius:8px}.title{top:16px;font-size:24px}.caption{bottom:16px;font-size:19px}.caption.right{left:auto;right:16px}</style>${title ? `<div class="label title">${title}</div>` : ''}<div class="label caption ${captionSide}">Synthetic demo · AI responses mocked</div>`,
     );
     await labels.screenshot({ path, omitBackground: true });
   }
@@ -392,7 +392,8 @@ try {
     await renderLabel(item.label, item.overlay);
   }
   const posterLabel = resolve(work, 'poster-label.png');
-  await renderLabel('', posterLabel);
+  // Bottom right on the poster, clear of the page footer and the drawn marker.
+  await renderLabel('', posterLabel, 'right');
   await context.close();
   context = undefined;
   stage = 'render-assets';

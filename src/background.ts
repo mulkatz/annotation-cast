@@ -57,6 +57,7 @@ const requests = new Map<
   { url: string; method: string; start: number; status: number }
 >();
 let diagnosticCount = 0;
+let markerStates = Promise.resolve();
 async function detachDiagnostics(tabId: number): Promise<void> {
   if (chrome.debugger)
     await chrome.debugger.detach({ tabId }).catch(() => undefined);
@@ -1046,7 +1047,7 @@ async function handleSession(
         await chrome.tabs
           .sendMessage(
             current.tabId,
-            { target: 'content', type: 'pointer-left-page' },
+            { target: 'content', type: 'pointer-left-page', at: command.at },
             { documentId: current.topDocumentId },
           )
           .catch(() => undefined);
@@ -1232,12 +1233,18 @@ chrome.runtime.onMessage.addListener((raw: unknown, sender, reply) => {
         const recording = await active();
         if (!recording || sender.tab?.id !== recording.tabId)
           throw new Error('Marker does not belong to the recorded tab.');
-        if (message.state === 'idle')
-          await chrome.storage.session.remove('markerState');
-        else
-          await chrome.storage.session.set({
-            markerState: { state: message.state, at: Date.now() },
-          });
+        // Serialized and ordered by page time, so a late older state never wins.
+        const { state, at } = message;
+        markerStates = markerStates.then(async () => {
+          const stored = z
+            .object({ at: z.number() })
+            .safeParse(
+              (await chrome.storage.session.get('markerState')).markerState,
+            );
+          if (stored.success && stored.data.at > at) return;
+          await chrome.storage.session.set({ markerState: { state, at } });
+        });
+        await markerStates;
         break;
       }
       case 'marker-intent': {

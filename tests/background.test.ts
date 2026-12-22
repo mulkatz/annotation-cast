@@ -432,6 +432,42 @@ describe('background recording ownership', () => {
       }),
     );
   });
+  it('accepts marker feedback only from the recorded tab and keeps the newest state', async () => {
+    state.activeSession = { id: 'existing', tabId: 7, shiftTapIntervalMs: 180 };
+    state.captureStatus = { microphone: 'recording', recording: 'recording' };
+    const fromTab = (tabId: number, message: unknown) =>
+      new Promise<unknown>((resolve) => {
+        if (!listener) throw new Error('Missing listener');
+        listener(
+          message,
+          {
+            id: 'synthetic',
+            url: 'https://example.test/',
+            tab: { ...panelSender.tab, id: tabId } as chrome.tabs.Tab,
+            frameId: 0,
+          },
+          resolve,
+        );
+      });
+    const markerState = (state: string, at: number) => ({
+      target: 'background',
+      type: 'marker-state',
+      state,
+      at,
+    });
+    expect(await fromTab(8, markerState('drawing', 10))).toMatchObject({
+      ok: false,
+    });
+    expect(state.markerState).toBeUndefined();
+    expect(await fromTab(7, markerState('drawing', 20))).toMatchObject({
+      ok: true,
+    });
+    // A late, older message must not clear the newer drawing state.
+    expect(await fromTab(7, markerState('idle', 15))).toMatchObject({
+      ok: true,
+    });
+    expect(state.markerState).toMatchObject({ state: 'drawing', at: 20 });
+  });
   it('leaves an existing recording untouched when another page attempts to start', async () => {
     state.activeSession = { id: 'existing', tabId: 7 };
     state.captureStatus = { microphone: 'recording', recording: 'recording' };
