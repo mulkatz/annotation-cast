@@ -75,16 +75,20 @@ or uninstalling during capture interrupts it. Uninstalling removes local data.
   way moves keyboard focus to the page, so Escape cancels it.
 - DOM candidates (box, parent box, scroll size, identifying attributes such as id,
   name, placeholder, and ARIA references), their small style allowlist, viewport,
-  theme preference, and explicit text selection are frozen with markers. Form values and keystrokes
-  are not collected. Selectors help search; they do not identify confirmed source files.
+  page and system color scheme, and explicit text selection are frozen with markers.
+  Keystrokes are not logged and form field values are not read from the page, but
+  anything typed or shown on screen is visible in the tab video and in frames sent
+  for analysis. Extracted page text comes only from elements under a marker,
+  explicit selections, and optional console messages. Selectors help search; they do not identify confirmed source files.
   Selection traversal is bounded to 2,000 characters and 500 nodes, omits hidden
   and editable content, and records when the quote was shortened or content omitted.
 - Visible controls can appear in both video and sampled evidence images. Moving
   controls only changes where they obstruct the page. Hide them before inspecting
   evidence that must remain clear; previously captured overlays remain in the media.
-- The panel is an isolated extension frame that the page cannot read. Its files are
-  web-accessible extension resources, so a website can detect that Annotation Cast
-  is installed. Nothing is collected from the page before recording starts.
+- The panel is an isolated extension frame that the page cannot read. Before
+  recording, it shows only the tab's title and origin; nothing from the page is
+  stored in a session or sent. Its files are web-accessible extension resources, so
+  a website can detect that Annotation Cast is installed.
 - When recording starts, Annotation Cast adds one transparent 1-pixel element at the
   bottom-right corner for about 12 seconds. Chrome delivers tab video only when the
   page paints, so a static page could otherwise fail to start with "did not produce

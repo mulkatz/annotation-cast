@@ -319,7 +319,8 @@ read the whole price.
               <li>Tab and microphone recording up to 30 minutes</li>
               <li>Point and region markers with frozen page context</li>
               <li>
-                Optional console and network metadata (no bodies, no cookies)
+                Optional console messages and network request details (no
+                bodies, headers or cookies)
               </li>
               <li>Checkpointed analysis with visible, retryable failures</li>
               <li>Local playback with transcript and markers</li>
@@ -372,8 +373,8 @@ npm run build</code></pre>
               toolbar button. A floating session panel opens on that page.
             </li>
             <li>
-              Select <b>Provider settings</b> in the panel, save your OpenRouter
-              key and select <b>Verify connection</b>.
+              Select <b>Set up connection</b> in the panel, save your OpenRouter
+              key in Settings and select <b>Verify connection</b>.
             </li>
           </ol>
         </div>
@@ -420,10 +421,13 @@ npm run build</code></pre>
           <details class="panel">
             <summary>Does it record keystrokes or form values?</summary>
             <p>
-              No keystrokes and no form values. It records pointer positions at
-              a limited rate, clicks, scrolling and navigation. Page text comes
-              only from elements under a marker, text you explicitly select, and
-              optional console messages.
+              It does not log keystrokes and does not read form field values
+              from the page. Anything you type or that is shown on screen is
+              still visible in the tab video and in the frames sent for
+              analysis. It records pointer positions at a limited rate, clicks,
+              scrolling and navigation. Extracted page text comes only from
+              elements under a marker, text you explicitly select, and optional
+              console messages.
             </p>
           </details>
           <details class="panel">

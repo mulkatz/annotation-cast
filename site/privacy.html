@@ -74,11 +74,11 @@
             </li>
             <li>
               <strong>Markers</strong> you place: time, pointer position or
-              rectangle, page URL, viewport, and the page elements under the
-              marker with their box geometry, visible label, role, identifying
-              attributes (such as id, name, type, placeholder, ARIA references
-              and test IDs) and a small set of computed styles, plus a frame of
-              the tab video at that moment.
+              rectangle, page URL, viewport, the page and system color scheme,
+              and the page elements under the marker with their box geometry,
+              visible label, role, identifying attributes (such as id, name,
+              type, placeholder, ARIA references and test IDs) and a small set
+              of computed styles, plus a frame of the tab video at that moment.
             </li>
             <li>
               <strong>Selected text</strong>: text you explicitly selected on
@@ -108,17 +108,22 @@
             </li>
           </ul>
           <p>
-            The extension does not record keystrokes or form field values. It
-            does not collect browsing activity outside a recording, and it does
-            not record other tabs or windows.
+            The extension does not log keystrokes and does not read form field
+            values from the page. Anything you type or that is shown on screen
+            is still visible in the tab video and in the frames sent for
+            analysis. Page text is extracted only from elements under a marker,
+            text you explicitly select, and optional console messages. The
+            extension does not collect browsing activity outside a recording,
+            and it does not record other tabs or windows.
           </p>
           <p>
             When you click the Annotation Cast toolbar button on a page, the
             extension adds its floating session panel to that page, before any
             recording starts. The panel runs in an isolated extension frame that
-            the page cannot read, and nothing is collected from the page until
-            you start a recording. The panel's files are web-accessible
-            extension resources, so a website can detect that Annotation Cast is
+            the page cannot read. Before you start recording, the panel shows
+            only the tab's title and origin; nothing from the page is stored in
+            a session or sent. The panel's files are web-accessible extension
+            resources, so a website can detect that Annotation Cast is
             installed.
           </p>
 
