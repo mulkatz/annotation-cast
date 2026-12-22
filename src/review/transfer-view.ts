@@ -29,6 +29,12 @@ export type TransferPresentation =
   | { kind: 'overview'; view: TransferView }
   | { kind: 'unavailable'; message: string };
 
+/** What optional diagnostics record; mirrors the debugger listeners in background.ts. */
+export const DIAGNOSTICS_SCOPE =
+  'Console messages and errors (text, stack locations) and network request metadata (URL, method, status, timing). No request or response bodies or headers. URLs may contain query parameters.';
+/** Images per analysis batch; see selectFrames in core/pipeline.ts. */
+const FRAMES_PER_BATCH = 12;
+
 function clock(milliseconds: number): string {
   const seconds = Math.max(0, Math.floor(milliseconds / 1000));
   return `${Math.floor(seconds / 60)
@@ -93,23 +99,24 @@ export function transferView(
       address: sanitize(session.url, [key]).value,
       scope: complete
         ? 'No further transfers'
-        : total && !pending
-          ? 'Remaining analysis only'
-          : 'Audio, selected frames and context',
+        : !total
+          ? 'Selected frames and context'
+          : !pending
+            ? 'Remaining analysis only'
+            : 'Audio, selected frames and context',
       items: [
         audio,
         {
           icon: 'frames',
           title: 'Selected frames & transcript',
-          detail: 'For finding analysis, with marker context and page URLs.',
-          count: `${overview.availableFrames} ${overview.availableFrames === 1 ? 'frame' : 'frames'}`,
+          detail: `For finding analysis, with marker details (element text, attributes and measured styles, selected text), interaction events (clicks, pointer, scrolling, navigation) and page URLs. Up to ${FRAMES_PER_BATCH} frames per batch, plus detail crops of marked frames.`,
+          count: `${overview.availableFrames} ${overview.availableFrames === 1 ? 'frame' : 'frames'} retained`,
         },
         session.diagnostics
           ? {
               icon: 'diagnostics',
               title: 'Optional diagnostics included',
-              detail:
-                'Console and network metadata only. No bodies, headers or form values.',
+              detail: DIAGNOSTICS_SCOPE,
               count: 'On',
             }
           : {
@@ -121,7 +128,7 @@ export function transferView(
       ],
       plan: complete
         ? 'Analysis complete. No further transfers are planned.'
-        : `Remaining transfers: ${pending} audio segment(s) to transcribe and ${overview.pendingAnalysisBatches} evidence batch(es) to analyze. Completed steps are reused. Each remaining analysis batch sends up to 12 selected images, plus up to 6 enlarged detail crops around markers (marker images at full capture resolution, with the marker drawn in red), sanitized transcript, and limited page/diagnostic context.`,
+        : `Remaining transfers: ${pending} audio segment(s) to transcribe and ${overview.pendingAnalysisBatches} evidence batch(es) to analyze. Completed steps are reused. Each remaining analysis batch sends up to ${FRAMES_PER_BATCH} selected images, plus an enlarged detail crop for each marked frame (marker images at full capture resolution, with the marker drawn in red), sanitized transcript, and limited page/diagnostic context.`,
       context: [
         { label: 'Session note', value: notes.objective },
         { label: 'Project', value: notes.project },
@@ -143,6 +150,34 @@ export function transferView(
       ],
     },
   };
+}
+
+export interface AnalysisState {
+  status: Session['status'];
+  audio: number;
+  frames: number;
+  retryable: boolean;
+  key: boolean;
+  unsavedKey: boolean;
+  recordingActive: boolean;
+  overview: boolean;
+}
+/** Why analysis cannot start, in the order a user would resolve it; undefined when it can. */
+export function analysisBlocker(state: AnalysisState): string | undefined {
+  if (state.recordingActive || state.status === 'recording')
+    return 'Stop the recording before analysis.';
+  if (state.status === 'complete')
+    return 'Analysis is complete. Review the findings or download the ZIP.';
+  if (!state.audio || !state.frames)
+    return 'No usable audio or video was saved, so this session cannot be analyzed.';
+  if (!state.retryable)
+    return 'The last failure cannot be retried. Start a new recording.';
+  if (!state.key) return 'Add your OpenRouter key in Settings before analysis.';
+  if (state.unsavedKey)
+    return 'Save your key change in Settings before analysis.';
+  if (!state.overview)
+    return 'Wait for the transfer overview to load before analysis.';
+  return undefined;
 }
 
 interface ConsentScope {
@@ -299,15 +334,12 @@ export function renderTransferView(
   const route = node('p', 'transfer-route');
   const arrow = node('span', undefined, '→');
   arrow.setAttribute('aria-hidden', 'true');
-  const provider = node('strong', undefined, 'OpenRouter ');
-  const byok = node('abbr', 'transfer-byok', 'BYOK');
-  byok.title = 'Bring your own key';
-  provider.append(byok);
   route.append(
     node('span', undefined, 'This device'),
     arrow,
     node('span', 'sr-only', 'to'),
-    provider,
+    node('strong', undefined, 'OpenRouter'),
+    node('span', 'transfer-key-tag', 'Your API key'),
   );
 
   container.replaceChildren(
@@ -328,7 +360,7 @@ export function renderTransferView(
       node(
         'p',
         undefined,
-        'Requests use your configured provider and may incur usage charges.',
+        'Requests use your configured provider and may incur usage charges. OpenRouter routes requests to the providers that host the models below; their data policies apply.',
       ),
       fields('transfer-models', view.models),
     ),

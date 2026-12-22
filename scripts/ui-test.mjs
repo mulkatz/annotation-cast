@@ -445,6 +445,10 @@ try {
   await app.locator('.transfer-chapter').first().waitFor();
   assert.equal(await app.locator('#transfer-consent').isDisabled(), true);
   assert.equal(await app.locator('#analyze').isDisabled(), true);
+  assert.equal(
+    await app.locator('#analysis-blocker').innerText(),
+    'Analysis is complete. Review the findings or download the ZIP.',
+  );
   await app.locator('.transfer-context-details > summary').click();
   await app.locator('#session-details > summary').click();
   for (const width of [1440, 1100, 420]) {

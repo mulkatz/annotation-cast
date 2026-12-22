@@ -40,6 +40,7 @@ import { failureDetail, failureAction, OperationError } from './core/failures';
 import { openRecordingReview } from './review/recording-review';
 import {
   TransferConsent,
+  analysisBlocker,
   renderTransferMessage,
   renderTransferView,
   transferView,
@@ -251,6 +252,21 @@ function updateButtons(): void {
   button('start').hidden = !!active;
   const ready = analysisReady(session);
   if (!ready) consent.withdraw();
+  const blocker = element('analysis-blocker', HTMLParagraphElement);
+  blocker.textContent =
+    session && !busy && !ready
+      ? (analysisBlocker({
+          status: session.status,
+          audio: session.audio.length,
+          frames: session.frames.length,
+          retryable: session.failures?.at(-1)?.retryable !== false,
+          key: Boolean(key),
+          unsavedKey: keyInput.value.trim() !== key,
+          recordingActive: Boolean(active),
+          overview: consent.shows(session.id, key),
+        }) ?? '')
+      : '';
+  blocker.hidden = !blocker.textContent;
   consentBox.checked = consent.given;
   consentBox.disabled = busy || !ready;
   button('analyze').disabled = busy || !canAnalyze(session);
@@ -266,6 +282,12 @@ function updateButtons(): void {
     busy || !session || session.status === 'recording';
   button('cancel').disabled = !aborter;
   button('cancel').hidden = !aborter;
+  element('cancel-note', HTMLParagraphElement).hidden = !(
+    aborter && operationPhase === 'analysis'
+  );
+  const settingsLink = element('provider-settings', HTMLAnchorElement);
+  if (busy) settingsLink.setAttribute('aria-disabled', 'true');
+  else settingsLink.removeAttribute('aria-disabled');
   const cancel = button('cancel');
   const cancelSlot = element(
     checkingMicrophonePermission
@@ -735,9 +757,19 @@ function renderSessionDetails(session: Session | undefined): void {
     missingMedia
   ) {
     panel.hidden = false;
-    panel.textContent = missingMedia
-      ? 'No usable audio or video evidence was saved. Analysis cannot recover missing media. Keep the retained session for diagnosis and start a new recording.'
-      : `${last ? `${failureHeadline(last)}. ` : ''}${sanitize(session.error || 'The session did not complete. Inspect its details below.', [key]).value} ${last ? failureAction(last) : 'Retained evidence remains local. Inspect the saved media and processing status below.'}`;
+    const headline = document.createElement('strong');
+    const detail = document.createElement('p');
+    if (missingMedia) {
+      headline.textContent = 'No usable evidence';
+      detail.textContent =
+        'No usable audio or video evidence was saved. Analysis cannot recover missing media. Keep the retained session for diagnosis and start a new recording.';
+    } else {
+      headline.textContent = last
+        ? failureHeadline(last)
+        : 'Session needs attention';
+      detail.textContent = `${sanitize(session.error || 'The session did not complete. Inspect its details below.', [key]).value} ${last ? failureAction(last) : 'Retained evidence remains local. Inspect the saved media and processing status below.'}`;
+    }
+    panel.replaceChildren(headline, detail);
     element('session-details', HTMLDetailsElement).open = true;
   }
   for (const failure of failures.slice().reverse()) {
@@ -1096,6 +1128,10 @@ button('grant').onclick = () =>
     await send({ target: 'background', type: 'grant-context' });
     notice('Page access restored for this origin.');
   });
+element('provider-settings', HTMLAnchorElement).onclick = (event) => {
+  // Analysis and export pin the workspace to this view until they finish.
+  if (busy) event.preventDefault();
+};
 button('analyze').onclick = () => {
   const session = chosenSession();
   if (!session || !canAnalyze(session)) return;

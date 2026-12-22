@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { MODELS, type Session, type SessionEvent } from '../src/core/schema';
 import {
   TransferConsent,
+  analysisBlocker,
   transferView,
   type TransferView,
 } from '../src/review/transfer-view';
@@ -68,11 +69,11 @@ describe('transfer view model', () => {
     expect(view.scope).toBe('Audio, selected frames and context');
     expect(view.items.map((item) => [item.title, item.count])).toEqual([
       ['Microphone audio', '03:42'],
-      ['Selected frames & transcript', '2 frames'],
+      ['Selected frames & transcript', '2 frames retained'],
       ['Optional diagnostics excluded', 'Off'],
     ]);
     expect(view.plan).toBe(
-      'Remaining transfers: 2 audio segment(s) to transcribe and 2 evidence batch(es) to analyze. Completed steps are reused. Each remaining analysis batch sends up to 12 selected images, plus up to 6 enlarged detail crops around markers (marker images at full capture resolution, with the marker drawn in red), sanitized transcript, and limited page/diagnostic context.',
+      'Remaining transfers: 2 audio segment(s) to transcribe and 2 evidence batch(es) to analyze. Completed steps are reused. Each remaining analysis batch sends up to 12 selected images, plus an enlarged detail crop for each marked frame (marker images at full capture resolution, with the marker drawn in red), sanitized transcript, and limited page/diagnostic context.',
     );
     expect(view.models).toEqual([
       { label: 'Transcription model', value: MODELS.transcription },
@@ -110,6 +111,9 @@ describe('transfer view model', () => {
   test('shows diagnostics as included when the session captured them', () => {
     const item = overview(recorded({ diagnostics: true })).items[2];
     expect(item?.title).toBe('Optional diagnostics included');
+    expect(item?.detail).toBe(
+      'Console messages and errors (text, stack locations) and network request metadata (URL, method, status, timing). No request or response bodies or headers. URLs may contain query parameters.',
+    );
     expect(item?.count).toBe('On');
   });
 
@@ -198,5 +202,66 @@ describe('transfer consent', () => {
     consent.withdraw();
     expect(consent.given).toBe(false);
     expect(consent.holds(sessionId, key)).toBe(false);
+  });
+});
+
+describe('transfer scope', () => {
+  test('names the marker and interaction context sent with frames', () => {
+    expect(overview(recorded()).items[1]?.detail).toBe(
+      'For finding analysis, with marker details (element text, attributes and measured styles, selected text), interaction events (clicks, pointer, scrolling, navigation) and page URLs. Up to 12 frames per batch, plus detail crops of marked frames.',
+    );
+  });
+
+  test('describes the per-batch image budget and detail crops', () => {
+    expect(overview(recorded()).plan).toContain(
+      'Each remaining analysis batch sends up to 12 selected images, plus an enlarged detail crop for each marked frame',
+    );
+  });
+
+  test('does not promise audio when none was saved', () => {
+    expect(overview(recorded({ audio: [] })).scope).toBe(
+      'Selected frames and context',
+    );
+  });
+});
+
+describe('analysis blocker', () => {
+  const ready = {
+    status: 'stopped' as const,
+    audio: 1,
+    frames: 1,
+    retryable: true,
+    key: true,
+    unsavedKey: false,
+    recordingActive: false,
+    overview: true,
+  };
+
+  test('is absent when analysis can start', () => {
+    expect(analysisBlocker(ready)).toBeUndefined();
+  });
+
+  test('explains each missing precondition', () => {
+    expect(analysisBlocker({ ...ready, recordingActive: true })).toBe(
+      'Stop the recording before analysis.',
+    );
+    expect(analysisBlocker({ ...ready, status: 'complete' })).toBe(
+      'Analysis is complete. Review the findings or download the ZIP.',
+    );
+    expect(analysisBlocker({ ...ready, frames: 0 })).toBe(
+      'No usable audio or video was saved, so this session cannot be analyzed.',
+    );
+    expect(analysisBlocker({ ...ready, retryable: false })).toBe(
+      'The last failure cannot be retried. Start a new recording.',
+    );
+    expect(analysisBlocker({ ...ready, key: false })).toBe(
+      'Add your OpenRouter key in Settings before analysis.',
+    );
+    expect(analysisBlocker({ ...ready, unsavedKey: true })).toBe(
+      'Save your key change in Settings before analysis.',
+    );
+    expect(analysisBlocker({ ...ready, overview: false })).toBe(
+      'Wait for the transfer overview to load before analysis.',
+    );
   });
 });

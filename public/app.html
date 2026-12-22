@@ -207,7 +207,7 @@
               Give permission to send the listed scope to OpenRouter, or keep
               this session on your device.
             </p>
-            <p class="media-warning">
+            <p class="ac-notice decision-media">
               Audio, screenshots, and the original video may contain private
               information. They are not automatically anonymized. You can cancel
               analysis and delete the local session.
@@ -218,6 +218,7 @@
               role="alert"
               hidden
             ></div>
+            <p id="analysis-blocker" class="decision-blocker" hidden></p>
             <label class="ac-check decision-consent"
               ><input id="transfer-consent" type="checkbox" disabled />I
               understand what will be sent to OpenRouter.</label
@@ -237,6 +238,10 @@
                 Cancel
               </button>
             </div>
+            <p id="cancel-note" class="decision-hint" hidden>
+              Cancel stops the pending analysis; it does not undo data already
+              sent.
+            </p>
             <p class="decision-hint">
               Opening this review does not start a transfer.
             </p>
@@ -249,9 +254,7 @@
               class="decision-progress"
               role="status"
               aria-live="polite"
-            >
-              Completed processing steps are saved locally.
-            </p>
+            ></p>
             <div class="decision-secondary">
               <button id="export" class="ac-secondary" disabled>
                 Download ZIP</button
@@ -261,8 +264,11 @@
                 Delete session
               </button>
             </div>
-            <a class="ac-text-button decision-settings" href="#settings"
-              >Provider settings <span aria-hidden="true">↗</span></a
+            <a
+              id="provider-settings"
+              class="ac-text-button decision-settings"
+              href="#settings"
+              >Provider settings</a
             >
           </aside>
         </div>

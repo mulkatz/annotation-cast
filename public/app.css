@@ -838,6 +838,7 @@ body[data-current-view='sessions'] #setup-needed {
 }
 .sessions-panel .transfer-scope {
   margin: 0;
+  border-bottom: 1px solid var(--ac-soft-line);
   color: var(--ac-muted);
 }
 .transfer-payload {
@@ -933,7 +934,7 @@ body[data-current-view='sessions'] #setup-needed {
   gap: 10px;
   font-size: 16px;
 }
-.transfer-byok {
+.transfer-key-tag {
   display: inline-block;
   padding: 2px 5px;
   border: 1px solid var(--ac-ink);
@@ -958,6 +959,7 @@ body[data-current-view='sessions'] #setup-needed {
   font-size: 21px;
   margin-bottom: 12px;
 }
+.decision-media,
 .decision-notice {
   margin: 12px 0;
   border: 1px solid var(--ac-ink);
@@ -996,6 +998,12 @@ body[data-current-view='sessions'] #setup-needed {
 }
 .sessions-panel .decision-progress {
   overflow-wrap: anywhere;
+}
+.sessions-panel .decision-progress:empty {
+  display: none;
+}
+.sessions-panel .decision-blocker {
+  font-weight: 600;
 }
 .decision-secondary > .ac-text-button,
 .decision-settings {
@@ -1127,7 +1135,10 @@ body[data-current-view='sessions'] #setup-needed {
 }
 @media (forced-colors: active) {
   .transfer-number,
-  .transfer-byok {
+  .transfer-key-tag {
     border-color: CanvasText;
   }
+}
+.sessions-panel .decision-notice p {
+  margin: 5px 0 0;
 }
