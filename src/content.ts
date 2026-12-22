@@ -39,15 +39,40 @@ function install(): void {
       'all:initial;position:fixed;right:20px;bottom:20px;z-index:2147483647;max-width:calc(100vw - 40px);';
     const shadow = host.attachShadow({ mode: 'closed' });
     const style = document.createElement('style');
-    style.textContent =
-      ':host{color-scheme:light}section{font:14px/1.5 system-ui,sans-serif;color:#171e2b;background:#fcfaef;border:2px solid #171e2b;border-left:8px solid #ff3b30;padding:16px 18px;width:340px;max-width:calc(100vw - 80px);box-shadow:6px 6px 0 #171e2b}p{margin:6px 0 12px}strong{font-size:14px}button{font:700 12px system-ui;color:#171e2b;background:#f1cd47;border:2px solid #171e2b;padding:6px 10px;cursor:pointer;margin-right:8px;box-shadow:2px 2px 0 #171e2b}button:focus-visible{outline:3px solid #173b98;outline-offset:2px}';
+    // Cutline token values (public/cutline.css). Host pages cannot load the
+    // extension font, so the notice uses the system font. Errors use the
+    // Cutline error colour; the red marker overlay is evidence, not chrome.
+    style.textContent = [
+      ':host{color-scheme:light}',
+      '*{box-sizing:border-box;margin:0;letter-spacing:normal;text-transform:none}',
+      'section{font:400 14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:#191f2b;background:#fffdf3;border:2px solid #191f2b;border-radius:0 0 12px 0;box-shadow:6px 6px 0 #191f2b;width:340px;max-width:calc(100vw - 80px);overflow:hidden;text-align:left}',
+      '.band{display:block;padding:8px 16px;background:#f2cf45;border-bottom:2px solid #292f3c;font-weight:700;font-size:13px}',
+      '.body{padding:14px 16px 16px}',
+      'strong{display:block;font-size:15px;font-weight:700}',
+      '[role=alert] strong{color:#9e2739}',
+      'p{margin:6px 0 14px}',
+      '.actions{display:flex;flex-wrap:wrap;gap:10px}',
+      'button{font:600 13px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;min-height:36px;padding:7px 12px;border-radius:0;cursor:pointer}',
+      '.open{color:#fff;background:#2548db;border:2px solid #191f2b;box-shadow:3px 3px 0 #191f2b}',
+      '.open:active{transform:translate(3px,3px);box-shadow:none}',
+      '.dismiss{color:#191f2b;background:#fffdf3;border:1px solid #292f3c}',
+      '.dismiss:hover{background:#e9edff}',
+      'button:focus-visible{outline:3px solid #b24700;outline-offset:3px}',
+      '@media (prefers-reduced-motion:reduce){.open:active{transform:none}}',
+      '@media (forced-colors:active){section,.band{border-color:CanvasText}button{border:1px solid ButtonText}button:focus-visible{outline-color:Highlight}}',
+    ].join('');
     const section = document.createElement('section');
     section.setAttribute('role', severity === 'error' ? 'alert' : 'status');
+    const band = document.createElement('span');
+    band.className = 'band';
+    band.textContent = 'Annotation Cast';
+    const body = document.createElement('div');
+    body.className = 'body';
     const title = document.createElement('strong');
     title.textContent =
       message === 'capture-stopped'
-        ? 'Annotation Cast · Recording interrupted'
-        : 'Annotation Cast · Recording warning';
+        ? 'Recording interrupted'
+        : 'Recording warning';
     const copy = document.createElement('p');
     const messages = {
       'capture-stopped':
@@ -72,7 +97,13 @@ function install(): void {
     dismiss.textContent = 'Dismiss';
     dismiss.type = 'button';
     dismiss.onclick = () => host.remove();
-    section.append(title, copy, open, dismiss);
+    open.className = 'open';
+    dismiss.className = 'dismiss';
+    const actions = document.createElement('div');
+    actions.className = 'actions';
+    actions.append(open, dismiss);
+    body.append(title, copy, actions);
+    section.append(band, body);
     shadow.append(style, section);
     document.documentElement.append(host);
   }
