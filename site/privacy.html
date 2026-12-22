@@ -8,10 +8,7 @@
       name="description"
       content="What the Annotation Cast Chrome extension collects, where it is stored, what is sent to OpenRouter, and what it never does."
     />
-    <link
-      rel="canonical"
-      href="https://annotation-cast.mulkatz.dev/privacy.html"
-    />
+    <link rel="canonical" href="https://annotation-cast.mulkatz.dev/privacy" />
     <link rel="icon" href="assets/icon-64.png" type="image/png" />
     <link
       rel="preload"
@@ -46,7 +43,7 @@
           <p class="eyebrow">Privacy policy</p>
           <h1 id="policy-title">Annotation Cast privacy policy</h1>
           <p>
-            Effective date: <time datetime="2026-12-15">December 15, 2026</time>
+            Effective date: <time datetime="2026-12-22">December 22, 2026</time>
           </p>
           <p>
             This policy covers the Annotation Cast Chrome extension. Annotation
@@ -96,10 +93,12 @@
             <li>
               <strong>Optional diagnostics</strong>, only if you enable them and
               grant the optional <code>debugger</code> permission: console
-              messages, JavaScript errors and stack traces, and network request
-              URL, method, status, duration and errors. Request and response
-              bodies, cookies and headers, including authentication headers, are
-              not collected.
+              messages (level and text), JavaScript errors with stack locations,
+              and network request URL, method, status, timing and error text.
+              Request URLs can contain query parameters; their values are
+              replaced before transfer (see below). Request and response bodies,
+              cookies and headers, including authentication headers, are not
+              collected.
             </li>
             <li>
               <strong>Session notes</strong> you type yourself (project, test
@@ -112,6 +111,15 @@
             The extension does not record keystrokes or form field values. It
             does not collect browsing activity outside a recording, and it does
             not record other tabs or windows.
+          </p>
+          <p>
+            When you click the Annotation Cast toolbar button on a page, the
+            extension adds its floating session panel to that page, before any
+            recording starts. The panel runs in an isolated extension frame that
+            the page cannot read, and nothing is collected from the page until
+            you start a recording. The panel's files are web-accessible
+            extension resources, so a website can detect that Annotation Cast is
+            installed.
           </p>
 
           <h2>Where it is stored</h2>
@@ -204,11 +212,14 @@
               secrets.</strong
             >
             Anything visible on screen or spoken aloud can be part of the data
-            sent for analysis and of the export. Record only pages that do not
-            show data you are not allowed to share. Recordings can contain
-            personal data of other people that is visible on screen or audible;
-            you are responsible for having a legal basis to record and transfer
-            it.
+            sent for analysis and of the export. This includes visible extension
+            controls: the session panel and recording dock, including a session
+            note shown there, can appear in the video and in frames sent to
+            OpenRouter. Select <strong>Hide</strong> during a recording to keep
+            later frames clear of them. Record only pages that do not show data
+            you are not allowed to share. Recordings can contain personal data
+            of other people that is visible on screen or audible; you are
+            responsible for having a legal basis to record and transfer it.
           </p>
 
           <h2>Your control</h2>

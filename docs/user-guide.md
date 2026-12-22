@@ -23,8 +23,8 @@ Node.js 22.12+ and Chrome/Chromium 120+ are required.
    the same key, models, and probe contract. Verification is always explicit.
    Allow microphone access in Settings if the browser has not granted it yet.
 6. Return to the target page and reopen the toolbar panel. It shows how to point
-   and frame issues while you speak. Optionally record console and network
-   metadata, or open **Session context** to add a session note, build, project,
+   and frame issues while you speak. Optionally select **Record console messages
+   and network requests**, or open **Session context** to add a session note, build, project,
    and environment. Select **Start recording** and speak during the automatic
    microphone signal check. Tab access, storage, and optional diagnostics are
    checked too. The panel collapses to a recording dock after capture starts.
@@ -79,6 +79,9 @@ or uninstalling during capture interrupts it. Uninstalling removes local data.
 - Visible controls can appear in both video and sampled evidence images. Moving
   controls only changes where they obstruct the page. Hide them before inspecting
   evidence that must remain clear; previously captured overlays remain in the media.
+- The panel is an isolated extension frame that the page cannot read. Its files are
+  web-accessible extension resources, so a website can detect that Annotation Cast
+  is installed. Nothing is collected from the page before recording starts.
 - When recording starts, Annotation Cast adds one transparent 1-pixel element at the
   bottom-right corner for about 12 seconds. Chrome delivers tab video only when the
   page paints, so a static page could otherwise fail to start with "did not produce
@@ -96,11 +99,13 @@ or uninstalling during capture interrupts it. Uninstalling removes local data.
   navigated, or was pinch-zoomed in between.
 - Same-tab navigation continues video and microphone capture. An origin change may
   revoke DOM permission: return to the recorded tab and click the toolbar button
-  to restore temporary access. **Restore page access** can request ongoing access
-  for an origin when its URL is available.
+  to restore temporary access. **Restore page access** in the workspace's Record
+  view can request ongoing access for an origin when its URL is available.
   Cross-origin iframe internals, browser pages, and some protected pages are inaccessible.
-- Optional debugger diagnostics collect bounded console messages, errors/stacks,
-  and network URL/method/status/duration/errors. No headers, cookies, or request or
+- Optional debugger diagnostics collect bounded console messages (level and text),
+  errors with stack locations, and network URL/method/status/timing/error text.
+  URLs can contain query parameters; their values are replaced before transfer and
+  export. No headers, cookies, or request or
   response bodies are exported. Only the attached main target and available in-process
   frames are covered; separate frame/worker targets are not automatically attached.
   DevTools can disconnect diagnostics independently of recording. Limits and gaps

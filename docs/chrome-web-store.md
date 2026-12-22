@@ -9,20 +9,22 @@ them whenever permissions, providers, or data handling change.
 ## Build the upload package
 
 ```sh
-npm run verify
 npm run package
 ```
 
-`npm run package` (`scripts/package-extension.mjs`) zips `dist/` into
+`npm run package` runs `npm run verify` (which builds `dist/`), then
+`scripts/package-extension.mjs` zips `dist/` into
 `.local/annotation-cast-<version>.zip` with `manifest.json` at the archive root and
 without source maps. It fails if `dist/` is missing or its version differs from
 `public/manifest.json`. Bump `version` in `public/manifest.json` (and keep `package.json` in step)
 before every update upload; the store rejects a version it has already seen.
 
-The package contains only build output: the five bundled scripts (`app.js`,
-`background.js`, `content.js`, `offscreen.js`, `media-worker.js`), `app.html`,
-`offscreen.html`, the two stylesheets, `manifest.json`, the bundled font with its
-OFL license, the toolbar icons, and `readiness.wav` (the synthetic connection-check
+The package contains only build output (21 files): `manifest.json`; the six bundled
+scripts `app.js`, `background.js`, `content.js`, `offscreen.js`, `session.js` and
+`media-worker.js`; the pages `app.html`, `offscreen.html` and `session.html`; the
+stylesheets `app.css`, `cutline.css`, `recording-review.css` and `session.css`;
+`fonts/space-grotesk.ttf` with `fonts/space-grotesk-OFL.txt`; the toolbar icons
+`icons/icon-{16,32,48,128}.png`; and `readiness.wav` (the synthetic connection-check
 sample). No tests, fixtures, or source maps.
 
 ## Store listing
@@ -48,7 +50,7 @@ Annotation Cast turns a narrated test of your web app into findings a coding age
 
 Record one browser tab and your microphone while you click through your app and say what is wrong. Tap Control twice to mark a point, or Shift twice to draw a rectangle (Alt+Shift+P and Alt+Shift+R also work). Each marker freezes the page elements under it: box geometry, identifying attributes, a small set of computed styles, and a full-resolution frame.
 
-After you stop, review the transfer overview and start the analysis. Your audio is transcribed and each statement is linked to markers, frames, console errors, and failed requests. Download one ZIP:
+Click the toolbar button on the page you want to test: a floating session panel opens on that page. After you stop, review exactly what will be sent, confirm it, and start the analysis. Your audio is transcribed and each statement is linked to markers, frames, console errors, and failed requests. Download one ZIP:
 - report.md and findings.json for coding agents such as Claude Code, Codex, or Cursor
 - report.html for people
 - the recording, transcript, events, and marked screenshots
@@ -60,7 +62,7 @@ Privacy
 Recordings stay in local extension storage until you start an analysis. Then audio, selected frames, and sanitized text context go directly to OpenRouter and its routed model providers. Known secret formats in text are removed first, but audio, screenshots, and video are not anonymized: record pages without private data. No analytics, no telemetry, no ads. Your key is never exported.
 
 Optional diagnostics
-If you enable them, the optional debugger permission captures console messages, errors, and network URL, method, status, and duration. No request or response bodies, cookies, or headers.
+If you enable them, the optional debugger permission captures console messages and errors (level, text, stack locations) and network URL, method, status, timing, and error text. URLs may contain query parameters. No request or response bodies, cookies, or headers.
 
 Early preview
 This is an early, open-source (MIT) preview. Sessions are limited to 30 minutes and one tab; tab audio is not recorded. OpenRouter is the only provider. Findings are automatically generated and unreviewed: check their sources. There is no results editor and no issue tracker sync yet.
@@ -78,17 +80,25 @@ Source code, user guide, and architecture decisions: https://github.com/mulkatz/
 
 ### Permission justifications
 
-| Permission                                 | Justification (paste into the dashboard)                                                                                                                                                                                                                                                                                                                                                                                                     | Code                                                                                                                                                         |
-| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `activeTab`                                | The user selects the tab to test by clicking the toolbar button. That click grants temporary access to exactly this tab, which is needed to start tab capture for it and to inject the marker script. No other tabs are accessed.                                                                                                                                                                                                            | `src/background.ts` (`chrome.action.onClicked`, `initialize`)                                                                                                |
-| `tabCapture`                               | Records the video of the selected tab, which is the core evidence of the test session. Capture starts only after the user selects Start recording.                                                                                                                                                                                                                                                                                           | `src/background.ts` (`chrome.tabCapture.getMediaStreamId`), `src/offscreen.ts` (`chromeMediaSource: 'tab'`)                                                  |
-| `offscreen`                                | A Manifest V3 service worker cannot use MediaRecorder or getUserMedia. An offscreen document (reason USER_MEDIA) records the tab stream and the microphone and keeps recording across page navigation in the tab.                                                                                                                                                                                                                            | `src/background.ts` (`ensureOffscreen`), `src/offscreen.ts`                                                                                                  |
-| `storage`                                  | Stores the user's settings (OpenRouter key, diagnostics preference, marker timing) and the connection-check result in local extension storage restricted to trusted extension contexts, and short-lived recording state in session storage so the service worker can resume after it is suspended.                                                                                                                                           | `src/core/provider-readiness.ts`, `src/app.ts` (`setAccessLevel`), `src/background.ts` (`chrome.storage.session`)                                            |
-| `scripting`                                | Injects the extension's own bundled content script into the recorded tab while recording, to capture markers, the elements under them, explicit text selections, and pointer/click/scroll/navigation events. It also adds a transparent 1-pixel element for about 12 seconds so static pages produce a first video frame. Before recording, it runs a read-only readiness probe (`document.readyState`) in the selected tab. No remote code. | `src/background.ts` (`initialize`, `nudgeRepaint`), `src/content.ts`, `src/core/repaint.ts`                                                                  |
-| `unlimitedStorage`                         | Sessions of up to 30 minutes store video, audio segments, and frames locally in IndexedDB and the extension's private file system until the user deletes them. The pre-recording check requires 1.5 GB free quota, and ZIP export needs additional space roughly equal to the recording.                                                                                                                                                     | `src/core/store.ts`, `src/app.ts` (`navigator.storage.estimate`), `src/core/export.ts`                                                                       |
-| `debugger` (optional)                      | Requested at runtime only when the user enables optional diagnostics for a session. Attaches to the recorded tab to read console messages, JavaScript errors with stack traces, and network URL, method, status, duration, and errors. Bodies are disabled (`maxPostDataSize: 0`, buffers 0); headers and cookies are not read. Detached when recording stops.                                                                               | `src/app.ts` (`chrome.permissions.request({ permissions: ['debugger'] })`), `src/background.ts` (`chrome.debugger.attach`, `Network.*`/`Runtime.*` handlers) |
-| Host `https://openrouter.ai/*`             | All AI requests (transcription, analysis, and the explicit connection check) go directly from the extension to the OpenRouter API with the user's own key. The extension CSP limits `connect-src` to this host.                                                                                                                                                                                                                              | `src/providers/openrouter.ts` (`BASE`, `fetch`), `public/manifest.json` (`content_security_policy`)                                                          |
-| Optional hosts `http://*/*`, `https://*/*` | When the recorded tab navigates to another origin, the temporary activeTab access ends. The user can select Restore page access to grant access for that single origin (`<origin>/*`), so markers and page context keep working. Never requested for all sites at once.                                                                                                                                                                      | `src/app.ts` (`chrome.permissions.request({ origins: [...] })`), `src/background.ts` (`grant-context`)                                                       |
+| Permission                                 | Justification (paste into the dashboard)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Code                                                                                                                                                         |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `activeTab`                                | The user selects the tab to test by clicking the toolbar button. That click grants temporary access to exactly this tab. The extension then injects its own content script and its floating session panel (an isolated extension iframe) into that tab, and later starts tab capture for it. No other tabs are accessed.                                                                                                                                                                                                                                                                    | `src/background.ts` (`chrome.action.onClicked`, `mountPanel`, `initialize`)                                                                                  |
+| `tabCapture`                               | Records the video of the selected tab, which is the core evidence of the test session. Capture starts only after the user selects Start recording in the session panel.                                                                                                                                                                                                                                                                                                                                                                                                                     | `src/background.ts` (`chrome.tabCapture.getMediaStreamId`), `src/offscreen.ts` (`chromeMediaSource: 'tab'`)                                                  |
+| `offscreen`                                | A Manifest V3 service worker cannot use MediaRecorder or getUserMedia. An offscreen document (reason USER_MEDIA) records the tab stream and the microphone and keeps recording across page navigation in the tab.                                                                                                                                                                                                                                                                                                                                                                           | `src/background.ts` (`ensureOffscreen`), `src/offscreen.ts`                                                                                                  |
+| `storage`                                  | Stores the user's settings (OpenRouter key, diagnostics preference, marker timing) and the connection-check result in local extension storage restricted to trusted extension contexts, and short-lived recording and panel state in session storage so the service worker can resume after it is suspended.                                                                                                                                                                                                                                                                                | `src/core/provider-readiness.ts`, `src/app.ts` (`setAccessLevel`), `src/background.ts` (`chrome.storage.session`)                                            |
+| `scripting`                                | On the toolbar click, injects the extension's own bundled content script into the selected tab; it hosts the floating session panel. Page events (markers, the elements under them, explicit text selections, pointer/click/scroll/navigation) are collected only while a recording runs. During recording it also adds a transparent 1-pixel element for about 12 seconds so static pages produce a first video frame. The readiness check that runs when the user starts recording from the panel includes a read-only probe (`document.readyState`) in the selected tab. No remote code. | `src/background.ts` (`mountPanel`, `initialize`, `nudgeRepaint`, `startFromPanel`), `src/content.ts`, `src/core/repaint.ts`                                  |
+| `unlimitedStorage`                         | Sessions of up to 30 minutes store video, audio segments, and frames locally in IndexedDB and the extension's private file system until the user deletes them. The pre-recording check requires 1.5 GB free quota, and ZIP export needs additional space roughly equal to the recording.                                                                                                                                                                                                                                                                                                    | `src/core/store.ts`, `src/capture/local-preflight.ts`, `src/app.ts` (`navigator.storage.estimate`), `src/core/export.ts`                                     |
+| `debugger` (optional)                      | Requested at runtime only from the trusted extension workspace: in Settings (Allow diagnostics), or when a recording with diagnostics is started from the workspace. Used only for sessions where the user enables diagnostics. Attaches to the recorded tab to read console messages and errors (level, text, stack locations) and network URL, method, status, timing, and error text. Bodies are disabled (`maxPostDataSize: 0`, buffers 0); headers and cookies are not read. Detached when recording stops.                                                                            | `src/app.ts` (`chrome.permissions.request({ permissions: ['debugger'] })`), `src/background.ts` (`chrome.debugger.attach`, `Network.*`/`Runtime.*` handlers) |
+| Host `https://openrouter.ai/*`             | All AI requests (transcription, analysis, and the explicit connection check) go directly from the extension to the OpenRouter API with the user's own key. The extension CSP limits `connect-src` to this host.                                                                                                                                                                                                                                                                                                                                                                             | `src/providers/openrouter.ts` (`BASE`, `fetch`), `public/manifest.json` (`content_security_policy`)                                                          |
+| Optional hosts `http://*/*`, `https://*/*` | When the recorded tab navigates to another origin, the temporary activeTab access ends. The user can select Restore page access in the workspace to grant access for that single origin (`<origin>/*`), so markers and page context keep working. Never requested for all sites at once.                                                                                                                                                                                                                                                                                                    | `src/app.ts` (`chrome.permissions.request({ origins: [...] })`), `src/background.ts` (`grant-context`)                                                       |
+
+### Web accessible resources
+
+`session.html`, `session.js` and `session.css` are web accessible for `http://*/*` and
+`https://*/*`. The content script embeds `session.html` as an iframe on the selected
+page, so the floating session panel renders in an isolated extension frame that the
+website cannot script or style. Side effect: a website can detect that the extension is
+installed by probing these URLs. No other files are web accessible.
 
 ### Remote code
 
@@ -127,9 +137,9 @@ and the PII entry above.
 
 ### Privacy policy URL
 
-https://annotation-cast.mulkatz.dev/privacy.html (source: `site/privacy.html`).
-Cloudflare Workers static assets may redirect this to `/privacy`; both should reach
-the same page. Open the URL after deploying the site and before submitting.
+https://annotation-cast.mulkatz.dev/privacy (source: `site/privacy.html`; Cloudflare
+Workers static assets serve it without `.html`, and `/privacy.html` redirects there).
+Open the URL after deploying the site and before submitting.
 
 ## Graphic assets
 
@@ -148,7 +158,7 @@ Screenshots must not show real accounts, keys, or private data (see `CLAUDE.md`)
 2. Complete identity/contact verification and the trader or non-trader declaration
    the dashboard asks for.
 3. Deploy the site (`npx wrangler deploy`) so the privacy policy URL is live.
-4. Run `npm run verify && npm run package`, then upload
+4. Run `npm run package`, then upload
    `.local/annotation-cast-<version>.zip` as a new item.
 5. Fill in the store listing, privacy practices, and assets from this document.
 6. If the dashboard asks for test instructions: reviewers need an OpenRouter key to
@@ -156,5 +166,5 @@ Screenshots must not show real accounts, keys, or private data (see `CLAUDE.md`)
    repository).
 7. Choose visibility (public or unlisted) and submit for review. The optional
    `debugger` and broad optional host permissions may lead to a longer review.
-8. After approval, update the landing page and README, which still say the extension
+8. After approval, update the website and README, which still say the extension
    is installed unpacked.
