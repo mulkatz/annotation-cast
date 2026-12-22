@@ -43,18 +43,22 @@ Completed and committed after independent review and full checks:
 2. `7ba31ea` floating setup panel (setup 08) and recording dock/details (dock 11),
    including the layout-only `fit` session command.
 
-3. Transfer review 13A in the Sessions view (slice 4): chapter view model and DOM
-   builder (`src/review/transfer-view.ts`), decision rail, yellow workspace band,
-   explicit consent checkbox gating Start analysis (in memory only; clears on
-   session, key or overview change and on each start). The
-   `wip/cutline-transfer-review` branch is superseded and can be deleted.
-   Pending independent review.
+3. `f52a01d`, `84383f8` transfer review 13A in the Sessions view (slice 4):
+   chapter view model and DOM builder (`src/review/transfer-view.ts`), decision
+   rail, explicit consent checkbox gating Start analysis (in memory only; clears
+   on session, key or overview change and on each start), truthful diagnostics,
+   frame budget and payload wording, and a stated reason when analysis is
+   blocked. The `wip/cutline-transfer-review` branch is superseded and can be
+   deleted.
+4. Slice 5: workspace shell with the view navigation in the yellow band, compact
+   view title, Record view from setup 08 pieces, Settings on shared primitives;
+   all legacy `app.css` rules removed (pages set a 14px body size because Chrome
+   gives extension pages a 75% body font). The unused toolbar popup
+   (`popup.html`, `src/popup.ts`) was removed; the toolbar opens the floating
+   panel. Slices 4 and 5 still await an independent review.
 
 Remaining slices:
 
-5. Workspace intro, view navigation, Record and Settings views, popup: shared
-   styles only; replace the remaining legacy `app.css` rules (palette, `.card`,
-   legacy `button` rules scoped away from `ac-*` primitives).
 6. Host-page capture notice in `src/content.ts` (token values, system font; marker
    rectangle stays red), then the full gate and independent UI reviews.
 

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  MODELS,
   SettingsSchema,
   ShiftTapIntervalSchema,
   send,
@@ -38,6 +39,7 @@ import {
 } from './core/provider-readiness';
 import { failureDetail, failureAction, OperationError } from './core/failures';
 import { openRecordingReview } from './review/recording-review';
+import { mountMarkerIllustrations } from './ui/marker-illustration';
 import {
   TransferConsent,
   analysisBlocker,
@@ -58,6 +60,9 @@ function element<T extends HTMLElement>(
 const button = (id: string) => element(id, HTMLButtonElement);
 const input = (id: string) => element(id, HTMLInputElement);
 const keyInput = input('key');
+mountMarkerIllustrations(document);
+element('model-transcription', HTMLElement).textContent = MODELS.transcription;
+element('model-analysis', HTMLElement).textContent = MODELS.analysis;
 const sessionsSelect = element('sessions', HTMLSelectElement);
 let requestedSession =
   new URLSearchParams(location.search).get('session') || undefined;
@@ -98,7 +103,17 @@ function selectView(): void {
         ? 'Review the evidence. Pick up where you left off.'
         : 'Your observations, with the evidence to act on them.';
 }
-window.addEventListener('hashchange', selectView);
+// View hashes share names with element IDs (#sessions is also the session select);
+// keep the band and navigation in view instead of jumping to that element.
+function showViewTop(): void {
+  if (['#record', '#sessions', '#settings'].includes(location.hash))
+    window.scrollTo({ top: 0, behavior: 'instant' });
+}
+window.addEventListener('hashchange', () => {
+  selectView();
+  showViewTop();
+});
+window.addEventListener('load', showViewTop, { once: true });
 selectView();
 
 let selected: Session | undefined;
@@ -135,7 +150,9 @@ const previewUrls = new Map<string, string>();
 function notice(message: string, error = false): void {
   const node = element('notice', HTMLDivElement);
   node.textContent = message;
+  // `error` is the stable state hook for scripts; the modifier styles it.
   node.classList.toggle('error', error);
+  node.classList.toggle('ac-notice--error', error);
 }
 function progress(message: string): void {
   element('progress', HTMLParagraphElement).textContent = message;
@@ -233,7 +250,7 @@ function updateButtons(): void {
   const session = chosenSession();
   button('start').disabled =
     busy || !providerReady || unsavedKey || !targetTabId || !!active;
-  button('start').textContent = checkingRecording
+  element('start-label', HTMLSpanElement).textContent = checkingRecording
     ? 'Checking recording setup…'
     : 'Start recording';
   button('readiness').disabled = busy || !!active;
