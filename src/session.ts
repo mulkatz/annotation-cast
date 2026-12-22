@@ -220,6 +220,7 @@ function render(next: SessionControlState): void {
     text(id, line || 'This tab + microphone · recording');
     const node = element(id, HTMLParagraphElement);
     node.classList.toggle('is-lost', !!warning);
+    node.classList.toggle('is-hint', !warning && !!hint);
     node.classList.toggle('sr-only', !line);
     if (line) node.title = line;
     else node.removeAttribute('title');

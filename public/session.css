@@ -364,7 +364,8 @@ p {
 .dock-status {
   margin: 0;
 }
-.dock-status.is-lost {
+.dock-status.is-lost,
+.dock-status.is-hint {
   flex: none;
   overflow: hidden;
   padding: 8px 12px;
