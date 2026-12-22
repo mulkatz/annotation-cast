@@ -35,8 +35,9 @@ function install(): void {
     const host = document.createElement('div');
     noticeHost = host;
     host.dataset.annotationCastNotice = 'true';
+    // Important inline declarations keep host-page rules from moving or hiding it.
     host.style.cssText =
-      'all:initial;position:fixed;right:20px;bottom:20px;z-index:2147483647;max-width:calc(100vw - 40px);';
+      'all:initial!important;position:fixed!important;right:20px!important;bottom:20px!important;z-index:2147483647!important;max-width:calc(100vw - 40px)!important;';
     const shadow = host.attachShadow({ mode: 'closed' });
     const style = document.createElement('style');
     // Cutline token values (public/cutline.css). Host pages cannot load the
