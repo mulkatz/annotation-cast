@@ -217,6 +217,12 @@ try {
     .locator('#objective')
     .fill('Review the project settings action area.');
   await frame.locator('#environment').fill('Synthetic local demo');
+  await pause(page, 1000);
+  // Collapse the context again so Start and the panel top stay in view.
+  await frame.locator('#session-context summary').click();
+  await frame.evaluate(() =>
+    document.querySelector('.panel-scroll')?.scrollTo({ top: 0 }),
+  );
   await pause(page, 1500);
   stage = 'production-start';
   await frame.locator('#session-start').click();
@@ -242,6 +248,11 @@ try {
   await page.mouse.move(690, 705, { steps: 35 });
   await pause(page, 1200);
   await page.mouse.up();
+  // Poster: the tested page with the recording dock and the drawn area marker.
+  const poster = resolve(work, 'poster.png');
+  // The marker outline stays for two seconds; the dock hint updates within one.
+  await pause(page, 1400);
+  await page.screenshot({ path: poster });
   await pause(page, 2300);
   const recording = await stored(worker, active.id);
   assert.ok(recording.events.some((event) => event.type === 'point'));
@@ -281,8 +292,6 @@ try {
   await pause(app, 500);
   endClip = clip(app, '4 / Review source statements and screenshots');
   await pause(app, 4500);
-  const poster = resolve(work, 'poster.png');
-  await app.screenshot({ path: poster });
   endClip();
   // Enlarge the actual results card for readable source text in the small GIF.
   const resultBox = await app.locator('#results').boundingBox();
@@ -431,7 +440,7 @@ try {
     '-i',
     posterLabel,
     '-filter_complex',
-    `[0:v]${resultsFilter}[result];[result][1:v]overlay=0:0`,
+    '[0:v]scale=1280:800:force_original_aspect_ratio=decrease,pad=1280:800:(ow-iw)/2:(oh-ih)/2,setsar=1[result];[result][1:v]overlay=0:0',
     '-frames:v',
     '1',
     'docs/assets/demo-poster.png',
