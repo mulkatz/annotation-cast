@@ -79,7 +79,7 @@ or uninstalling during capture interrupts it. Uninstalling removes local data.
   Keystrokes are not logged and form field values are not read from the page, but
   anything typed or shown on screen is visible in the tab video and in frames sent
   for analysis. Extracted page text comes only from elements under a marker,
-  explicit selections, and optional console messages. Selectors help search; they do not identify confirmed source files.
+  explicit selections, page titles, and optional console messages. Selectors help search; they do not identify confirmed source files.
   Selection traversal is bounded to 2,000 characters and 500 nodes, omits hidden
   and editable content, and records when the quote was shortened or content omitted.
 - Visible controls can appear in both video and sampled evidence images. Moving
