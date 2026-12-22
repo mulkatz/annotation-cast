@@ -110,12 +110,15 @@ function showViewTop(): void {
     window.scrollTo({ top: 0, behavior: 'instant' });
 }
 window.addEventListener('hashchange', () => {
+  const previous = document.body.dataset.currentView;
   selectView();
-  showViewTop();
+  if (document.body.dataset.currentView !== previous) showViewTop();
 });
 window.addEventListener('load', showViewTop, { once: true });
 selectView();
 
+// Session whose saved events could not be read, so its overview cannot be shown.
+let unreadableOverview: string | undefined;
 let selected: Session | undefined;
 let active: Session | undefined;
 let targetTabId: number | undefined;
@@ -270,7 +273,7 @@ function updateButtons(): void {
   const ready = analysisReady(session);
   if (!ready) consent.withdraw();
   const blocker = element('analysis-blocker', HTMLParagraphElement);
-  blocker.textContent =
+  const blockerText =
     session && !busy && !ready
       ? (analysisBlocker({
           status: session.status,
@@ -280,10 +283,15 @@ function updateButtons(): void {
           key: Boolean(key),
           unsavedKey: keyInput.value.trim() !== key,
           recordingActive: Boolean(active),
-          overview: consent.shows(session.id, key),
+          overview: consent.shows(session.id, key)
+            ? 'shown'
+            : unreadableOverview === session.id
+              ? 'unavailable'
+              : 'loading',
         }) ?? '')
       : '';
-  blocker.hidden = !blocker.textContent;
+  if (blocker.textContent !== blockerText) blocker.textContent = blockerText;
+  blocker.hidden = !blockerText;
   consentBox.checked = consent.given;
   consentBox.disabled = busy || !ready;
   button('analyze').disabled = busy || !canAnalyze(session);
@@ -326,7 +334,7 @@ function updateButtons(): void {
         : 'Cancel';
   button('grant').disabled = busy || !targetTabId;
   if (!providerReady && !active)
-    button('start').title = 'Verify the AI connection in New recording first.';
+    button('start').title = 'Verify the AI connection in Settings first.';
   else button('start').title = '';
   sessionsSelect.disabled = busy || !!active;
   input('diagnostics').disabled = busy || !!active;
@@ -721,7 +729,8 @@ async function refresh(): Promise<void> {
 function isCurrentSelection(id: string, revision: number): boolean {
   return revision === selectionRevision && chosenSession()?.id === id;
 }
-function showTransferMessage(message: string): void {
+function showTransferMessage(message: string, unreadable?: string): void {
+  unreadableOverview = unreadable;
   consent.show(undefined);
   renderTransferMessage(element('transfer', HTMLDivElement), message);
 }
@@ -731,9 +740,10 @@ function showTransferOverview(
 ): void {
   const presentation = transferView(session, events, key);
   if (presentation.kind === 'unavailable') {
-    showTransferMessage(presentation.message);
+    showTransferMessage(presentation.message, session.id);
     return;
   }
+  unreadableOverview = undefined;
   // Re-render only when the content changes, so open disclosures and focus survive polling.
   if (consent.show({ sessionId: session.id, key, view: presentation.view }))
     renderTransferView(element('transfer', HTMLDivElement), presentation.view);
@@ -1336,6 +1346,8 @@ async function initialize(): Promise<void> {
     notice(
       'Ready to record. Microphone, tab, and storage are checked when you start.',
     );
+  else if (providerReady)
+    notice('Select a tab with the toolbar button to record.');
   else if (key) notice('Verify the AI connection before starting a recording.');
   const controlError = new URLSearchParams(location.search).get('controlError');
   const fallbackCopy: Record<string, string> = {

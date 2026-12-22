@@ -170,6 +170,9 @@ p {
 .diagnostics .ac-check {
   min-height: 36px;
 }
+.diagnostics .help {
+  margin: 2px 0 0;
+}
 #session-panel .ac-disclosure > summary {
   font-size: 13px;
 }

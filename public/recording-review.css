@@ -46,6 +46,19 @@ html:has(#recording-review:not([hidden])) {
   font-size: 12px;
   font-weight: 700;
 }
+.review-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.review-brand-mark {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
 #review-back {
   padding: 4px 0;
   border: 0;

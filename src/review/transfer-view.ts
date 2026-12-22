@@ -31,7 +31,7 @@ export type TransferPresentation =
 
 /** What optional diagnostics record; mirrors the debugger listeners in background.ts. */
 export const DIAGNOSTICS_SCOPE =
-  'Console messages and errors (text, stack locations) and network request metadata (URL, method, status, timing). No request or response bodies or headers. URLs may contain query parameters.';
+  'Console messages and errors (level, text, stack locations) and network request metadata (URL, method, status, timing, error text). No request or response bodies or headers. URLs may contain query parameters.';
 /** Images per analysis batch; see selectFrames in core/pipeline.ts. */
 const FRAMES_PER_BATCH = 12;
 
@@ -160,7 +160,8 @@ export interface AnalysisState {
   key: boolean;
   unsavedKey: boolean;
   recordingActive: boolean;
-  overview: boolean;
+  /** Whether the transfer overview for this session and key is on screen. */
+  overview: 'shown' | 'loading' | 'unavailable';
 }
 /** Why analysis cannot start, in the order a user would resolve it; undefined when it can. */
 export function analysisBlocker(state: AnalysisState): string | undefined {
@@ -175,7 +176,9 @@ export function analysisBlocker(state: AnalysisState): string | undefined {
   if (!state.key) return 'Add your OpenRouter key in Settings before analysis.';
   if (state.unsavedKey)
     return 'Save your key change in Settings before analysis.';
-  if (!state.overview)
+  if (state.overview === 'unavailable')
+    return 'The transfer overview could not be read. Refresh the session.';
+  if (state.overview === 'loading')
     return 'Wait for the transfer overview to load before analysis.';
   return undefined;
 }

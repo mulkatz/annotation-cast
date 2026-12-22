@@ -112,7 +112,7 @@ describe('transfer view model', () => {
     const item = overview(recorded({ diagnostics: true })).items[2];
     expect(item?.title).toBe('Optional diagnostics included');
     expect(item?.detail).toBe(
-      'Console messages and errors (text, stack locations) and network request metadata (URL, method, status, timing). No request or response bodies or headers. URLs may contain query parameters.',
+      'Console messages and errors (level, text, stack locations) and network request metadata (URL, method, status, timing, error text). No request or response bodies or headers. URLs may contain query parameters.',
     );
     expect(item?.count).toBe('On');
   });
@@ -234,7 +234,7 @@ describe('analysis blocker', () => {
     key: true,
     unsavedKey: false,
     recordingActive: false,
-    overview: true,
+    overview: 'shown' as const,
   };
 
   test('is absent when analysis can start', () => {
@@ -260,8 +260,11 @@ describe('analysis blocker', () => {
     expect(analysisBlocker({ ...ready, unsavedKey: true })).toBe(
       'Save your key change in Settings before analysis.',
     );
-    expect(analysisBlocker({ ...ready, overview: false })).toBe(
+    expect(analysisBlocker({ ...ready, overview: 'loading' })).toBe(
       'Wait for the transfer overview to load before analysis.',
+    );
+    expect(analysisBlocker({ ...ready, overview: 'unavailable' })).toBe(
+      'The transfer overview could not be read. Refresh the session.',
     );
   });
 });

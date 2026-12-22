@@ -112,10 +112,10 @@
             ></span>
           </p>
           <p>
-            When enabled, diagnostics record console messages and errors (text,
-            stack locations) and network request metadata (URL, method, status,
-            timing). No request or response bodies or headers. URLs may contain
-            query parameters.
+            When enabled, diagnostics record console messages and errors (level,
+            text, stack locations) and network request metadata (URL, method,
+            status, timing, error text). No request or response bodies or
+            headers. URLs may contain query parameters.
           </p>
           <h3>Clear the view</h3>
           <p>
@@ -183,9 +183,13 @@
               ><input
                 id="session-diagnostics"
                 type="checkbox"
-                aria-describedby="diagnostics-boundary"
-              />Record console and network metadata</label
+                aria-describedby="diagnostics-scope diagnostics-boundary"
+              />Record console messages and network requests</label
             >
+            <p class="help" id="diagnostics-scope">
+              Console text and levels; request URLs, methods, status, timing and
+              errors. No bodies or headers.
+            </p>
           </div>
           <details id="session-context" class="ac-disclosure">
             <summary>
@@ -227,10 +231,11 @@
               </dd>
             </dl>
             <p class="help" id="diagnostics-boundary">
-              Console messages and errors (text, stack locations) and network
-              request metadata (URL, method, status, timing). No request or
-              response bodies or headers. URLs may contain query parameters. The
-              optional debugger permission is managed in Settings.
+              Console messages and errors (level, text, stack locations) and
+              network request metadata (URL, method, status, timing, error
+              text). No request or response bodies or headers. URLs may contain
+              query parameters. The optional debugger permission is managed in
+              Settings.
             </p>
             <div class="gesture-help">
               <h2>Point it out</h2>

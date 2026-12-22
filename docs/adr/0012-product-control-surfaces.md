@@ -5,6 +5,11 @@ Status: Accepted · Date: 2026-11-10
 The primary session-preparation surface is superseded by
 [ADR 0013](0013-floating-session-controls.md). Other lifecycle and security decisions remain.
 
+The toolbar popup decision is superseded by
+[ADR 0014](0014-isolated-floating-session-controller.md): the toolbar action opens or
+restores the floating session panel, and the unused popup was removed in commit
+`24f9e28` (2026-12-22).
+
 ## Context
 
 ADR 0002 placed setup, recording, analysis, and results in one extension page.

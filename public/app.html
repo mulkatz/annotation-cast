@@ -94,9 +94,16 @@
             ><input
               id="diagnostics"
               type="checkbox"
-              aria-describedby="diagnostics-help"
-            />Record console and network metadata</label
+              aria-describedby="diagnostics-scope diagnostics-help"
+            />Record console messages and network requests</label
           >
+          <p
+            id="diagnostics-scope"
+            class="record-help record-diagnostics-scope"
+          >
+            Console text and levels; request URLs, methods, status, timing and
+            errors. No bodies or headers.
+          </p>
           <details id="session-context" class="ac-disclosure session-options">
             <summary>
               Session context <span class="ac-disclosure-hint">Optional</span>
@@ -127,18 +134,26 @@
               </dd>
             </dl>
             <p id="diagnostics-help" class="record-help">
-              Diagnostics record console messages and errors (text, stack
+              Diagnostics record console messages and errors (level, text, stack
               locations) and network request metadata (URL, method, status,
-              timing). No request or response bodies or headers. URLs may
-              contain query parameters. Requests debugger permission; DevTools
-              can interrupt diagnostics.
+              timing, error text). No request or response bodies or headers.
+              URLs may contain query parameters. Requests debugger permission;
+              DevTools can interrupt diagnostics.
             </p>
-            <p class="record-help">
+          </details>
+          <div class="record-access">
+            <p id="grant-help" class="record-help">
               New tabs are excluded. After an origin change, restore page access
               to resume DOM context. Missing context is recorded explicitly.
             </p>
-            <button id="grant" class="ac-secondary">Restore page access</button>
-          </details>
+            <button
+              id="grant"
+              class="ac-secondary"
+              aria-describedby="grant-help"
+            >
+              Restore page access
+            </button>
+          </div>
         </section>
         <section class="ac-card record-card" aria-labelledby="recording-title">
           <div class="record-status">
@@ -229,13 +244,18 @@
             ></div>
             <p id="analysis-blocker" class="decision-blocker" hidden></p>
             <label class="ac-check decision-consent"
-              ><input id="transfer-consent" type="checkbox" disabled />I
-              understand what will be sent to OpenRouter.</label
+              ><input
+                id="transfer-consent"
+                type="checkbox"
+                aria-describedby="analysis-blocker"
+                disabled
+              />I understand what will be sent to OpenRouter.</label
             >
             <div id="analysis-actions" class="decision-actions">
               <button
                 id="analyze"
                 class="ac-primary ac-primary--large"
+                aria-describedby="analysis-blocker"
                 disabled
               >
                 <span class="ac-face"
@@ -378,7 +398,7 @@
             Allow diagnostics
           </button>
         </details>
-        <details class="ac-disclosure">
+        <details id="marker-settings" class="ac-disclosure">
           <summary>Tap timing &amp; fallback shortcuts</summary>
           <label for="shift-tap-interval">Maximum tap interval · ms</label>
           <div class="inline">
@@ -414,7 +434,17 @@
     <main id="recording-review" hidden></main>
     <template id="recording-review-template">
       <div class="review-brandbar">
-        <span>Annotation Cast</span>
+        <span class="review-brand"
+          ><svg
+            class="review-brand-mark"
+            viewBox="0 0 32 32"
+            aria-hidden="true"
+          >
+            <path
+              d="M4 12V4h8M20 4h8v8M28 20v8h-8M12 28H4v-8M11 16h10M16 11v10"
+            /></svg
+          >Annotation Cast</span
+        >
         <button type="button" id="review-back">← Back to results</button>
       </div>
       <div class="review-intro">

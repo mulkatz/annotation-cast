@@ -129,7 +129,7 @@ try {
   );
   assert.equal(await app.locator('#shift-tap-interval').inputValue(), '180');
   await app.locator('[data-view="settings"][aria-disabled="false"]').click();
-  await app.locator('.marker-settings summary').click();
+  await app.locator('#marker-settings > summary').click();
   await app.locator('[data-view="settings"][aria-disabled="false"]').click();
   if (!(await app.locator('#key').isVisible()))
     await app.locator('#connection-settings > summary').click();

@@ -210,7 +210,13 @@ body[data-current-view='sessions'] #setup-needed {
 }
 .record-diagnostics {
   min-height: 36px;
-  margin: 12px 0;
+  margin: 12px 0 0;
+}
+.record-access {
+  margin-top: 12px;
+}
+.record-diagnostics-scope {
+  margin: 2px 0 12px;
 }
 .record-fields {
   padding-bottom: 4px;
