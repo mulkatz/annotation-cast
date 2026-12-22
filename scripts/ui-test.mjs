@@ -279,17 +279,6 @@ try {
     }
   }
 
-  // A fresh popup URL is a layout/semantics check, not the real toolbar lifecycle.
-  const popup = await context.newPage();
-  await popup.setViewportSize({ width: 390, height: 800 });
-  await popup.goto(`${extensionOrigin}/popup.html`);
-  await popup.locator('#prepare:not(:disabled)').waitFor();
-  assert.match(await popup.locator('#prepare').innerText(), /Set up/);
-  await keyboardReach(popup, '#prepare');
-  await noOverflow(popup, 'popup-first-run');
-  await scan(popup, 'popup-first-run');
-  await popup.close();
-
   // Seed only persisted synthetic provider verification; production UI still renders it.
   await app.evaluate(async () => {
     const key = 'synthetic-ui-key';
@@ -500,7 +489,7 @@ try {
         fatalError,
         manualReview,
         limitations:
-          'Synthetic UI and accessibility checks; screenshots are review artifacts, not visual comparisons. No actual capture, assistive technology, native popup sizing, or human usability validation.',
+          'Synthetic UI and accessibility checks; screenshots are review artifacts, not visual comparisons. No actual capture, assistive technology, or human usability validation.',
       },
       null,
       2,

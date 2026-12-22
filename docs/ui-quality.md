@@ -40,8 +40,8 @@ controls. [Playwright accessibility testing](https://playwright.dev/docs/accessi
 explains the role and limitations of axe checks. No rule should be disabled just to
 make a failing product pass.
 
-Opening an extension popup as a normal page tests layout and semantics, not native
-popup lifetime or toolbar targeting. The existing real-toolbar harness covers that
+Opening an extension page as a normal tab tests layout and semantics, not toolbar
+targeting. The toolbar action has no popup; it opens the floating session panel. The existing real-toolbar harness covers that
 separate integration. Its JavaScript-triggered activation is not proof of pointer
 hit-testing or keyboard reachability; add genuine input coverage before making that
 claim. [Chrome extension E2E guidance](https://developer.chrome.com/docs/extensions/how-to/test/end-to-end-testing)
@@ -93,7 +93,7 @@ are prepared without participant results. Remaining polish
 includes separating the next-recording status from the previously selected session
 and making completed findings more prominent above transfer/history controls.
 
-For further automation, prioritize real popup keyboard/dismissal behavior, forced
+For further automation, prioritize real toolbar activation and floating-panel keyboard behavior, forced
 service-worker-only termination during capture, reviewed visual baselines, and
 fresh-profile installation from the release ZIP. A whole-browser crash test does
 not establish worker-only restart behavior.

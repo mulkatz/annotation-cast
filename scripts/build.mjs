@@ -9,7 +9,6 @@ await build({
     'src/offscreen.ts',
     'src/content.ts',
     'src/app.ts',
-    'src/popup.ts',
     'src/session.ts',
   ],
   outdir: 'dist',
