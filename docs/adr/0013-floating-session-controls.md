@@ -40,6 +40,6 @@ reuse a stale target. Choose bounded technical details after inspecting existing
 The preview implements this direction using the isolated controller and durable
 readiness boundary in [ADR 0014](0014-isolated-floating-session-controller.md).
 Analysis/export still require the workspace; visible controls remain in captured
-media. See testing.md for actual verification and its limits. Observe consenting
+media. See the [validation log](../validation-log.md) for actual verification and its limits. Observe consenting
 makers before final visual polish and landing/demo alignment. No publication is
 authorized. The standalone A comparison remains unchanged.

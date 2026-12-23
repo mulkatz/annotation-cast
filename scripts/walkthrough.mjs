@@ -158,7 +158,7 @@ export async function startWalkthrough() {
     await page.goto(origin);
     await openSessionPanel(context, worker, page);
     console.log(
-      `Walkthrough ready: ${origin}\nPin Annotation Cast from the browser's Extensions menu to restore hidden controls. Follow docs/product/local-walkthrough.md. No recording or analysis has been started.`,
+      `Walkthrough ready: ${origin}\nPin Annotation Cast from the browser's Extensions menu to restore hidden controls. Follow docs/walkthrough.md. No recording or analysis has been started.`,
     );
     return { context, page, worker, origin, alternate, work, close };
   } catch (error) {

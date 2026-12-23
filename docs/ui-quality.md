@@ -82,14 +82,12 @@ and errors, real browser zoom, forced colors, reduced motion, short laptop scree
 and real microphone permission prompts. Include assistive-technology users where possible.
 
 Before broad promotion, observe five consenting makers using synthetic tasks.
-The proposed four-of-five unaided first-report target is a small pilot checkpoint,
-not statistical proof. Assess whether a report helps a real agent investigation.
+Assess whether a report helps a real agent investigation.
 The owner selected the floating panel direction in ADR 0013. The implementation
 uses ADR 0014's isolated controller and is exercised by `test:floating`; consult
-[testing](testing.md) for the executed evidence and browser-emulation boundary.
+[validation log](validation-log.md) for the executed evidence and browser-emulation boundary.
 Human usability and final visual polish remain pending. Interruption-free background
-analysis is not implemented. Neutral [maker pilot tasks](product/maker-pilot.md)
-are prepared without participant results. Remaining polish
+analysis is not implemented. No user study has been completed. Remaining polish
 includes separating the next-recording status from the previously selected session.
 
 For further automation, prioritize real toolbar activation and floating-panel keyboard behavior, forced

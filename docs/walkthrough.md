@@ -1,8 +1,7 @@
 # Local floating-session walkthrough
 
 This coached owner walkthrough exercises the actual extension with a synthetic
-page. It is separate from the neutral [maker pilot](maker-pilot.md); it collects
-no participant results and does not establish human usability.
+page. It does not establish human usability.
 
 From the repository root, install dependencies and Playwright Chromium, then run:
 
