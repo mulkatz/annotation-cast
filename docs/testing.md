@@ -567,3 +567,9 @@ The marker suite runs on a plain `http://` page that is not localhost, like an a
 local network. Chrome withholds `crypto.randomUUID` there; before December 23, 2026 every
 marker and click on such pages was lost. `scripts/create-store-assets.mjs` exercises the same
 condition end to end, from capture to ZIP.
+
+The lifecycle suite failed intermittently in CI because its first click after the controls
+opened or expanded could land on the page behind them: for a moment Chromium still routes
+input by the old frame area. The shared helper now clicks once the pointer demonstrably
+reaches the button. Under the same CPU load on December 23, 2026, 2 of 180 reopen sequences
+lost a click before the change and 0 of 401 after it.

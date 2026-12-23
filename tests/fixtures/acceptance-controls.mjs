@@ -42,14 +42,28 @@ export async function openSessionPanel(context, worker, testedPage) {
   }
 }
 
+/**
+ * Right after the controls open or resize, Chromium can still route input by the old
+ * frame area, so an instant click lands on the page behind them. Click once the pointer
+ * demonstrably reaches the button.
+ */
+export async function clickWhenReachable(frame, selector) {
+  const target = frame.locator(selector);
+  await until(async () => {
+    await target.hover();
+    return target.evaluate((node) => node.matches(':hover'));
+  }, `pointer input reaches ${selector}`);
+  await target.click();
+}
+
 /** Existing workspace/capture suites still exercise its explicit fallback entry. */
 export async function openAcceptanceControls(context, worker, testedPage) {
   const frame = await openSessionPanel(context, worker, testedPage);
   if (await frame.locator('#session-expand').isVisible())
-    await frame.locator('#session-expand').click();
+    await clickWhenReachable(frame, '#session-expand');
   const opened = context.waitForEvent('page', { timeout: 15_000 });
   void opened.catch(() => undefined);
-  await frame.locator('#workspace').click();
+  await clickWhenReachable(frame, '#workspace');
   const app = await opened;
   await app.waitForLoadState('domcontentloaded');
   await app.locator('[data-view="record"][aria-disabled="false"]').click();
