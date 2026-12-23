@@ -431,6 +431,35 @@ try {
     true,
     'The dock keeps keyboard focus after Start.',
   );
+  // The panel was dragged earlier, so the dock kept that place until Home.
+  const dockHandle = frame.locator('#dock-move');
+  const atDefault = async () => {
+    const box = await frameBounds(frame);
+    const view = await page.evaluate(() => ({ w: innerWidth, h: innerHeight }));
+    return (
+      Math.abs(box.x + box.width / 2 - view.w / 2) <= 1 &&
+      box.y + box.height > view.h - 80
+    );
+  };
+  assert.equal(await atDefault(), false, 'A chosen position is kept.');
+  await dockHandle.press('Home');
+  await until(atDefault, 'Home returns the dock to the bottom center');
+  assert.equal(
+    await frame.evaluate(() => document.activeElement?.id),
+    'dock-move',
+    'Home keeps focus on the move handle.',
+  );
+  assert.equal(
+    await frame.locator('#move-status').textContent(),
+    'Controls returned to the default position.',
+  );
+  await dockHandle.press('Shift+ArrowUp');
+  await until(
+    async () => !(await atDefault()),
+    'The dock moves from its default position',
+  );
+  await dockHandle.press('Home');
+  await until(atDefault, 'Home returns the dock again');
   const sample = await page.locator('#cancel').boundingBox();
   assert.ok(sample);
   await page.mouse.move(

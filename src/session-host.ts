@@ -142,7 +142,8 @@ export function installSessionHost(): {
         position = message.position;
         layout();
         if (presentation === 'hidden' && hadFocus) restoreFocus();
-        else if (message.focus) frame?.focus();
+        // Focusing the frame again would drop the focused control inside it.
+        else if (message.focus && !hadFocus) frame?.focus();
         break;
       }
       case 'session-move':

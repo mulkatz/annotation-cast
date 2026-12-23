@@ -475,6 +475,8 @@ for (const id of ['session-move', 'session-live-move', 'dock-move']) {
         presentation: state?.presentation ?? 'panel',
         position: null,
       });
+      element('move-status', HTMLParagraphElement).textContent =
+        'Controls returned to the default position.';
     }
   });
 }

@@ -352,6 +352,26 @@ function updateButtons(): void {
   sessionsSelect.disabled = busy || !!active;
   input('diagnostics').disabled = busy || !!active;
 }
+const stackedLayout = matchMedia('(max-width: 850px)');
+/**
+ * Stacked, a finished session shows the download above a long list of findings.
+ * The document order follows, so tab and reading order match what is visible.
+ */
+function orderSessionColumns(): void {
+  const rail = document.querySelector('.decision-rail');
+  const main = document.querySelector('.transfer-main');
+  const step =
+    document.querySelector<HTMLElement>('.sessions-panel')?.dataset.step;
+  if (!rail || !main) return;
+  const railFirst =
+    stackedLayout.matches && (step === 'complete' || step === 'empty');
+  const [first, second] = railFirst ? [rail, main] : [main, rail];
+  if (first.nextElementSibling === second) return;
+  // Moving a node drops focus inside it, so move the column without focus.
+  if (first.contains(document.activeElement)) first.after(second);
+  else second.before(first);
+}
+stackedLayout.addEventListener('change', orderSessionColumns);
 /** Findings lead once they exist; before that the transfer review does. */
 function showDecisionStep(step: DecisionStep): void {
   const panel = document.querySelector('.sessions-panel');
@@ -378,6 +398,7 @@ function showDecisionStep(step: DecisionStep): void {
   record.open = !complete;
   const summary = record.querySelector('summary');
   if (summary) summary.hidden = !complete;
+  orderSessionColumns();
   if (hadFocus) element('decision-title', HTMLHeadingElement).focus();
 }
 async function saveKey(): Promise<void> {

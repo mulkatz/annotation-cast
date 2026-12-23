@@ -837,16 +837,10 @@ body.compact .record-layout {
   .decision-rail {
     margin-top: 24px;
   }
-  /* The download stays above a long list of findings. */
-  :is([data-step='complete'], [data-step='empty']) .transfer-layout {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-  }
+  /* app.ts puts the rail first here: the download stays above long findings. */
   :is([data-step='complete'], [data-step='empty']) .decision-rail {
     position: static;
-    order: -1;
-    margin-top: 0;
+    margin: 0 0 24px;
   }
   .transfer-payload > li {
     grid-template-columns: 24px minmax(0, 1fr);

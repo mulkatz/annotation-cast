@@ -347,7 +347,14 @@ try {
   await page.locator('#transfer-consent').uncheck();
   assert.equal(await page.locator('#analyze').isDisabled(), true);
   await page.locator('#transfer-consent').check();
-  await page.locator('#analyze').click();
+  // Start disables and hides itself. Keyboard users must land on the step title,
+  // which names the new state, instead of losing their place in the page.
+  const startWithKeyboard = async () => {
+    await page.locator('#analyze').focus();
+    await page.keyboard.press('Enter');
+  };
+  const focused = () => page.evaluate(() => document.activeElement?.id);
+  await startWithKeyboard();
   const assertVisibleFailure = async (count) => {
     await page
       .locator('#session-error')
@@ -395,6 +402,7 @@ try {
     );
   };
   await assertVisibleFailure(1);
+  assert.equal(await focused(), 'decision-title', 'Focus after a failure.');
   assert.deepEqual(uiCalls, { transcription: 1, analysis: 1 });
   await page.close();
   page = await openRetryControls();
@@ -411,12 +419,17 @@ try {
     globalThis.syntheticAnalysisRecovery = true;
   });
   await page.locator('#transfer-consent').check();
-  await page.locator('#analyze').click();
+  await startWithKeyboard();
   await page
     .locator('#results h3')
     .filter({ hasText: 'Button clips' })
     .waitFor();
   await page.waitForFunction(() => !document.querySelector('#export').disabled);
+  assert.equal(await focused(), 'decision-title', 'Focus after completion.');
+  assert.equal(
+    await page.locator('#decision-title').innerText(),
+    'Findings are ready',
+  );
   const recovered = await mediaPage.evaluate(() => globalThis.inspectUiRetry());
   assert.equal(recovered.status, 'complete');
   assert.equal(recovered.error, '');

@@ -438,6 +438,34 @@ try {
     await noOverflow(app, `transfer-review-${width}`);
     await scan(app, `transfer-review-${width}`);
   }
+  // Tab order follows the visible order: beside the findings the decision rail
+  // comes last, stacked in a narrow window it comes first.
+  const nextAfterRefresh = async () => {
+    await app.locator('#refresh').focus();
+    await app.keyboard.press('Tab');
+    return app.evaluate(() =>
+      document.activeElement.closest('.decision-rail') ? 'rail' : 'findings',
+    );
+  };
+  assert.equal(await nextAfterRefresh(), 'rail', 'Narrow tab order.');
+  // Resizing across the breakpoint must not take focus from either column.
+  for (const [target, width, order] of [
+    ['#export', 1440, 'findings'],
+    ['#transfer-record > summary', 420, 'rail'],
+    ['#export', 1440, 'findings'],
+  ]) {
+    await app.locator(target).focus();
+    await app.setViewportSize({ width, height: 900 });
+    await app.waitForTimeout(100);
+    assert.equal(
+      await app
+        .locator(target)
+        .evaluate((node) => node === document.activeElement),
+      true,
+      `${target} keeps focus at ${width}px.`,
+    );
+    assert.equal(await nextAfterRefresh(), order, `Tab order at ${width}px.`);
+  }
   await app.goto(
     `${extensionOrigin}/app.html?session=synthetic-missing#sessions`,
   );
