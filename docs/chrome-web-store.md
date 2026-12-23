@@ -164,7 +164,7 @@ Screenshots must not show real accounts, keys, or private data (see `CLAUDE.md`)
 1. Register a Chrome Web Store developer account and pay the one-time US$5 fee.
 2. Complete identity/contact verification and the trader or non-trader declaration
    the dashboard asks for.
-3. Deploy the site (`npx wrangler deploy`) so the privacy policy URL is live. Set its
+3. Publish the site (see [releasing](releasing.md)) so the privacy policy URL is live. Set its
    effective date to the deployment day first.
 4. Run `npm run package`, then upload
    `.local/annotation-cast-<version>.zip` as a new item.

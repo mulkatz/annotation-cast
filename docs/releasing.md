@@ -1,7 +1,7 @@
 # Releasing
 
-Publishing always needs the maintainer's decision. Nothing here publishes by itself, except
-the website command in step 6.
+Publishing always needs the maintainer's decision. **A push to `main` can publish the website**:
+Cloudflare builds `site/` from that branch.
 
 1. Set the same version in `package.json`, `package-lock.json` and `public/manifest.json`.
 2. Move the entries under "Unreleased" in the [changelog](../CHANGELOG.md) to that version.
@@ -11,8 +11,9 @@ the website command in step 6.
 5. Push the tag `v<version>`. The [release workflow](../.github/workflows/release.yml) checks
    the version, builds the package, records its build provenance and creates a **draft**
    release. Review the draft, then publish it.
-6. Deploy the website with `npx wrangler deploy` if `site/` changed. Set the effective date of
-   the privacy policy to that day if its content changed.
+6. Before `site/` changes reach `main`, set the effective date of the privacy policy to that
+   day if its content changed. After the push, check that the Cloudflare build passed and the
+   live pages are current. `npx wrangler deploy` is the manual fallback.
 7. Submit the same ZIP to the [Chrome Web Store](chrome-web-store.md). Link the listing only
    after it has been approved.
 
