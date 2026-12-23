@@ -54,3 +54,11 @@ can appear in recordings, so Hide and Move stay prominent. Starting analysis tak
 one more deliberate step; automated journeys must check the consent box. The
 stylesheet and font are never injected into host pages; the host capture notice
 reuses token values with a system font.
+
+## Amendment — 2026-12-23: extension icon
+
+The icon follows Cutline: marker brackets around a recording dot on the signal-yellow
+tile. It replaces the green speech-bubble icon, which looked like a second brand next to
+the interface. `scripts/create-icons.mjs` is its source and gives small sizes their own
+whole-pixel geometry. The interface keeps the bracket mark with the cross, because a red
+dot there would read as an active recording.

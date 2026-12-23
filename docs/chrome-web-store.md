@@ -146,7 +146,8 @@ Open the URL after deploying the site and before submitting.
 `node scripts/create-store-assets.mjs` (after `npm run build`) writes all images to
 `docs/assets/store/`. It records a fictional shop through the production extension, so
 the interface shown is real; the spoken statements and AI answers are mocked, and all
-other network access is blocked. Rerun it after visible interface changes. Image rules
+other network access is blocked. Rerun it after visible interface changes.
+`node scripts/create-icons.mjs` draws the icon in every shipped size. Image rules
 checked December 23, 2026: [supplying images](https://developer.chrome.com/docs/webstore/images).
 
 | Asset              | Size        | File                                                                                                |

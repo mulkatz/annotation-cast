@@ -315,7 +315,11 @@ try {
   const font = (await readFile('public/fonts/space-grotesk.ttf')).toString(
     'base64',
   );
-  const mark = `<svg viewBox="0 0 32 32"><path d="M4 12V4h8M20 4h8v8M28 20v8h-8M12 28H4v-8M11 16h10M16 11v10" fill="none" stroke="#191f2b" stroke-width="2.6"/></svg>`;
+  // The listing shows the same icon as the store and the toolbar.
+  const icon = (
+    await readFile('docs/assets/annotation-cast-icon.png')
+  ).toString('base64');
+  const mark = `<img class="icon" src="data:image/png;base64,${icon}" alt="">`;
   const css = `@font-face{font-family:SG;src:url(data:font/ttf;base64,${font});font-weight:300 700}
     *{box-sizing:border-box;margin:0}body{font-family:SG;color:#191f2b;background:#f2cf45;overflow:hidden}`;
   const browser = await chromium.launch({ channel: 'chromium' });
@@ -341,8 +345,8 @@ try {
         WIDTH,
         HEIGHT,
         `<style>header{height:${BAND}px;padding:0 40px;display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid #191f2b}
-        h1{font-size:38px;letter-spacing:-1px;font-weight:700}div{display:flex;align-items:center;gap:12px;font-size:20px;font-weight:600}svg{width:30px}img{display:block;width:${WIDTH}px}</style>
-        <header><h1>${headline}</h1><div>${mark}Annotation Cast</div></header><img src="data:image/png;base64,${shots[shot]}">`,
+        h1{font-size:38px;letter-spacing:-1px;font-weight:700}div{display:flex;align-items:center;gap:12px;font-size:20px;font-weight:600}.icon{width:46px}.shot{display:block;width:${WIDTH}px}</style>
+        <header><h1>${headline}</h1><div>${mark}Annotation Cast</div></header><img class="shot" src="data:image/png;base64,${shots[shot]}">`,
       );
     // Promo tiles carry the brand and the marker gesture, without any copy.
     const tile = (scale) => `<style>
@@ -351,9 +355,8 @@ try {
       .line{position:absolute;left:${22 * scale}px;height:${9 * scale}px;background:#c9c6b6}
       .button{position:absolute;left:${104 * scale}px;top:${88 * scale}px;width:${82 * scale}px;height:${26 * scale}px;background:#2548db}
       .area{position:absolute;left:${92 * scale}px;top:${76 * scale}px;width:${166 * scale}px;height:${50 * scale}px;border:${4 * scale}px solid #e5383b}
-      .mark{position:absolute;left:${-34 * scale}px;top:${-30 * scale}px;width:${76 * scale}px;height:${76 * scale}px;padding:${13 * scale}px;background:#f2cf45;border:${3 * scale}px solid #191f2b;box-shadow:${4 * scale}px ${4 * scale}px 0 #191f2b}
-      .mark svg{display:block;width:100%}</style>
-      <div class="stage"><div class="card"><i class="line" style="top:${30 * scale}px;left:${62 * scale}px;width:${120 * scale}px"></i><i class="line" style="top:${50 * scale}px;left:${62 * scale}px;width:${84 * scale}px"></i><i class="button"></i><i class="area"></i><div class="mark">${mark}</div></div></div>`;
+      .icon{position:absolute;left:${-44 * scale}px;top:${-40 * scale}px;width:${96 * scale}px}</style>
+      <div class="stage"><div class="card"><i class="line" style="top:${30 * scale}px;left:${62 * scale}px;width:${120 * scale}px"></i><i class="line" style="top:${50 * scale}px;left:${62 * scale}px;width:${84 * scale}px"></i><i class="button"></i><i class="area"></i>${mark}</div></div>`;
     await render('promo-small-440x280', 440, 280, tile(1.15));
     await render('promo-marquee-1400x560', 1400, 560, tile(2.35));
   } finally {
