@@ -140,13 +140,18 @@ function install(): void {
     devicePixelRatio,
     scale: visualViewport?.scale ?? 1,
   });
+  // crypto.randomUUID is missing on plain http pages other than localhost.
+  const eventId = () =>
+    Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
+      byte.toString(16).padStart(2, '0'),
+    ).join('');
   const createEvent = (
     type: SessionEvent['type'],
     data: SessionEvent['data'],
   ): SessionEvent | undefined => {
     if (!sessionId) return undefined;
     return {
-      id: crypto.randomUUID(),
+      id: eventId(),
       sessionId,
       type,
       time: sessionTime(startedAt),

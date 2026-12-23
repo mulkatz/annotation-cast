@@ -15,7 +15,7 @@ try {
     viewport: { width: 1280, height: 720 },
   });
   await context.route('**/*', async (route) => {
-    if (route.request().url() === 'https://annotation-cast.test/fixture') {
+    if (route.request().url() === 'http://annotation-cast.test/fixture') {
       await route.fulfill({
         contentType: 'text/html',
         body: '<!doctype html><html lang="en"><head><title>Synthetic marker fixture</title><style>body{font:20px sans-serif;padding:30px}#target{color:rgb(0,0,255);padding:20px}#target:hover{background:yellow}</style></head><body><button id="target">Original hover target</button><p id="quote">Original selected statement</p><input id="typing" aria-label="Synthetic text field"><script>window.nativePrevented=[];window.controlReleases=[];addEventListener("keyup",event=>{window.nativePrevented.push(event.defaultPrevented);if(event.key==="Control")window.controlReleases.push(Date.now())});</script></body></html>',
@@ -27,7 +27,10 @@ try {
   });
   context.on('weberror', (error) => problems.push(error.error().message));
   const page = await context.newPage();
-  await page.goto('https://annotation-cast.test/fixture');
+  await page.goto('http://annotation-cast.test/fixture');
+  // Apps under test often run on plain http in a local network. Chrome withholds
+  // some APIs there that localhost and https pages have.
+  assert.equal(await page.evaluate(() => isSecureContext), false);
   await page.evaluate(() => {
     window.markerMessages = [];
     window.chrome.runtime = {
@@ -106,7 +109,7 @@ try {
   const [frozen] = await marked();
   assert.equal((await marked()).length, 1);
   assert.equal(frozen.event.type, 'point');
-  assert.equal(frozen.event.url, 'https://annotation-cast.test/fixture');
+  assert.equal(frozen.event.url, 'http://annotation-cast.test/fixture');
   assert.equal(frozen.event.data.viewport.width, 1280);
   assert.equal(frozen.event.data.selection, 'Original selected statement');
   assert.ok(frozen.event.data.x < 400);
