@@ -198,6 +198,74 @@ try {
   assert.equal(rectangle.event.type, 'rectangle');
   assert.equal(rectangle.event.data.width, 200);
 
+  // The pre-drawing frame request may take its full bounded wait. A user who drags
+  // straight away must still get the rectangle, and the page must not see the drag.
+  await initialize();
+  await page.evaluate(() => {
+    const respond = window.chrome.runtime.sendMessage;
+    window.chrome.runtime.sendMessage = (message) =>
+      message.type === 'marker-intent'
+        ? new Promise(() => undefined)
+        : respond(message);
+    window.pageInput = [];
+    for (const type of ['pointerdown', 'mousedown', 'mouseup', 'click'])
+      document.addEventListener(type, () => window.pageInput.push(type));
+    getSelection().removeAllRanges();
+  });
+  await page.keyboard.press('Shift');
+  await page.keyboard.press('Shift');
+  await page.mouse.move(40, 60);
+  await page.mouse.down();
+  await page.mouse.move(340, 160, { steps: 3 });
+  await page.mouse.up();
+  const immediate = await marked();
+  assert.equal(
+    immediate.length,
+    1,
+    'A drag right after double Shift must draw the rectangle.',
+  );
+  assert.equal(immediate[0].event.data.x, 40);
+  assert.equal(immediate[0].event.data.width, 300);
+  assert.equal(
+    await page.evaluate(() => getSelection().toString()),
+    '',
+    'Drawing must not select page text.',
+  );
+  assert.deepEqual(
+    await page.evaluate(() => window.pageInput),
+    [],
+    'The tested page must not receive the drawing input.',
+  );
+  const clicks = () =>
+    page.evaluate(
+      () =>
+        window.markerMessages.filter(({ event }) => event.type === 'click')
+          .length,
+    );
+  assert.equal(await clicks(), 0, 'Drawing is not recorded as a page click.');
+  // Escape during the drag cancels it without passing its release to the page.
+  await initialize();
+  await page.keyboard.press('Shift');
+  await page.keyboard.press('Shift');
+  await page.mouse.down();
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  assert.deepEqual(
+    await page.evaluate(() => window.pageInput),
+    [],
+    'A canceled drag must not press the element under it.',
+  );
+  assert.equal((await marked()).length, 0);
+  await page.waitForTimeout(50);
+  await page.mouse.down();
+  await page.mouse.up();
+  assert.deepEqual(
+    await page.evaluate(() => window.pageInput),
+    ['pointerdown', 'mousedown', 'mouseup', 'click'],
+    'The next click reaches the page again.',
+  );
+  assert.equal(await clicks(), 1);
+
   await initialize();
   await page.locator('#typing').focus();
   await page.locator('#target').hover();

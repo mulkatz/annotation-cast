@@ -21,6 +21,28 @@ function install(): void {
   let lastScroll = 0;
   let overlay: HTMLDivElement | undefined;
   let cancelDrawing: (() => void) | undefined;
+  let swallowingRelease = false;
+  /** Keeps the rest of a drawing press from reaching the page or the evidence. */
+  function swallowRelease(released: boolean): void {
+    const types = ['pointerup', 'mouseup', 'click'] as const;
+    const ends = ['pointerdown', 'pointercancel', 'blur'] as const;
+    const end = () => {
+      swallowingRelease = false;
+      for (const type of types) removeEventListener(type, block, true);
+      for (const type of ends) removeEventListener(type, end, true);
+    };
+    const block = (event: Event) => {
+      if (!event.isTrusted) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      // Browsers send mouseup and click in the same task as the pointerup.
+      if (event.type === 'pointerup') setTimeout(end, 0);
+    };
+    swallowingRelease = true;
+    for (const type of types) addEventListener(type, block, true);
+    for (const type of ends) addEventListener(type, end, true);
+    if (released) setTimeout(end, 0);
+  }
   let noticeHost: HTMLDivElement | undefined;
   let noticeKind = '';
   function showCaptureNotice(
@@ -37,8 +59,9 @@ function install(): void {
     noticeHost = host;
     host.dataset.annotationCastNotice = 'true';
     // Important inline declarations keep host-page rules from moving or hiding it.
-    host.style.cssText =
-      'all:initial!important;position:fixed!important;right:20px!important;bottom:20px!important;z-index:2147483647!important;max-width:calc(100vw - 40px)!important;';
+    // Narrow windows use the top left: the controls (top right panel, bottom center
+    // dock) are in the top layer and would cover it.
+    host.style.cssText = `all:initial!important;position:fixed!important;${innerWidth < 1100 ? 'left:20px!important;top:20px' : 'right:20px!important;bottom:20px'}!important;z-index:2147483647!important;max-width:calc(100vw - 40px)!important;`;
     const shadow = host.attachShadow({ mode: 'closed' });
     const style = document.createElement('style');
     // Cutline token values (public/cutline.css). Host pages cannot load the
@@ -378,6 +401,31 @@ function install(): void {
       new Promise((resolve) => setTimeout(resolve, 250)),
     ]).then(activate);
     let origin: { x: number; y: number } | undefined;
+    const begin = (event: PointerEvent) => {
+      origin = { x: event.clientX, y: event.clientY };
+      host.setPointerCapture(event.pointerId);
+      draw(origin);
+    };
+    // A drag can start before the overlay accepts input. Take it over instead of
+    // losing the marker to the page; its mousedown would still select page text.
+    const early = (event: PointerEvent) => {
+      if (!event.isTrusted || event.button !== 0 || controls.contains(event))
+        return;
+      if (event.composedPath().includes(host)) return;
+      event.stopImmediatePropagation();
+      activate();
+      begin(event);
+    };
+    const suppress = (event: MouseEvent) => {
+      if (!event.isTrusted || !origin) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    };
+    const release = () => {
+      removeEventListener('keydown', escape, true);
+      removeEventListener('pointerdown', early, true);
+      removeEventListener('mousedown', suppress, true);
+    };
     const draw = (point: { x: number; y: number }) => {
       if (!origin) return;
       box.style.display = 'block';
@@ -387,7 +435,8 @@ function install(): void {
       box.style.height = `${Math.abs(origin.y - point.y)}px`;
     };
     const cancel = () => {
-      removeEventListener('keydown', escape, true);
+      release();
+      if (origin) swallowRelease(false);
       if (cancelDrawing === cancel) markerState('idle');
       host.remove();
       if (overlay === host) overlay = undefined;
@@ -404,10 +453,7 @@ function install(): void {
       if (!event.isTrusted) return;
       event.preventDefault();
       event.stopImmediatePropagation();
-      if (event.button !== 0) return;
-      origin = { x: event.clientX, y: event.clientY };
-      host.setPointerCapture(event.pointerId);
-      draw(origin);
+      if (event.button === 0) begin(event);
     });
     host.addEventListener('pointermove', (event) => {
       if (!event.isTrusted) return;
@@ -427,7 +473,8 @@ function install(): void {
       host.style.setProperty('pointer-events', 'none', 'important');
       if (host.hasPointerCapture(event.pointerId))
         host.releasePointerCapture(event.pointerId);
-      removeEventListener('keydown', escape, true);
+      release();
+      swallowRelease(true);
       cancelDrawing = undefined;
       markerState('idle');
       if (width >= 2 && height >= 2)
@@ -449,6 +496,8 @@ function install(): void {
       event.stopImmediatePropagation();
     });
     addEventListener('keydown', escape, true);
+    addEventListener('pointerdown', early, true);
+    addEventListener('mousedown', suppress, true);
     cancelDrawing = cancel;
   }
   const gesture = new ModifierGesture({
@@ -525,7 +574,7 @@ function install(): void {
   window.addEventListener(
     'click',
     (event) => {
-      if (!event.isTrusted) return;
+      if (!event.isTrusted || swallowingRelease) return;
       if (
         controls.contains(event) ||
         (overlay && event.composedPath().includes(overlay)) ||
