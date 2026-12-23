@@ -1,0 +1,31 @@
+# Changelog
+
+Notable changes for people who use Annotation Cast. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+First public preview, prepared as version 0.1.0.
+
+### Added
+
+- Record one browser tab and the microphone for up to 30 minutes, with a floating panel and a
+  movable recording dock on the tested page.
+- Mark a point with a double tap on Ctrl, or an area with a double tap on Shift.
+- Review of everything that would be sent, with explicit consent before each analysis.
+- Transcription and analysis through your own OpenRouter key, with saved progress for retries.
+- Export as a ZIP: `report.html` for people, `report.md` and `findings.json` for coding
+  agents, plus the recording, transcript, events and screenshots.
+- Local playback of a recording together with its transcript, marks and images.
+- Optional console and network diagnostics.
+- Local removal of known secret formats from text before transfer and export.
+
+### Fixed
+
+- Marks and clicks are recorded on plain `http://` pages outside localhost, such as a
+  development server on the local network.
+- The Home key returns the recording dock to its default place without losing keyboard focus.
+- Keyboard order matches the visible order in narrow windows.
+
+[Unreleased]: https://github.com/mulkatz/annotation-cast/commits/main

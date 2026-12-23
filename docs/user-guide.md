@@ -1,6 +1,6 @@
 # User guide
 
-[Back to Annotation Cast](../README.md) · [Testing and acceptance](testing.md)
+[Back to Annotation Cast](../README.md) · [All documentation](README.md)
 
 Annotation Cast records one selected tab and your microphone, then combines your
 narration and captured evidence into an illustrated report. Processing runs through
@@ -8,7 +8,7 @@ your personal OpenRouter account. The extension needs no custom backend.
 
 ## First recording
 
-Build and load the extension using the [quick start](../README.md#quick-start).
+Build and load the extension using the [install steps](../README.md#install).
 Node.js 22.12+ and Chrome/Chromium 120+ are required.
 
 1. Open `chrome://extensions` and enable **Developer mode**.
@@ -79,8 +79,6 @@ or uninstalling during capture interrupts it. Uninstalling removes local data.
   way moves keyboard focus to the page, so Escape cancels it.
 - DOM candidates (box, parent box, scroll size, identifying attributes such as id,
   name, placeholder, and ARIA references), their small style allowlist, viewport,
-- DOM candidates (identifying attributes such as ID, name, placeholder, and ARIA
-  references), their small style allowlist, viewport,
   page and system color scheme, and explicit text selection are frozen with markers.
   Keystrokes are not logged and form field values are not read from the page, but
   anything typed or shown on screen is visible in the tab video and in frames sent
@@ -254,6 +252,6 @@ repaired by retrying analysis.
 
 ## Further reading
 
-- [Testing and manual acceptance](testing.md): commands, reference runs, and remaining limitations.
+- [Testing and manual acceptance](testing.md): commands and coverage; dated results are in the [validation log](validation-log.md).
 - [Product concept](../CONCEPT.md): agreed behavior and scope.
 - [Architecture decisions](adr/): accepted decisions and their consequences.

@@ -1,149 +1,145 @@
 <p align="center">
-  <img src="docs/assets/annotation-cast-icon.png" alt="Annotation Cast icon" width="128" height="128" />
+  <img src="docs/assets/annotation-cast-icon.png" alt="" width="112" height="112" />
 </p>
 
 <h1 align="center">Annotation Cast</h1>
 
-<p align="center"><strong>Early preview – actively developed</strong></p>
-
 <p align="center">
-  Turn narrated web app tests into illustrated issue reports for coding agents.
+  <strong>Say what is wrong. Mark where. Hand your coding agent the evidence.</strong><br />
+  A Chrome extension that turns a narrated test of your web app into an illustrated issue report.
 </p>
 
 <p align="center">
-  <a href="https://github.com/mulkatz/annotation-cast/actions/workflows/verify.yml"><img src="https://github.com/mulkatz/annotation-cast/actions/workflows/verify.yml/badge.svg" alt="Verification status" /></a>
+  <a href="https://github.com/mulkatz/annotation-cast/actions/workflows/verify.yml"><img src="https://github.com/mulkatz/annotation-cast/actions/workflows/verify.yml/badge.svg?branch=main" alt="Verification status" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license" /></a>
+  <img src="https://img.shields.io/badge/status-early%20preview-f2cf45" alt="Status: early preview" />
 </p>
 
 <p align="center">
-  <a href="#quick-start">Quick start</a> ·
+  <a href="https://annotation-cast.mulkatz.dev">Website</a> ·
+  <a href="https://annotation-cast.mulkatz.dev/sample/report.html">Sample report</a> ·
+  <a href="#install">Install</a> ·
   <a href="docs/user-guide.md">User guide</a> ·
-  <a href="docs/testing.md">Testing</a> ·
-  <a href="CONCEPT.md">Concept</a>
+  <a href="https://annotation-cast.mulkatz.dev/privacy">Privacy policy</a>
 </p>
 
 <p align="center">
-  <a href="docs/assets/demo.mp4"><img src="docs/assets/demo.gif" alt="Annotation Cast recording a synthetic app, adding markers, analyzing, and exporting a report" width="800" /></a>
+  <a href="docs/assets/demo.mp4"><img src="docs/assets/demo.gif" alt="Recording a sample app, marking a point and an area, reviewing the transfer, and exporting a report" width="800" /></a><br />
+  <em>Real extension, fictional app. Synthetic microphone, mocked AI responses. <a href="docs/assets/demo.mp4">Watch as video</a></em>
 </p>
 
-<p align="center">
-  <em>Silent walkthrough. Synthetic app and microphone; AI responses mocked.</em><br />
-  <a href="docs/assets/demo.mp4">Watch the video</a> ·
-  <a href="docs/assets/demo-poster.png">Still preview</a>
-</p>
+## Why
 
-## Why Annotation Cast?
+A screenshot shows a broken state. It does not say what you expected, how you got there, or
+which part matters. Annotation Cast records all of it while you simply talk and click, and
+keeps every finding tied to its source: your words, the marked screenshot, and the page
+elements under the mark.
 
-- **Describe what you see.** Record a selected tab and your microphone, with optional markers.
-- **Keep the original context.** Points freeze page details; rectangles identify a region.
-- **Review the evidence together.** Findings link narration, screenshots, timestamps, and context.
-- **Resume incomplete analysis.** Saved checkpoints and visible failure details support retries.
-- **Take the report with you.** Export a ZIP for a person or coding agent. No custom backend.
+## How it works
 
-## Quick start
+1. **Record.** Click the toolbar button on the page you are testing and start talking.
+2. **Mark.** Double-tap <kbd>Ctrl</kbd> to mark a point, or <kbd>Shift</kbd> to draw an area.
+   Marks are optional.
+3. **Review.** Stop, and see exactly what would be sent. Nothing leaves your device before
+   you agree.
+4. **Export.** Download a ZIP with a report for people and one for coding agents.
 
-Requires **Node.js 22.12+**, **Chrome/Chromium 120+**, and a personal **OpenRouter key**.
+| Mark while you talk                                                                                              | Decide what is sent                                                                                    | Get findings with evidence                                                                                |
+| ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| ![A red rectangle around a cut-off pay button while the recording dock is visible](docs/assets/store/1-mark.png) | ![Review of the data that would be sent to OpenRouter, before consent](docs/assets/store/4-review.png) | ![A finding with the tester's quote, a summary and the marked screenshot](docs/assets/store/3-report.png) |
+
+## What you get
+
+| File                   | For                                                                                        |
+| ---------------------- | ------------------------------------------------------------------------------------------ |
+| `report.html`          | People: an overview, then each finding with quote, marked screenshot and details on demand |
+| `report.md`            | Coding agents: one self-contained block per finding with URL, DOM elements and image paths |
+| `findings.json`        | Scripts: the same content as structured data                                               |
+| Recording and raw data | Checking a finding: video, transcript, events and original screenshots                     |
+
+Any agent that reads Markdown can use it. Unpack the ZIP into your project and ask:
+
+> Read `report.md`, look at the referenced images, and investigate each finding before you
+> change code.
+
+[Browse a sample report](https://annotation-cast.mulkatz.dev/sample/report.html) or read the
+[export format](docs/user-guide.md#processing-recovery-and-zip-format).
+
+## Install
+
+Annotation Cast is not in the Chrome Web Store yet, so you build it from source. You need
+**Node.js 22.12+**, **Chrome or Chromium 120+**, and your own
+[OpenRouter](https://openrouter.ai) API key.
 
 ```sh
 git clone https://github.com/mulkatz/annotation-cast.git
 cd annotation-cast
 npm ci
-npm run verify
+npm run build
 ```
 
-1. Open `chrome://extensions`, enable **Developer mode**, and select **Load unpacked → dist**.
-2. Pin **Annotation Cast**, open the web app you want to test, and click the extension toolbar button.
-3. Choose **Set up connection** in the floating panel. Save your OpenRouter key and select **Verify connection**. Sample API requests may incur charges.
-   A verified connection is reused for up to 24 hours; microphone, tab, and storage are checked
-   before each recording.
-4. Select **Back to your app** to return to the panel. Optionally open **Session context** to add a session note.
-   Select **Start recording**, speak during the microphone check, and keep working as the
-   panel collapses to a recording dock at the bottom of the page. First microphone access may need **Settings**.
-5. Select **Stop & review** in the dock. The saved session's transfer review opens automatically.
-   Review what will be sent, confirm it,
-   select **Start analysis**, inspect the findings, then **Download ZIP**. Keep the workspace
-   open during analysis and export; completed processing checkpoints are retained for retries.
+1. Open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and
+   select the `dist` folder.
+2. Pin Annotation Cast, open the web app you want to test, and click the toolbar button.
+3. Choose **Set up connection**, save your OpenRouter key, and select **Verify connection**.
+   This sends small sample requests, which may cost a little.
+4. Select **Back to your app**, then **Start recording**.
 
-Only the selected tab and microphone are recorded; tab audio is excluded. Visible controls can
-appear in the recording; **Hide** keeps later frames clear. Closing controls keeps capture running. Sessions stop automatically after 30 minutes. Rebuild and reload
-the unpacked extension after code changes.
+You pay OpenRouter directly. Our own test sessions of under a minute cost about 1 to 4 US
+cents, including the connection check. Longer sessions cost more.
 
-[Full operating guide →](docs/user-guide.md)
+The [user guide](docs/user-guide.md) covers permissions, recovery and every option.
 
-## Mark what matters
+## Privacy and permissions
 
-| Action                                    | Control                   |
-| ----------------------------------------- | ------------------------- |
-| Freeze a point and its page context       | Double Control            |
-| Draw a rectangle without creating a point | Double Shift, then drag   |
-| Cancel rectangle drawing                  | Escape                    |
-| Fallback point / rectangle                | Alt+Shift+P / Alt+Shift+R |
+- **Local first.** Recordings stay in the extension's storage on your device until you start
+  an analysis. There is no account, no server of ours, and no analytics.
+- **Explicit transfer.** Analysis sends audio, selected images and text context directly to
+  OpenRouter and the model providers it routes to, with your key.
+- **Not anonymized.** Known secret formats are removed from text. **Audio, images and video
+  are not checked or anonymized**, so record pages without private data.
+- **Your key** stays in extension storage. It is never shown to the tested page or exported.
 
-Gestures work in the recorded page with site access. You can also narrate without a marker.
-[Gesture details and permissions →](docs/user-guide.md#recording-and-evidence)
+| Permission                                        | Why it is needed                                                 |
+| ------------------------------------------------- | ---------------------------------------------------------------- |
+| `activeTab`, `scripting`                          | Show the controls on the tab you choose and record marks there   |
+| `tabCapture`, `offscreen`                         | Record that tab's video and your microphone                      |
+| `storage`, `unlimitedStorage`                     | Keep settings and recordings on your device                      |
+| `https://openrouter.ai/*`                         | Send the requests you start; it is the only server involved      |
+| `debugger` (optional)                             | Include console messages and network metadata, if you turn it on |
+| Access to further sites (optional, one at a time) | Keep marks working after the tab moves to another origin         |
 
-## An illustrated report, with its sources
+Details: [privacy policy](https://annotation-cast.mulkatz.dev/privacy) ·
+[security policy](SECURITY.md) · [permission reasons with code references](docs/chrome-web-store.md#permission-justifications)
 
-Open **`report.html`** from the exported ZIP in a browser: a findings overview, then each
-finding with what the user said, the marked screenshot, and technical details on demand.
-Coding agents start with **`report.md`**: one self-contained block per finding with verbatim
-statements, page URL, marker region, the DOM elements under it, image paths, and nearby
-console errors or failed requests. `findings.json` holds the same content as structured data.
-Each marker captures its own full-resolution
-frame, and report images show the marker drawn in red from its recorded coordinates, with an
-enlarged detail. Model-cited images, marker frames, and automatically selected temporal
-candidates are labeled separately; proximity does not establish support.
+## Status and limits
 
-The ZIP also includes `findings.json`, `recording.webm`, `issues.json`, `transcript.json`, `events.json`,
-`session.json`, `screenshots/`, and `screenshots/annotated/`, with relative references for people and agents.
-[Export format and recovery →](docs/user-guide.md#processing-recovery-and-zip-format)
+This is an early preview, version 0.1.0. It works end to end, but expect rough edges.
 
-## Privacy and preview limits
+- AI findings are **unreviewed**. Check them against their sources.
+- One tab per session, up to 30 minutes, without tab audio.
+- OpenRouter is the only provider.
+- No results editor, no issue tracker sync, and no export without a completed analysis.
+- After a browser crash, recovery is best effort.
 
-- Capture stays local until you start analysis; audio, selected images, and context then go
-  directly to OpenRouter and its routed providers. API verification and analysis may cost money.
-- Supported text secrets are sanitized locally. **Audio, images, and video are not automatically
-  anonymized.** Keys stay in extension storage and are excluded from exports.
-- AI findings are **unreviewed**. Check their sources; ambiguous or missing evidence remains possible.
-- Export requires successful analysis. This preview has no raw-export mode, results editor, or
-  automatic code fixing. Crash recovery is best effort; interrupted media may be unplayable.
-
-[Provider and privacy details →](docs/user-guide.md#providers-and-privacy) ·
-[Validation evidence and limitations →](docs/testing.md)
+What has been tested, and what has not, is written down in the
+[validation log](docs/validation-log.md). Changes are listed in the [changelog](CHANGELOG.md).
 
 ## Development
 
-`npm run verify` checks formatting, lint, strict types, synthetic tests, build, and secrets.
-Default verification and CI block or mock providers; paid live checks require explicit opt-in.
+```sh
+npm run verify   # format, lint, types, tests, build, secret scan
+```
 
-The website in `site/` is static HTML and CSS without scripts, served at
-<https://annotation-cast.mulkatz.dev> through Cloudflare Workers static assets (`wrangler.json`,
-deployed with `npx wrangler deploy`). `site/sample/` is a copy of
-the synthetic bundle that `npm run test:report` writes to `.local/report-sample/bundle`; copy it
-again after report format changes. The website uses its own image copies in `site/assets/`
-and quotes times from the sample; update both when the sample changes.
+Tests never call a paid provider unless you opt in explicitly. Start with
+[contributing](CONTRIBUTING.md) and the [architecture overview](docs/architecture.md); all
+other documents are listed in [docs](docs/README.md).
 
-`npm run package` runs `npm run verify`, then zips the built `dist/` into
-`.local/annotation-cast-<version>.zip` for the Chrome Web Store. It does not publish. Listing texts and permission justifications are in
-[docs/chrome-web-store.md](docs/chrome-web-store.md); see also
-[launch preparation](docs/product/launch.md).
+Questions, bugs and ideas are welcome in
+[issues](https://github.com/mulkatz/annotation-cast/issues). Please report security problems
+[privately](SECURITY.md).
 
-[Commands and acceptance tests](docs/testing.md) ·
-[Architecture decisions](docs/adr/) ·
-[Continuation prompt](docs/continuation-prompt.md)
+## License
 
-Licensed under the [MIT License](LICENSE).
-
-### Third-party assets
-
-The bundled Space Grotesk font (`public/fonts/space-grotesk.ttf`) is licensed under the
+[MIT](LICENSE). The bundled Space Grotesk font is licensed under the
 [SIL Open Font License 1.1](public/fonts/space-grotesk-OFL.txt).
-
-## Product preview
-
-The toolbar opens a compact floating session panel over the selected page. Recording
-collapses it to a movable dock; Stop opens that session's transfer review. Hide controls
-for unobstructed subsequent frames, then reopen them with the toolbar. Visible controls
-can appear in the recording. Restricted pages use a trusted fallback window.
-Settings, analysis, and export remain in the extension workspace. A is retained as a
-comparison in the standalone interaction lab; no human pilot results are claimed.

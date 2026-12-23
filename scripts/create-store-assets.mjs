@@ -359,6 +359,14 @@ try {
       <div class="stage"><div class="card"><i class="line" style="top:${30 * scale}px;left:${62 * scale}px;width:${120 * scale}px"></i><i class="line" style="top:${50 * scale}px;left:${62 * scale}px;width:${84 * scale}px"></i><i class="button"></i><i class="area"></i>${mark}</div></div>`;
     await render('promo-small-440x280', 440, 280, tile(1.15));
     await render('promo-marquee-1400x560', 1400, 560, tile(2.35));
+    // Link preview for GitHub; uploaded by hand in the repository settings.
+    await render(
+      '../social-preview',
+      1280,
+      640,
+      `<style>body{padding:88px 96px}.icon{width:132px;display:block;margin:0 0 44px -4px}h1{font-size:92px;letter-spacing:-3px;line-height:1}p{font-size:38px;line-height:1.3;margin-top:28px;max-width:980px;font-weight:500}</style>
+      ${mark}<h1>Annotation Cast</h1><p>Say what is wrong. Mark where. Hand your coding agent the evidence.</p>`,
+    );
   } finally {
     await browser.close();
   }
