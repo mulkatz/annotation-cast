@@ -56,7 +56,7 @@ Click the toolbar button on the page you want to test: a floating session panel 
 - the recording, transcript, events, and marked screenshots
 
 Bring your own key
-Annotation Cast has no account and no server of its own. Analysis runs through your personal OpenRouter API key (currently openai/whisper-large-v3 for transcription and google/gemini-3.8-flash for analysis). You pay OpenRouter directly. Our short test sessions, including the connection check, cost about 1 to 2 US cents; longer sessions cost more. Verifying the connection sends small synthetic samples and may incur a small charge.
+Annotation Cast has no account and no server of its own. Analysis runs through your personal OpenRouter API key (currently openai/whisper-large-v3 for transcription and google/gemini-3.8-flash for analysis). You pay OpenRouter directly. Our test sessions of under a minute, including the connection check, cost about 1 to 4 US cents; longer sessions cost more. Verifying the connection sends small synthetic samples and may incur a small charge.
 
 Privacy
 Recordings stay in local extension storage until you start an analysis. Then audio, selected frames, and sanitized text context go directly to OpenRouter and its routed model providers. Known secret formats in text are removed first, but audio, screenshots, and video are not anonymized: record pages without private data. No analytics, no telemetry, no ads. Your key is never exported.
@@ -143,12 +143,18 @@ Open the URL after deploying the site and before submitting.
 
 ## Graphic assets
 
-| Asset              | Size                     | Status                                                                                                                                                                           |
-| ------------------ | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Store icon         | 128x128 PNG              | TODO: export from `docs/assets/annotation-cast-icon.png` (1254x1254); store guidance is 96x96 artwork with 16 px transparent padding. Check against `public/icons/icon-128.png`. |
-| Screenshots        | 1280x800 or 640x400, 1–5 | TODO after the UI restyle: recording controls, marker on a page, transfer overview, results view, `report.html`. Use synthetic pages only.                                       |
-| Small promo tile   | 440x280 PNG/JPEG         | TODO after the UI restyle.                                                                                                                                                       |
-| Marquee promo tile | 1400x560 (optional)      | Optional.                                                                                                                                                                        |
+`node scripts/create-store-assets.mjs` (after `npm run build`) writes all images to
+`docs/assets/store/`. It records a fictional shop through the production extension, so
+the interface shown is real; the spoken statements and AI answers are mocked, and all
+other network access is blocked. Rerun it after visible interface changes. Image rules
+checked December 23, 2026: [supplying images](https://developer.chrome.com/docs/webstore/images).
+
+| Asset              | Size        | File                                                                                                |
+| ------------------ | ----------- | --------------------------------------------------------------------------------------------------- |
+| Store icon         | 128x128 PNG | `public/icons/icon-128.png`: 96x96 artwork with 16 px transparent padding                           |
+| Screenshots        | 1280x800    | `1-mark.png`, `2-findings.png`, `3-report.png`, `4-review.png`, `5-start.png`; upload in this order |
+| Small promo tile   | 440x280     | `promo-small-440x280.png`                                                                           |
+| Marquee promo tile | 1400x560    | `promo-marquee-1400x560.png` (optional)                                                             |
 
 Screenshots must not show real accounts, keys, or private data (see `CLAUDE.md`).
 
@@ -157,7 +163,8 @@ Screenshots must not show real accounts, keys, or private data (see `CLAUDE.md`)
 1. Register a Chrome Web Store developer account and pay the one-time US$5 fee.
 2. Complete identity/contact verification and the trader or non-trader declaration
    the dashboard asks for.
-3. Deploy the site (`npx wrangler deploy`) so the privacy policy URL is live.
+3. Deploy the site (`npx wrangler deploy`) so the privacy policy URL is live. Set its
+   effective date to the deployment day first.
 4. Run `npm run package`, then upload
    `.local/annotation-cast-<version>.zip` as a new item.
 5. Fill in the store listing, privacy practices, and assets from this document.
