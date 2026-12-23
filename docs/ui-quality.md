@@ -90,8 +90,7 @@ uses ADR 0014's isolated controller and is exercised by `test:floating`; consult
 Human usability and final visual polish remain pending. Interruption-free background
 analysis is not implemented. Neutral [maker pilot tasks](product/maker-pilot.md)
 are prepared without participant results. Remaining polish
-includes separating the next-recording status from the previously selected session
-and making completed findings more prominent above transfer/history controls.
+includes separating the next-recording status from the previously selected session.
 
 For further automation, prioritize real toolbar activation and floating-panel keyboard behavior, forced
 service-worker-only termination during capture, reviewed visual baselines, and

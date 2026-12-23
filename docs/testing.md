@@ -552,3 +552,13 @@ the full 10-second first-frame wait, and made the injection immediate and unawai
 it cannot delay the short-lived tab stream ID. The revised build passed 10 of 10
 short captures, the marker and lifecycle suites, and a 65-second capture/export.
 Pages without script access still depend on natural repaints.
+
+## Testbed and live runs — December 23, 2026
+
+The seeded testbed shop (branch `feat/testbed`) was recorded twice through the real
+toolbar, panel, settings, tab capture, markers, diagnostics, analysis and ZIP download,
+with synthesized German and English narration as the microphone input. Each run used four
+provider requests (reported 0.037 and 0.038 USD). Both reports contained all eight seeded
+bugs and did not report the intentionally sold-out product. The debugger permission was
+granted in a test copy of the manifest, so its native prompt was not covered. Hardware
+microphones and human speech were not tested.

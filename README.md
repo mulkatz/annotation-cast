@@ -56,9 +56,9 @@ npm run verify
 3. Choose **Set up connection** in the floating panel. Save your OpenRouter key and select **Verify connection**. Sample API requests may incur charges.
    A verified connection is reused for up to 24 hours; microphone, tab, and storage are checked
    before each recording.
-4. Return to the target and reopen the toolbar panel. Optionally open **Session context** to add a session note.
+4. Select **Back to your app** to return to the panel. Optionally open **Session context** to add a session note.
    Select **Start recording**, speak during the microphone check, and keep working as the
-   panel collapses to a recording dock. First microphone access may need **Settings**.
+   panel collapses to a recording dock at the bottom of the page. First microphone access may need **Settings**.
 5. Select **Stop & review** in the dock. The saved session's transfer review opens automatically.
    Review what will be sent, confirm it,
    select **Start analysis**, inspect the findings, then **Download ZIP**. Keep the workspace

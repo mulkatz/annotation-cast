@@ -238,14 +238,14 @@ try {
   // No page click: keyboard focus stays in the dock after Start, as for a real user.
   endClip = clip(page, '2 / Narrate and mark the exact area');
   await pause(page, 1500);
-  await page.mouse.move(620, 665, { steps: 20 });
+  await page.mouse.move(620, 599, { steps: 20 });
   await doubleTap(page, 'Control');
   await pause(page, 1500);
   await doubleTap(page, 'Shift');
   await pause(page, 400);
-  await page.mouse.move(485, 615);
+  await page.mouse.move(485, 549);
   await page.mouse.down();
-  await page.mouse.move(690, 705, { steps: 35 });
+  await page.mouse.move(690, 639, { steps: 35 });
   await pause(page, 1200);
   await page.mouse.up();
   // Poster: the tested page with the recording dock and the drawn area marker.

@@ -22,14 +22,16 @@ Node.js 22.12+ and Chrome/Chromium 120+ are required.
    incur small API charges. Success is reused for strictly less than 24 hours for
    the same key, models, and probe contract. Verification is always explicit.
    Allow microphone access in Settings if the browser has not granted it yet.
-6. Return to the target page and reopen the toolbar panel. It shows how to point
+6. Select **Back to your app** to return to the target page; the panel is still open
+   there (the toolbar reopens it if you closed it). It shows how to point
    and frame issues while you speak. Optionally select **Record console messages
    and network requests**, or open **Session context** to add a session note, build, project,
    and environment. Select **Start recording** and speak during the automatic
    microphone signal check. Tab access, storage, and optional diagnostics are
-   checked too. The panel collapses to a recording dock after capture starts.
+   checked too. The panel collapses to a recording dock at the bottom center after
+   capture starts, so page headers stay free. If you moved the panel, the dock stays there.
 7. Drag the panel/dock by its handle, or focus the handle and use arrow keys
-   (Shift moves further; Home returns to the top corner). **Hide** removes the
+   (Shift moves further; Home returns to the default position). **Hide** removes the
    visible overlay while recording continues. The toolbar reopens the controls.
 8. Select **Stop & review** in the dock or in its **Details** view. The saved
    session's transfer review opens in the trusted workspace. No analysis starts
@@ -38,7 +40,9 @@ Node.js 22.12+ and Chrome/Chromium 120+ are required.
    choose **Start analysis**, then **Download ZIP**. The confirmation covers one
    start: it clears when the overview, session or key changes and after each
    start, and is never saved. Keep the workspace open during analysis/export;
-   completed checkpoints remain available if you must reopen and retry.
+   completed checkpoints remain available if you must reopen and retry. A finished
+   session shows its findings first; what was sent stays available below them in
+   **Transfer overview · what was sent**.
 
 A restricted page or lost access uses an explicit trusted fallback. It does not
 silently select a different tab. If an origin change removes the floating dock,
@@ -75,6 +79,8 @@ or uninstalling during capture interrupts it. Uninstalling removes local data.
   way moves keyboard focus to the page, so Escape cancels it.
 - DOM candidates (box, parent box, scroll size, identifying attributes such as id,
   name, placeholder, and ARIA references), their small style allowlist, viewport,
+- DOM candidates (identifying attributes such as ID, name, placeholder, and ARIA
+  references), their small style allowlist, viewport,
   page and system color scheme, and explicit text selection are frozen with markers.
   Keystrokes are not logged and form field values are not read from the page, but
   anything typed or shown on screen is visible in the tab video and in frames sent
@@ -100,7 +106,7 @@ or uninstalling during capture interrupts it. Uninstalling removes local data.
   remain uncertain. Images are reduced samples, not pixel-perfect measurements.
 - Each point or rectangle marker also saves a full-resolution frame at the marker.
   Starting a rectangle first saves the unchanged page, so hover states survive the
-  drawing; drawing becomes active after at most a quarter second. Markers are drawn
+  drawing. You can drag right away; the tested page does not receive the drag. Markers are drawn
   on copies from their recorded coordinates, never by relying on the brief in-page
   outline. Drawing is skipped with a stated reason when the page scrolled, resized,
   navigated, or was pinch-zoomed in between.
