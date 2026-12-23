@@ -16,6 +16,8 @@ export interface TransferItem {
 export interface TransferView {
   sessionLabel: string;
   title: string;
+  lead: string;
+  sentTitle: string;
   duration: string;
   address: string;
   scope: string;
@@ -32,6 +34,15 @@ export type TransferPresentation =
 /** What optional diagnostics record; mirrors the debugger listeners in background.ts. */
 export const DIAGNOSTICS_SCOPE =
   'Console messages and errors (level, text, stack locations) and network request metadata (URL, method, status, timing, error text). No request or response bodies or headers. URLs may contain query parameters.';
+/** Names a session by its project, or by the tested host when none was given. */
+export function sessionTitle(project: string, url: string): string {
+  if (project.trim()) return project.trim();
+  try {
+    return new URL(url).host || 'Untitled session';
+  } catch {
+    return 'Untitled session';
+  }
+}
 /** Images per analysis batch; see selectFrames in core/pipeline.ts. */
 const FRAMES_PER_BATCH = 12;
 
@@ -94,7 +105,9 @@ export function transferView(
     kind: 'overview',
     view: {
       sessionLabel: `Session ${session.id}`,
-      title: notes.project.trim() || 'Untitled session',
+      title: sessionTitle(notes.project, session.url),
+      lead: complete ? 'Sent for analysis.' : 'Review before you send.',
+      sentTitle: complete ? 'What was sent' : 'What will be sent',
       duration: clock(session.duration),
       address: sanitize(session.url, [key]).value,
       scope: complete
@@ -149,6 +162,38 @@ export function transferView(
         { label: 'Analysis model', value: MODELS.analysis },
       ],
     },
+  };
+}
+
+export type DecisionStep = 'review' | 'analyzing' | 'complete' | 'empty';
+/** What the decision rail says at each step, so it never asks for a past decision. */
+export function decisionCopy(step: DecisionStep): {
+  eyebrow: string;
+  title: string;
+  text: string;
+} {
+  if (step === 'analyzing')
+    return {
+      eyebrow: 'In progress',
+      title: 'Analyzing your session',
+      text: 'Keep this workspace open. Completed steps are saved for retry.',
+    };
+  if (step === 'empty')
+    return {
+      eyebrow: 'Your report',
+      title: 'No findings generated',
+      text: 'The analysis found nothing to report in your statements. You can still download the ZIP or review the recording.',
+    };
+  if (step === 'complete')
+    return {
+      eyebrow: 'Your report',
+      title: 'Findings are ready',
+      text: 'Check them against your statements, then download the ZIP for your coding agent. Keep this workspace open while it is prepared.',
+    };
+  return {
+    eyebrow: 'Your call',
+    title: 'Ready for analysis?',
+    text: 'Give permission to send the listed scope to OpenRouter, or keep this session on your device.',
   };
 }
 
@@ -283,7 +328,7 @@ export function renderTransferView(
   page.append(node('span', 'transfer-duration', view.duration));
   intro.append(
     node('p', 'transfer-session-label', view.sessionLabel),
-    node('p', 'transfer-lead', 'Review before you send.'),
+    node('p', 'transfer-lead', view.lead),
     page,
     node('p', 'transfer-address', view.address),
   );
@@ -349,7 +394,7 @@ export function renderTransferView(
     chapter(1, 'Your session', intro),
     chapter(
       2,
-      'What will be sent',
+      view.sentTitle,
       node('p', 'transfer-scope', view.scope),
       items,
       node('p', 'transfer-plan', view.plan),

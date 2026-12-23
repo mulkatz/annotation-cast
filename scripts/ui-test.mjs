@@ -405,7 +405,26 @@ try {
     .waitFor();
   await scan(app, 'requested-older-session');
   // Transfer review: chapters, decision rail and expanded disclosures.
+  // A finished session leads with findings and the download, not with consent.
+  await app.setViewportSize({ width: 1440, height: 900 });
+  assert.equal(
+    await app.locator('#decision-title').innerText(),
+    'Findings are ready',
+  );
+  assert.equal(await app.locator('#transfer-consent').isVisible(), false);
+  assert.equal(await app.locator('#analyze').isVisible(), false);
+  assert.equal(
+    await app.locator('.transfer-chapter').first().isVisible(),
+    false,
+  );
+  const findingTop = (await app.locator('#results article').boundingBox()).y;
+  assert.ok(findingTop < 500, 'Findings start in the first viewport.');
+  await app.locator('#transfer-record > summary').click();
   await app.locator('.transfer-chapter').first().waitFor();
+  assert.ok(
+    (await app.locator('#transfer-record').boundingBox()).y > findingTop,
+    'The transfer record follows the findings.',
+  );
   assert.equal(await app.locator('#transfer-consent').isDisabled(), true);
   assert.equal(await app.locator('#analyze').isDisabled(), true);
   assert.equal(

@@ -224,18 +224,30 @@
           </div>
         </div>
         <div class="transfer-layout">
-          <div id="transfer" class="transfer-chapters">
-            <p class="transfer-message">
-              Stop a recording to review its transfer overview.
-            </p>
+          <div class="transfer-main">
+            <div id="results"></div>
+            <details id="transfer-record" class="transfer-record" open>
+              <summary hidden>Transfer overview · what was sent</summary>
+              <div id="transfer" class="transfer-chapters">
+                <p class="transfer-message">
+                  Stop a recording to review its transfer overview.
+                </p>
+              </div>
+            </details>
           </div>
           <aside class="decision-rail" aria-labelledby="decision-title">
-            <p class="decision-eyebrow">Your call</p>
-            <h2 id="decision-title">Ready for analysis?</h2>
-            <p>
+            <p id="decision-eyebrow" class="decision-eyebrow">Your call</p>
+            <h2 id="decision-title" tabindex="-1">Ready for analysis?</h2>
+            <p id="decision-text">
               Give permission to send the listed scope to OpenRouter, or keep
               this session on your device.
             </p>
+            <p
+              id="progress"
+              class="decision-progress"
+              role="status"
+              aria-live="polite"
+            ></p>
             <div
               id="session-error"
               class="ac-notice ac-notice--error decision-notice"
@@ -243,7 +255,7 @@
               hidden
             ></div>
             <p id="analysis-blocker" class="decision-blocker" hidden></p>
-            <label class="ac-check decision-consent"
+            <label class="ac-check decision-consent decision-before"
               ><input
                 id="transfer-consent"
                 type="checkbox"
@@ -271,22 +283,16 @@
               Cancel stops the pending analysis; it does not undo data already
               sent.
             </p>
-            <p class="decision-hint">
+            <p class="decision-hint decision-before">
               Opening this review does not start a transfer.
             </p>
-            <p class="decision-hint decision-warning">
+            <p class="decision-hint decision-warning decision-before">
               Keep this workspace open during analysis and export. Completed
               analysis steps are saved for retry.
             </p>
-            <p
-              id="progress"
-              class="decision-progress"
-              role="status"
-              aria-live="polite"
-            ></p>
             <div class="decision-secondary">
               <button id="export" class="ac-secondary" disabled>
-                Download ZIP</button
+                <span id="export-face">Download ZIP</span></button
               ><button id="review-recording" class="ac-secondary" disabled>
                 Review recording</button
               ><button id="delete" class="ac-text-button" disabled>
@@ -315,7 +321,6 @@
             recordings, or API keys.
           </p>
         </details>
-        <div id="results"></div>
       </section>
       <section
         class="settings-panel"
@@ -333,6 +338,12 @@
             Verify the AI connection · reused for 24 hours.
           </p>
         </div>
+        <button id="return-to-tab" class="ac-primary return-to-tab" hidden>
+          <span class="ac-face"
+            ><span>Back to your app</span
+            ><span aria-hidden="true">↗</span></span
+          >
+        </button>
         <details id="connection-settings" class="ac-disclosure" open>
           <summary>AI connection</summary>
           <label for="key">OpenRouter API key</label>

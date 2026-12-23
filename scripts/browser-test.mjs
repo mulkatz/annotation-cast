@@ -345,6 +345,14 @@ try {
     };
   });
   await waitForStart();
+  // A verified connection leads straight back to the tab that will be recorded.
+  await app.locator('[data-view="settings"][aria-disabled="false"]').click();
+  await app.locator('#return-to-tab').click();
+  await app.waitForFunction(async () => {
+    const { selectedTabId } = await chrome.storage.session.get('selectedTabId');
+    return (await chrome.tabs.get(selectedTabId)).active;
+  });
+  await app.bringToFront();
   await app.evaluate(() => {
     const original = navigator.mediaDevices.getUserMedia;
     Object.assign(globalThis, { readinessMediaRequested: false });

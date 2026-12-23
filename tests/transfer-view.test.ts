@@ -3,6 +3,7 @@ import { MODELS, type Session, type SessionEvent } from '../src/core/schema';
 import {
   TransferConsent,
   analysisBlocker,
+  decisionCopy,
   transferView,
   type TransferView,
 } from '../src/review/transfer-view';
@@ -105,7 +106,7 @@ describe('transfer view model', () => {
       'Text check: 0 detected matches removed',
     );
     expect(clean.textCheck.kinds).toBe('');
-    expect(clean.title).toBe('Untitled session');
+    expect(clean.title).toBe('example.test');
   });
 
   test('shows diagnostics as included when the session captured them', () => {
@@ -266,5 +267,23 @@ describe('analysis blocker', () => {
     expect(analysisBlocker({ ...ready, overview: 'unavailable' })).toBe(
       'The transfer overview could not be read. Refresh the session.',
     );
+  });
+});
+
+describe('decision copy', () => {
+  test('describes the step the session is in', () => {
+    expect(decisionCopy('review').title).toBe('Ready for analysis?');
+    expect(decisionCopy('analyzing').title).toBe('Analyzing your session');
+    const complete = decisionCopy('complete');
+    expect(complete.title).toBe('Findings are ready');
+    expect(complete.text).not.toMatch(/permission/i);
+    expect(decisionCopy('empty').title).toBe('No findings generated');
+  });
+
+  test('speaks of a finished transfer in the past tense', () => {
+    expect(overview(recorded()).sentTitle).toBe('What will be sent');
+    const done = overview(recorded({ status: 'complete' }));
+    expect(done.sentTitle).toBe('What was sent');
+    expect(done.lead).not.toMatch(/before you send/i);
   });
 });

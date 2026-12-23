@@ -43,9 +43,12 @@ import { mountMarkerIllustrations } from './ui/marker-illustration';
 import {
   TransferConsent,
   analysisBlocker,
+  decisionCopy,
   renderTransferMessage,
   renderTransferView,
+  sessionTitle,
   transferView,
+  type DecisionStep,
 } from './review/transfer-view';
 
 function element<T extends HTMLElement>(
@@ -300,6 +303,16 @@ function updateButtons(): void {
       ? 'Retry incomplete steps'
       : 'Start analysis';
   button('export').disabled = busy || session?.status !== 'complete';
+  showDecisionStep(
+    aborter && operationPhase === 'analysis'
+      ? 'analyzing'
+      : session?.status === 'complete' && !active
+        ? session.findings.length
+          ? 'complete'
+          : 'empty'
+        : 'review',
+  );
+  button('return-to-tab').hidden = !providerReady || !targetTabId || !!active;
   button('review-recording').disabled =
     busy || !session || session.status === 'recording';
   button('copy-diagnostics').disabled = busy || !session;
@@ -338,6 +351,34 @@ function updateButtons(): void {
   else button('start').title = '';
   sessionsSelect.disabled = busy || !!active;
   input('diagnostics').disabled = busy || !!active;
+}
+/** Findings lead once they exist; before that the transfer review does. */
+function showDecisionStep(step: DecisionStep): void {
+  const panel = document.querySelector('.sessions-panel');
+  if (!(panel instanceof HTMLElement) || panel.dataset.step === step) return;
+  // Hiding the focused Start or Cancel button must not drop keyboard focus.
+  const hadFocus =
+    document.activeElement === button('analyze') ||
+    document.activeElement === button('cancel');
+  panel.dataset.step = step;
+  const copy = decisionCopy(step);
+  element('decision-eyebrow', HTMLParagraphElement).textContent = copy.eyebrow;
+  element('decision-title', HTMLHeadingElement).textContent = copy.title;
+  element('decision-text', HTMLParagraphElement).textContent = copy.text;
+  for (const node of panel.querySelectorAll<HTMLElement>('.decision-before'))
+    node.hidden = step !== 'review';
+  button('analyze').hidden = step !== 'review';
+  // The download is the main action of a finished session.
+  const complete = step === 'complete' || step === 'empty';
+  button('export').className = complete
+    ? 'ac-primary ac-primary--large'
+    : 'ac-secondary';
+  element('export-face', HTMLSpanElement).className = complete ? 'ac-face' : '';
+  const record = element('transfer-record', HTMLDetailsElement);
+  record.open = !complete;
+  const summary = record.querySelector('summary');
+  if (summary) summary.hidden = !complete;
+  if (hadFocus) element('decision-title', HTMLHeadingElement).focus();
 }
 async function saveKey(): Promise<void> {
   await requireIdleSettings();
@@ -492,7 +533,7 @@ async function readiness(): Promise<void> {
     await refreshProviderStatus();
     element('connection-settings', HTMLDetailsElement).open = false;
     notice(
-      'AI connection verified. Start recording will check your microphone, tab, and storage automatically.',
+      'AI connection verified. Go back to your app and select Start recording.',
     );
   } finally {
     aborter = undefined;
@@ -610,7 +651,7 @@ async function refresh(): Promise<void> {
         : sessionsSelect.value || selected?.id);
     const options = sessions.map((session) => ({
       id: session.id,
-      label: `${new Date(session.createdAt).toLocaleString()} · ${session.notes.project || 'Untitled'} · ${session.status}`,
+      label: `${new Date(session.createdAt).toLocaleString()} · ${sessionTitle(session.notes.project, session.url)} · ${session.status}`,
     }));
     const signature = JSON.stringify(options);
     if (signature !== sessionOptions) {
@@ -841,6 +882,11 @@ async function renderResults(
     p.textContent =
       'No findings generated. This does not establish that the app has no issues.';
     results.append(p);
+  }
+  if (session.findings.length) {
+    const heading = document.createElement('h2');
+    heading.textContent = `${session.findings.length} ${session.findings.length === 1 ? 'finding' : 'findings'}`;
+    results.append(heading);
   }
   for (const issue of sanitize(session.findings, [key]).value) {
     const article = document.createElement('article');
@@ -1205,6 +1251,20 @@ button('cancel').onclick = () => {
       type: 'cancel-start',
       requestId: startingRequestId,
     }).catch((error: unknown) => notice(errorMessage(error), true));
+};
+button('return-to-tab').onclick = () => {
+  if (!targetTabId) return;
+  void chrome.tabs
+    .update(targetTabId, { active: true })
+    .then(async (tab) => {
+      if (tab) await chrome.windows.update(tab.windowId, { focused: true });
+    })
+    .catch(() =>
+      notice(
+        'The tab of your app is closed. Open it and select the Annotation Cast toolbar button.',
+        true,
+      ),
+    );
 };
 button('export').onclick = () => {
   const session = chosenSession();

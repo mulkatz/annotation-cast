@@ -360,7 +360,42 @@ meter {
   overflow-wrap: anywhere;
 }
 
-/* Results below the transfer review. */
+/* A finished session leads with its findings; the transfer record follows. */
+.transfer-main {
+  min-width: 0;
+}
+.transfer-record {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--ac-ink);
+}
+.transfer-record > summary {
+  padding: 14px 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+:is([data-step='complete'], [data-step='empty']) .transfer-record {
+  margin-top: 24px;
+  border-top: 1px solid var(--ac-soft-line);
+}
+:is([data-step='complete'], [data-step='empty']) .decision-rail {
+  position: sticky;
+  top: 16px;
+}
+:is([data-step='complete'], [data-step='empty']) .decision-blocker {
+  display: none;
+}
+.return-to-tab {
+  width: min(100%, 320px);
+  margin: 0 0 18px;
+}
+#results h2 {
+  margin: 0 0 14px;
+}
+#results h2 + article {
+  margin-top: 0;
+}
 #results article {
   margin-top: 24px;
   padding-top: 24px;
@@ -720,7 +755,8 @@ body.compact .record-layout {
   min-height: 0;
   padding: 0;
 }
-.decision-actions > .ac-primary {
+.decision-actions > .ac-primary,
+.decision-secondary > .ac-primary {
   width: 100%;
   margin-bottom: 10px;
 }
@@ -800,6 +836,17 @@ body.compact .record-layout {
   }
   .decision-rail {
     margin-top: 24px;
+  }
+  /* The download stays above a long list of findings. */
+  :is([data-step='complete'], [data-step='empty']) .transfer-layout {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  :is([data-step='complete'], [data-step='empty']) .decision-rail {
+    position: static;
+    order: -1;
+    margin-top: 0;
   }
   .transfer-payload > li {
     grid-template-columns: 24px minmax(0, 1fr);
