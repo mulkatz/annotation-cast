@@ -203,6 +203,16 @@ try {
       dpr: devicePixelRatio,
     }));
   };
+  stage = 'unattached-controls';
+  // The panel waits for its first state; a failed first read must stay visible.
+  const unattached = await context.newPage();
+  await unattached.goto(`chrome-extension://${id}/session.html`);
+  await unattached
+    .locator('#session-error')
+    .filter({ hasText: 'Open Annotation Cast from the toolbar' })
+    .waitFor();
+  await unattached.close();
+  await page.bringToFront();
   stage = 'first-run';
   assert.equal(await frame.locator('input[type="password"]').count(), 0);
   await scan(frame, 'first-run');

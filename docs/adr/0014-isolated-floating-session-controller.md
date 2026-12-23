@@ -61,3 +61,12 @@ page, the frame ignores taps in its own text fields: they hold typed notes, not
 the tested app. A frame rectangle moves focus to the page overlay so Escape
 cancels it. Entering the frame clears the page's stale pointer position (a gap,
 not a wrong point); the dock shows drawing and gap hints.
+
+## Amendment — 2026-12-23: dock placement and immediate drawing
+
+The dock starts at the bottom center instead of the panel's top-right corner, where
+it covered navigation and cart controls of the tested page. A position the user
+chose is kept for panel and dock; otherwise none is stored. A drag that starts
+before the rectangle overlay accepts input is taken over instead of reaching the
+page, where it selected text and lost the marker. The frame shows nothing until its
+first state arrives, so a reloaded dock never flashes the setup panel.

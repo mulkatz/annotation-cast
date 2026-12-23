@@ -43,6 +43,9 @@ function text(id: string, value: string): void {
 }
 
 function showError(message: string, focus = false): void {
+  // The panel stays hidden until its first state arrives, so a reloaded dock never
+  // flashes the setup view. A failed first read must still be visible.
+  if (message && !state) element('session-panel', HTMLElement).hidden = false;
   const error = element('session-error', HTMLDivElement);
   text('session-error-text', message);
   error.hidden = !message;
@@ -470,7 +473,7 @@ for (const id of ['session-move', 'session-live-move', 'dock-move']) {
       void action({
         kind: 'present',
         presentation: state?.presentation ?? 'panel',
-        position: { x: 100000, y: 0 },
+        position: null,
       });
     }
   });

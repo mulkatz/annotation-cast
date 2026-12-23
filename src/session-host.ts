@@ -18,14 +18,16 @@ export function installSessionHost(): {
   let frame: HTMLIFrameElement | undefined;
   let token = '';
   let presentation: 'panel' | 'dock' | 'hidden' = 'hidden';
+  /** Set only once the user moves the controls; null follows the default placement. */
   let position: { x: number; y: number } | null = null;
+  let placed = { x: 0, y: 0 };
   let previousFocus: Element | null = null;
   let attention = false;
 
   const property = (name: string, value: string) =>
     host?.style.setProperty(name, value, 'important');
-  function layout(): { x: number; y: number } | null {
-    if (!host) return position;
+  function layout(): void {
+    if (!host) return;
     const viewport = visualViewport;
     const width = viewport?.width ?? innerWidth;
     const height = viewport?.height ?? innerHeight;
@@ -48,15 +50,30 @@ export function installSessionHost(): {
     );
     const right = left + width - panelWidth - inset - size.shadow;
     const bottom = top + height - panelHeight - inset - size.shadow;
-    const initial = position ?? { x: right, y: top + inset };
-    position = {
+    // Page headers hold the controls people test most, so the dock starts at the
+    // bottom center, above room for its status line: its buttons never jump.
+    const initial =
+      position ??
+      (dock
+        ? {
+            x: left + (width - panelWidth) / 2,
+            y:
+              top +
+              height -
+              size.height -
+              DOCK_STATUS_HEIGHT -
+              inset -
+              size.shadow,
+          }
+        : { x: right, y: top + inset });
+    placed = {
       x: Math.max(left + inset, Math.min(initial.x, right)),
       y: Math.max(top + inset, Math.min(initial.y, bottom)),
     };
     property('width', `${panelWidth}px`);
     property('height', `${panelHeight}px`);
-    property('left', `${position.x}px`);
-    property('top', `${position.y}px`);
+    property('left', `${placed.x}px`);
+    property('top', `${placed.y}px`);
     property('display', presentation === 'hidden' ? 'none' : 'block');
     frame?.style.setProperty(
       'border',
@@ -68,7 +85,8 @@ export function installSessionHost(): {
       `${size.shadow}px ${size.shadow}px 0 ${size.contour}`,
       'important',
     );
-    return position;
+    // A chosen position is stored as shown, so later moves start from what is visible.
+    if (position) position = placed;
   }
   function restoreFocus(): void {
     if (previousFocus instanceof HTMLElement && previousFocus.isConnected)
@@ -128,8 +146,8 @@ export function installSessionHost(): {
         break;
       }
       case 'session-move':
-        if (position)
-          position = { x: position.x + message.dx, y: position.y + message.dy };
+        if (host)
+          position = { x: placed.x + message.dx, y: placed.y + message.dy };
         layout();
         break;
       case 'session-fit':
