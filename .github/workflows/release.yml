@@ -1,0 +1,37 @@
+name: release
+# Builds the package for a version tag and prepares a draft. Publishing stays manual.
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: check that tag, package and manifest agree
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          test "$version" = "$(jq -r .version package.json)"
+          test "$version" = "$(jq -r .version public/manifest.json)"
+      - run: npm ci
+      - run: npm run package
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: .local/annotation-cast-*.zip
+      - name: create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh release create "$GITHUB_REF_NAME" .local/annotation-cast-*.zip
+          --draft --verify-tag --title "Annotation Cast ${GITHUB_REF_NAME#v}"
+          --notes "See the [changelog](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/CHANGELOG.md)."
