@@ -42,22 +42,22 @@
     "fixtures:quality": "node scripts/quality-fixtures.mjs"
   },
   "dependencies": {
-    "@zip.js/zip.js": "^2.8.7",
+    "@zip.js/zip.js": "^2.28.0",
     "zod": "^4.1.12"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.14.0",
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^9.38.0",
-    "@types/chrome": "^0.1.24",
+    "@types/chrome": "^0.3.10",
     "@types/node": "^22.18.12",
     "esbuild": "^0.28.2",
     "eslint": "^9.38.0",
-    "fake-indexeddb": "^6.2.4",
+    "fake-indexeddb": "^6.2.9",
     "globals": "^16.4.0",
-    "playwright": "^1.56.0",
-    "prettier": "^3.6.2",
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.46.1",
-    "vitest": "^5.0.5"
+    "vitest": "^5.1.2"
   }
 }
