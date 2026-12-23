@@ -7,42 +7,11 @@ Annotation Cast turns a narrated browser test into an illustrated report with
 source statements, screenshots, timestamps, and structured findings.
 Audience: makers using coding agents. Personal OpenRouter key required.
 
-## Store listing draft
+## Store listing
 
-**Name:** Annotation Cast
-
-**Short description:** Record narrated web app tests and export evidence-backed findings.
-
-Test your web app naturally. Describe what needs attention, mark a point or a
-region, and export an illustrated report for your coding agent. Record one tab
-and your microphone; keep source statements and screenshots alongside findings.
-
-Recordings stay local until you explicitly start analysis. Analysis sends audio,
-selected images, and sanitized context directly to OpenRouter and its providers.
-Bring your own OpenRouter key; connection checks and analysis may incur charges.
-Audio and images are not automatically anonymized. AI findings need review.
-
-No account, Annotation Cast backend, or automatic code changes. Sessions remain
-local until deleted. Capture lasts up to 30 minutes and excludes tab audio.
-
-## Permissions and disclosures
-
-- activeTab, tabCapture, scripting: capture the explicitly selected page and markers.
-- offscreen: continue media recording while controls are closed.
-- storage, unlimitedStorage: settings and local session evidence, including media.
-- OpenRouter host access: explicit connection verification and analysis requests.
-- Optional site access: restore page context after navigation.
-- Optional debugger: console and network metadata; no bodies or authentication headers.
-
-Complete dashboard privacy disclosures against actual behavior, including audio,
-page content, URLs, selected text, and optional diagnostics. Do not describe all
-processing as local or claim complete anonymization. Add the published privacy
-URL only after the site is deployed. Supply store screenshots of the final UI,
-a reviewer walkthrough, and required publisher/account details before submission.
-
-Official references checked November 10, 2026:
-[Store policies](https://developer.chrome.com/docs/webstore/program-policies/policies),
-[privacy fields](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy).
+Listing text, permission justifications, data disclosures, images, and the submission
+checklist live in [Chrome Web Store submission](../chrome-web-store.md). Do not describe
+all processing as local or claim complete anonymization anywhere.
 
 ## Pilot and launch
 

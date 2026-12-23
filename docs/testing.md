@@ -562,3 +562,8 @@ provider requests (reported 0.037 and 0.038 USD). Both reports contained all eig
 bugs and did not report the intentionally sold-out product. The debugger permission was
 granted in a test copy of the manifest, so its native prompt was not covered. Hardware
 microphones and human speech were not tested.
+
+The marker suite runs on a plain `http://` page that is not localhost, like an app on a
+local network. Chrome withholds `crypto.randomUUID` there; before December 23, 2026 every
+marker and click on such pages was lost. `scripts/create-store-assets.mjs` exercises the same
+condition end to end, from capture to ZIP.
