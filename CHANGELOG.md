@@ -26,6 +26,7 @@ First public preview, prepared as version 0.1.0.
 - Marks and clicks are recorded on plain `http://` pages outside localhost, such as a
   development server on the local network.
 - The Home key returns the recording dock to its default place without losing keyboard focus.
+- Console messages that contain `\|` no longer break the diagnostics table in `report.md`.
 - Keyboard order matches the visible order in narrow windows.
 
 [Unreleased]: https://github.com/mulkatz/annotation-cast/commits/main

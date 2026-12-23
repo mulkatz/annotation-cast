@@ -76,9 +76,16 @@ function code(value: string | number): string {
   const pad = text.startsWith('`') || text.endsWith('`') ? ' ' : '';
   return `${fence}${pad}${text}${pad}${fence}`;
 }
-/** Table cells: GFM splits on any unescaped pipe, even inside code spans. */
+/**
+ * GFM splits table cells on any unescaped pipe, even inside code spans, and pairs
+ * backslashes first. Doubling the ones before a pipe keeps the row intact; the exact
+ * value stays in findings.json.
+ */
+function cellPipes(markdown: string): string {
+  return markdown.replace(/(\\*)\|/g, '$1$1\\|');
+}
 function cell(value: string | number): string {
-  return code(value).replace(/\|/g, '\\|');
+  return cellPipes(code(value));
 }
 /** Fenced block keeps verbatim user text exact and inert. */
 function block(raw: string, info = 'text'): string {
@@ -415,7 +422,7 @@ export function renderAgentMarkdown(model: ReportModel): string {
       '| --- | --- | --- |',
       ...model.diagnostics.items.map(
         (item) =>
-          `| ${cell(item.id)} | ${clock(item.timeMs)} (${Math.round(item.timeMs)} ms) | ${diagnosticSummary(item).replace(/\|/g, '\\|')} |`,
+          `| ${cell(item.id)} | ${clock(item.timeMs)} (${Math.round(item.timeMs)} ms) | ${cellPipes(diagnosticSummary(item))} |`,
       ),
       '',
     );
