@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Trailhead Supply</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/">Trailhead Supply</a>
+      <nav>
+        <a href="#products">Shop</a>
+        <button id="size-guide-open" class="link-button" type="button">
+          Size guide
+        </button>
+        <span id="cart-badge" class="badge">Cart (0)</span>
+      </nav>
+    </header>
+
+    <p id="promo" class="promo">Free shiping on orders over $50</p>
+
+    <main class="layout">
+      <section id="products" aria-label="Products">
+        <h1>Gear for the weekend</h1>
+        <div class="grid">
+          <article class="card" data-id="daypack">
+            <div class="thumb thumb-green"></div>
+            <h2 class="name">Ridge Daypack 20L</h2>
+            <p class="price">$49.90</p>
+            <button class="add" type="button" data-id="daypack">
+              Add to cart
+            </button>
+          </article>
+
+          <article class="card" data-id="bottle">
+            <div class="thumb thumb-blue"></div>
+            <h2 class="name">Insulated Trail Bottle</h2>
+            <p class="price">
+              <s class="was">$29.00</s>
+              <span id="bottle-price" class="sale">$24.50</span>
+            </p>
+            <button class="add" type="button" data-id="bottle">
+              Add to cart
+            </button>
+          </article>
+
+          <article class="card" data-id="jacket">
+            <div class="thumb thumb-orange"></div>
+            <h2 id="jacket-name" class="name">
+              Ultralight&nbsp;Waterproof&nbsp;Hiking&nbsp;Jacket&nbsp;with&nbsp;Taped&nbsp;Seams
+            </h2>
+            <p class="price">$129.00</p>
+            <button class="add" type="button" data-id="jacket">
+              Add to cart
+            </button>
+          </article>
+
+          <article class="card sold-out" data-id="stove">
+            <div class="thumb thumb-grey"></div>
+            <h2 class="name">Camp Stove Mini</h2>
+            <p class="price">$39.00</p>
+            <button class="add" type="button" data-id="stove" disabled>
+              Sold out
+            </button>
+          </article>
+        </div>
+      </section>
+
+      <aside class="cart" aria-labelledby="cart-title">
+        <h2 id="cart-title">Your cart</h2>
+        <ul id="cart-items"></ul>
+        <p id="cart-empty">Your cart is empty.</p>
+        <p class="subtotal">Subtotal <strong id="subtotal">$0.00</strong></p>
+      </aside>
+    </main>
+
+    <footer class="footer">
+      <form id="newsletter">
+        <label for="newsletter-email">Get trail tips by email</label>
+        <input
+          id="newsletter-email"
+          type="email"
+          placeholder="you@example.com"
+          required
+        />
+        <button type="submit">Subscribe</button>
+        <p id="newsletter-status" role="status"></p>
+      </form>
+    </footer>
+
+    <div id="size-guide" class="dialog" hidden>
+      <div
+        class="dialog-panel"
+        role="dialog"
+        aria-labelledby="size-guide-title"
+      >
+        <div class="dialog-head">
+          <h2 id="size-guide-title">Size guide</h2>
+          <button id="size-guide-close" type="button" aria-label="Close">
+            &times;
+          </button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Size</th>
+              <th>Chest (cm)</th>
+              <th>Waist (cm)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>S</td>
+              <td>88–96</td>
+              <td>76–84</td>
+            </tr>
+            <tr>
+              <td>M</td>
+              <td>96–104</td>
+              <td>84–92</td>
+            </tr>
+            <tr>
+              <td>L</td>
+              <td>104–112</td>
+              <td>92–100</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="dialog-glass"></div>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>

@@ -135,6 +135,10 @@ Tests never call a paid provider unless you opt in explicitly. Start with
 [contributing](CONTRIBUTING.md) and the [architecture overview](docs/architecture.md); all
 other documents are listed in [docs](docs/README.md).
 
+[`testbed/`](testbed/README.md) is a synthetic shop with eight seeded bugs and an answer key.
+Record it, let an agent score the export, and let another agent fix the shop from the report;
+`npm run testbed:check` counts the fixed bugs in a real browser.
+
 Questions, bugs and ideas are welcome in
 [issues](https://github.com/mulkatz/annotation-cast/issues). Please report security problems
 [privately](SECURITY.md).

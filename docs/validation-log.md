@@ -285,7 +285,7 @@ Pages without script access still depend on natural repaints.
 
 ## Testbed and live runs — December 23, 2026
 
-The seeded testbed shop (branch `feat/testbed`) was recorded twice through the real
+The seeded testbed shop ([`testbed/`](../testbed/README.md)) was recorded twice through the real
 toolbar, panel, settings, tab capture, markers, diagnostics, analysis and ZIP download,
 with synthesized German and English narration as the microphone input. Each run used four
 provider requests (reported 0.037 and 0.038 USD). Both reports contained all eight seeded

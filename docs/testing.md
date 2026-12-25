@@ -218,6 +218,14 @@ score delayed observations, corrections, repeated issues, hover-state associatio
 false findings, permissions, diagnostic interruptions, and export evidence. Automated
 synthetic media checks do not establish subjective finding quality or every platform.
 
+## Report quality testbed
+
+[`testbed/`](../testbed/README.md) measures report quality against a known answer key:
+a synthetic shop with eight seeded bugs, a narration script, an evaluation prompt, and
+`npm run testbed:check`, which checks each bug in Chromium. Run it with
+`--expect-bugs` on the original shop (all present) and with `--dir <copy>` on a copy
+an agent patched from the report (exit 0 at 8/8).
+
 ## Manual acceptance walkthrough
 
 Use a synthetic app and a short reference narration before testing real data.

@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "app": "Trailhead Supply testbed",
+  "note": "Answer key for evaluating an Annotation Cast export. Never give this file to the agent that fixes the testbed.",
+  "bugs": [
+    {
+      "id": "TB-01",
+      "category": "copy",
+      "title": "Typo in the promo banner",
+      "observable": "The banner under the header reads \"Free shiping on orders over $50\".",
+      "expected": "\"Free shipping on orders over $50\".",
+      "location": "#promo in testbed/shop/index.html",
+      "evidence": "Selected text or rectangle marker on the banner; narration names the typo."
+    },
+    {
+      "id": "TB-02",
+      "category": "layout",
+      "title": "Long product name overflows its card",
+      "observable": "The jacket name runs out of its card into the neighbouring card or page edge.",
+      "expected": "The name wraps or truncates inside its card.",
+      "location": "#jacket-name (non-breaking spaces) and .name styles",
+      "evidence": "Rectangle marker around the jacket card; element box wider than the card."
+    },
+    {
+      "id": "TB-03",
+      "category": "accessibility",
+      "title": "Sale price is barely readable",
+      "observable": "The bottle's sale price $24.50 is light grey on white.",
+      "expected": "Clearly readable text. The check counts 3:1 as fixed and reports whether WCAG AA 4.5:1 is met.",
+      "location": ".sale color in testbed/shop/style.css",
+      "evidence": "Point marker on the price; captured color style of #bottle-price."
+    },
+    {
+      "id": "TB-04",
+      "category": "state",
+      "title": "Cart badge does not update after adding items",
+      "observable": "After Add to cart, the header still shows \"Cart (0)\" while the cart lists the item. It also stays stale after a quantity change, which the script does not narrate.",
+      "expected": "The badge shows the number of items in the cart.",
+      "location": "addToCart in testbed/shop/app.js does not call updateBadge",
+      "evidence": "Point marker on the badge after adding an item."
+    },
+    {
+      "id": "TB-05",
+      "category": "logic",
+      "title": "Subtotal ignores the quantity",
+      "observable": "With quantity 2 of the daypack, the subtotal stays $49.90.",
+      "expected": "Subtotal is price times quantity summed over lines ($99.80).",
+      "location": "subtotal in testbed/shop/app.js",
+      "evidence": "Marker on the subtotal after changing the quantity; narration states the expected value."
+    },
+    {
+      "id": "TB-06",
+      "category": "error",
+      "title": "Remove does nothing and throws",
+      "observable": "Clicking Remove leaves the item in the cart. The console shows \"TypeError: cart.remove is not a function\".",
+      "expected": "The line disappears and the badge and subtotal update.",
+      "location": "remove click handler in testbed/shop/app.js",
+      "evidence": "Point marker on Remove; console diagnostic when diagnostics are enabled."
+    },
+    {
+      "id": "TB-07",
+      "category": "network",
+      "title": "Newsletter claims success although the request fails",
+      "observable": "Subscribe shows \"Thanks! You are subscribed.\" while POST /api/subscribe answers 404.",
+      "expected": "The form posts to /api/newsletter, the documented endpoint, and shows success only for a successful response, otherwise an error message.",
+      "location": "newsletter submit handler in testbed/shop/app.js; endpoint contract in testbed/server.mjs",
+      "evidence": "Point marker on the status text; network diagnostic with status 404 when diagnostics are enabled."
+    },
+    {
+      "id": "TB-08",
+      "category": "interaction",
+      "title": "Size guide cannot be closed",
+      "observable": "The × button in the size guide dialog does not react; the dialog stays open.",
+      "expected": "Clicking × closes the dialog.",
+      "location": ".dialog-glass covers the panel in testbed/shop/index.html and style.css",
+      "evidence": "Point marker on the × button. The marker's element at that point is a transparent overlay div without id or label, not the button."
+    }
+  ],
+  "notBugs": [
+    {
+      "id": "TB-N1",
+      "title": "Sold-out stove is greyed out with a disabled button",
+      "reason": "Intended. The narration script says so explicitly. A finding that reports it as a defect is a false positive."
+    }
+  ]
+}

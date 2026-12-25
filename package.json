@@ -32,6 +32,8 @@
     "test:live": "node scripts/user-acceptance-test.mjs",
     "test:lifecycle": "node scripts/lifecycle-test.mjs",
     "test:soak-export": "node scripts/soak-export-test.mjs",
+    "testbed": "node testbed/server.mjs",
+    "testbed:check": "node scripts/testbed-check.mjs",
     "package": "npm run verify && node scripts/package-extension.mjs",
     "secrets": "node scripts/scan-secrets.mjs",
     "verify": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build && npm run secrets",

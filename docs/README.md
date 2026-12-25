@@ -17,6 +17,7 @@
 
 - [Contributing](../CONTRIBUTING.md): set up, checks and pull requests
 - [Testing](testing.md): every suite and what it covers
+- [Testbed](../testbed/README.md): a sample shop with eight seeded bugs and an answer key
 - [Validation log](validation-log.md): dated results and their limits
 - [Interface quality](ui-quality.md) and [output quality](quality-evaluation.md)
 - [Walkthrough](walkthrough.md): try the extension with a sample page and blocked providers
