@@ -328,6 +328,30 @@ try {
   );
   assert.equal(await app.locator('#readiness').isEnabled(), true);
   assert.equal(await app.locator('#start').isDisabled(), true);
+  // Canceling is a choice, not a failed recording setup.
+  assert.match(
+    await app.locator('#notice').innerText(),
+    /^Connection check canceled/,
+  );
+  assert.equal(await app.locator('#operation-error').isVisible(), false);
+  // A failed check gives one message with advice for the connection.
+  await app.evaluate(() => {
+    const pendingFetch = globalThis.fetch;
+    globalThis.fetch = async (input, init) =>
+      String(input instanceof Request ? input.url : input).startsWith(
+        'https://openrouter.ai/',
+      )
+        ? new Response('{}', { status: 401 })
+        : pendingFetch(input, init);
+  });
+  await app.locator('#readiness').click();
+  await app.locator('#operation-error').waitFor();
+  const connectionError = await app.locator('#operation-error').innerText();
+  assert.match(connectionError, /^Connection check did not complete/);
+  assert.match(connectionError, /API key/);
+  assert.doesNotMatch(connectionError, /microphone|Recording setup/i);
+  assert.equal(await app.locator('#notice').isVisible(), false);
+  await scan(app, 'verification-failed');
   await scan(app, 'verification-canceled');
 
   // Validate synthetic records through the production schema/storage boundary.
@@ -339,13 +363,16 @@ try {
         import { saveSession } from './src/core/store.ts';
         import { MODELS, SessionSchema } from './src/core/schema.ts';
         globalThis.seedUiSession = async (tabId, status) => {
-          const id = status === 'complete' ? 'synthetic-complete' : 'synthetic-active';
+          const id = status === 'recording' ? 'synthetic-active' : 'synthetic-' + status;
+          const media = status !== 'recording';
           const now = Date.now();
           await saveSession(SessionSchema.parse({
             schemaVersion: 1, id, tabId, createdAt: now, startedAt: now, duration: 0,
             url: 'https://example.test/synthetic',
             notes: { project: 'Synthetic ' + status, objective: '', environment: '', reference: '' },
-            status, diagnostics: false, models: MODELS, audio: [], transcript: [], frames: [],
+            status, diagnostics: false, models: MODELS, transcript: [],
+            audio: media ? [{ id: 'audio-1', path: 'audio/1.webm', start: 0, end: 1000 }] : [],
+            frames: media ? [{ id: 'frame-1', time: 60000, path: 'screenshots/frame-1.jpg', eventIds: [] }] : [],
             findings: status === 'complete' ? [{ id: 'issue-1', title: 'Synthetic previous finding', description: 'Synthetic observation without visual evidence.', start: 0, end: 0, page: 'https://example.test/synthetic', evidenceIds: [], quoteIds: [], hypotheses: [], expectedBehavior: null, reproduction: [], association: 'incomplete' }] : [],
             completedSegments: [], completedBatches: [], error: '', recordingPath: id + '/recording.webm', sanitization: {}
           }));
@@ -403,6 +430,11 @@ try {
   await app
     .getByRole('heading', { name: 'Synthetic previous finding' })
     .waitFor();
+  assert.equal(
+    await app.locator('#operation-error').isVisible(),
+    false,
+    'A failed connection check must not follow the user to a saved session.',
+  );
   await scan(app, 'requested-older-session');
   // Transfer review: chapters, decision rail and expanded disclosures.
   // A finished session leads with findings and the download, not with consent.
@@ -466,6 +498,34 @@ try {
     );
     assert.equal(await nextAfterRefresh(), order, `Tab order at ${width}px.`);
   }
+  // A workspace closed during analysis explains itself; a running one does not
+  // offer a second start.
+  await app.evaluate(fixtureBundle.outputFiles[0].text);
+  await app.evaluate((id) => globalThis.seedUiSession(id, 'processing'), tabId);
+  await app.goto(
+    `${extensionOrigin}/app.html?session=synthetic-processing#sessions`,
+  );
+  await idle(app);
+  const decisionTitle = (title) =>
+    app.locator('#decision-title').filter({ hasText: title }).waitFor();
+  await decisionTitle('Analysis was interrupted');
+  await app.waitForFunction(
+    () => !document.querySelector('#transfer-consent').disabled,
+  );
+  await scan(app, 'analysis-interrupted');
+  const otherTab = await context.newPage();
+  await otherTab.goto(`${extensionOrigin}/app.html#record`);
+  await otherTab.evaluate(() => {
+    void navigator.locks.request(
+      'annotation-cast-session-synthetic-processing',
+      () => new Promise(() => undefined),
+    );
+  });
+  await decisionTitle('Analysis is running in another tab');
+  assert.equal(await app.locator('#analyze').isVisible(), false);
+  await scan(app, 'analysis-elsewhere');
+  await otherTab.close();
+  await decisionTitle('Analysis was interrupted');
   await app.goto(
     `${extensionOrigin}/app.html?session=synthetic-missing#sessions`,
   );

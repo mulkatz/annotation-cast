@@ -549,7 +549,7 @@ function markerHtml(marker: ReportMarker): string {
 ${rows ? `<p class="meta">Elements under the marker (search aids, not confirmed source locations):</p><table><caption class="sr-only">Elements under the marker</caption><thead><tr><th>Selector</th><th>Visible label</th><th>Box and measured geometry</th><th>Styles</th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="meta">No page elements were captured.</p>'}
 </details>`;
 }
-const plainProvenance: Record<ReportImage['provenance'], string> = {
+export const plainProvenance: Record<ReportImage['provenance'], string> = {
   'model-cited': 'The AI used this screenshot as evidence',
   'marker-frame': 'Taken when the marker was set; the AI did not check it',
   'marker-context':

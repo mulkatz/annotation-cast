@@ -375,15 +375,18 @@ meter {
   font-weight: 600;
   cursor: pointer;
 }
-:is([data-step='complete'], [data-step='empty']) .transfer-record {
+:is([data-step='complete'], [data-step='empty'], [data-step='silent'])
+  .transfer-record {
   margin-top: 24px;
   border-top: 1px solid var(--ac-soft-line);
 }
-:is([data-step='complete'], [data-step='empty']) .decision-rail {
+:is([data-step='complete'], [data-step='empty'], [data-step='silent'])
+  .decision-rail {
   position: sticky;
   top: 16px;
 }
-:is([data-step='complete'], [data-step='empty']) .decision-blocker {
+:is([data-step='complete'], [data-step='empty'], [data-step='silent'])
+  .decision-blocker {
   display: none;
 }
 .return-to-tab {
@@ -422,6 +425,35 @@ meter {
   max-width: 100%;
   margin: 8px 8px 0 0;
   border: 1px solid var(--ac-soft-line);
+}
+#results blockquote,
+.handoff blockquote {
+  margin: 10px 0;
+  padding: 8px 12px;
+  border-left: 4px solid var(--ac-ink);
+  background: var(--ac-surface-alt);
+  font-size: 14px;
+  line-height: 1.45;
+}
+#results details {
+  margin: 8px 0;
+}
+#results summary {
+  padding: 6px 0;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.handoff {
+  margin: 12px 0;
+  background: var(--ac-surface);
+  padding: 12px;
+  border: 1px solid var(--ac-ink);
+  border-radius: var(--ac-corner);
+  font-size: 14px;
+}
+.handoff p {
+  margin: 6px 0 0;
 }
 #results figcaption {
   font-size: 12px;
@@ -838,7 +870,8 @@ body.compact .record-layout {
     margin-top: 24px;
   }
   /* app.ts puts the rail first here: the download stays above long findings. */
-  :is([data-step='complete'], [data-step='empty']) .decision-rail {
+  :is([data-step='complete'], [data-step='empty'], [data-step='silent'])
+    .decision-rail {
     position: static;
     margin: 0 0 24px;
   }

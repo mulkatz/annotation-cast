@@ -274,7 +274,7 @@ try {
   await app.locator('#results article').nth(1).waitFor();
   await app.waitForFunction(() => !document.querySelector('#export').disabled);
   await app.waitForFunction(() =>
-    [...document.querySelectorAll('#results img')].every(
+    [...document.querySelectorAll('#results article > figure img')].every(
       (image) => image.complete && image.naturalWidth,
     ),
   );

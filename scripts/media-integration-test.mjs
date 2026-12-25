@@ -437,6 +437,23 @@ try {
   assert.deepEqual(recovered.completedBatches, ['batch-0']);
   assert.equal(recovered.failures.length, 2);
   assert.equal(await page.locator('#session-error').isVisible(), false);
+  // The download names the project and leads to the next step.
+  assert.equal(await page.locator('#handoff').isVisible(), false);
+  const download = page.waitForEvent('download');
+  await page.locator('#export').click();
+  assert.match(
+    (await download).suggestedFilename(),
+    /^annotation-cast-[a-z0-9-]+-\d{4}-\d{2}-\d{2}-\d{4}\.zip$/,
+  );
+  await page.locator('#handoff').waitFor();
+  assert.match(
+    await page.locator('#agent-prompt').innerText(),
+    /^Read `report\.md`/,
+  );
+  await page.screenshot({
+    path: '.local/media-integration/handoff.png',
+    fullPage: true,
+  });
   assert.deepEqual(uiCalls, { transcription: 1, analysis: 3 });
   assert.equal(escapedProviderRequests, 0);
   result.uiFailureRecovery = {

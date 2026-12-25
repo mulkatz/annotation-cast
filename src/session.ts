@@ -1,4 +1,5 @@
 import {
+  connectionCopy,
   SessionCommandSchema,
   SessionControlReplySchema,
   type SessionCommand,
@@ -116,6 +117,7 @@ function render(next: SessionControlState): void {
     next.phase === 'checking' || next.phase === 'starting' || busy;
   const stopped = next.phase === 'stopped' && !!next.sessionId;
   const dock = recording && next.presentation === 'dock';
+  const setup = connectionCopy(next.connection);
   const notReady = !next.providerReady && !recording && !stopped;
   element('session-panel', HTMLElement).hidden = dock;
   element('session-dock', HTMLElement).hidden = !dock;
@@ -140,7 +142,7 @@ function render(next: SessionControlState): void {
     'session-subheading',
     stopped
       ? 'Review what will leave your device before starting analysis.'
-      : 'Speak freely. Markers are optional.',
+      : 'Speak your findings. Markers are optional.',
   );
   element('session-setup', HTMLDivElement).hidden = recording || stopped;
   const notice = checking
@@ -149,10 +151,7 @@ function render(next: SessionControlState): void {
         'Speak now. Checking microphone signal, page access and local storage. No provider request.',
       ]
     : notReady
-      ? [
-          'Connect your provider before recording',
-          'Connect and verify your own OpenRouter key in Settings. Verification uses paid sample requests.',
-        ]
+      ? setup && [setup.title, setup.text]
       : undefined;
   element('session-notice', HTMLDivElement).hidden = !notice;
   text('session-notice-title', notice?.[0] ?? '');
@@ -174,7 +173,7 @@ function render(next: SessionControlState): void {
       ? 'Checking recording setup…'
       : next.providerReady
         ? 'Start recording'
-        : 'Set up connection ↗',
+        : `${setup?.button ?? 'Set up connection'} ↗`,
   );
   element('session-start-icon', HTMLSpanElement).hidden = notReady && !checking;
   button('session-stop').hidden = !recording;

@@ -61,13 +61,15 @@
         hidden
       ></div>
       <div id="setup-needed" class="ac-notice notice" hidden>
-        Connect your AI provider once, then come back to record.
-        <a class="ac-text-button" href="#settings">Set up connection</a>
+        <span id="setup-needed-text"></span>
+        <a id="setup-needed-link" class="ac-text-button" href="#settings"
+          >Set up connection</a
+        >
       </div>
       <div class="record-layout" data-panel="record">
         <section class="ac-card record-card" aria-labelledby="setup-title">
           <h2 id="setup-title">Show what happens</h2>
-          <p class="record-lead">Speak freely. Markers are optional.</p>
+          <p class="record-lead">Speak your findings. Markers are optional.</p>
           <p id="target" class="record-target">No target tab selected</p>
           <div class="record-visuals">
             <div>
@@ -248,6 +250,12 @@
               role="status"
               aria-live="polite"
             ></p>
+            <div id="handoff" class="handoff" hidden>
+              <strong>Next: hand it to your coding agent</strong>
+              <p>Unpack the ZIP into your project, then ask:</p>
+              <blockquote id="agent-prompt"></blockquote>
+              <button id="copy-prompt" class="ac-secondary">Copy prompt</button>
+            </div>
             <div
               id="session-error"
               class="ac-notice ac-notice--error decision-notice"
