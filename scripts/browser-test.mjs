@@ -965,8 +965,10 @@ try {
           height: bitmap.height,
           viewport,
           inside: [
-            sample(x + width * 0.2, y + height * 0.2),
-            sample(x + width * 0.8, y + height * 0.8),
+            // The drag above moves in fifths, and a late video frame can still show
+            // the outline at one of them. Sample between those positions.
+            sample(x + width * 0.1, y + height * 0.1),
+            sample(x + width * 0.9, y + height * 0.9),
           ],
           outside: [
             sample(x - 12, y + height / 2),
