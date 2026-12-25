@@ -334,6 +334,7 @@ try {
     /^Connection check canceled/,
   );
   assert.equal(await app.locator('#operation-error').isVisible(), false);
+  await scan(app, 'verification-canceled');
   // A failed check gives one message with advice for the connection.
   await app.evaluate(() => {
     const pendingFetch = globalThis.fetch;
@@ -352,7 +353,10 @@ try {
   assert.doesNotMatch(connectionError, /microphone|Recording setup/i);
   assert.equal(await app.locator('#notice').isVisible(), false);
   await scan(app, 'verification-failed');
-  await scan(app, 'verification-canceled');
+  // In-app navigation, without a reload, leaves the error behind.
+  await app.locator('[data-view="sessions"]').click();
+  assert.equal(await app.locator('#operation-error').isVisible(), false);
+  await app.locator('[data-view="settings"]').click();
 
   // Validate synthetic records through the production schema/storage boundary.
   // This exercises active UI presentation, not actual capture or media recovery.

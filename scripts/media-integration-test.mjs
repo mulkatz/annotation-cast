@@ -450,6 +450,16 @@ try {
     await page.locator('#agent-prompt').innerText(),
     /^Read `report\.md`/,
   );
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = () =>
+      Promise.reject(new DOMException('Synthetic denial', 'NotAllowedError'));
+  });
+  await page.locator('#copy-prompt').click();
+  await page.locator('#operation-error').waitFor();
+  assert.doesNotMatch(
+    await page.locator('#operation-error').innerText(),
+    /microphone/i,
+  );
   await page.screenshot({
     path: '.local/media-integration/handoff.png',
     fullPage: true,

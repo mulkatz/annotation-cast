@@ -94,6 +94,7 @@ function selectView(): void {
     history.replaceState(history.state, '', `#${currentView}`);
     return;
   }
+  if (currentView && currentView !== view) clearErrors();
   document.body.dataset.currentView = view;
   for (const panel of document.querySelectorAll<HTMLElement>('[data-panel]'))
     panel.hidden = panel.dataset.panel !== view;
@@ -146,6 +147,8 @@ let checkingMicrophonePermission = false;
 let startingRequestId: string | undefined;
 let detailsSignature = '';
 let aborter: AbortController | undefined;
+// Set by Cancel only: devices and replies can fail with the same error names.
+let userCanceled = false;
 window.addEventListener('beforeunload', (event) => {
   if (busy && (operationPhase === 'analysis' || operationPhase === 'export')) {
     event.preventDefault();
@@ -174,6 +177,14 @@ function notice(message: string, error = false): void {
   node.classList.toggle('error', error);
   node.classList.toggle('ac-notice--error', error);
 }
+// When the error on screen appeared; a recording started later has moved past it.
+let errorShownAt = 0;
+/** Errors belong to the view, session and attempt that caused them. */
+function clearErrors(): void {
+  element('operation-error', HTMLDivElement).hidden = true;
+  element('capture-error', HTMLDivElement).hidden = true;
+  if (element('notice', HTMLDivElement).classList.contains('error')) notice('');
+}
 function progress(message: string): void {
   element('progress', HTMLParagraphElement).textContent = message;
 }
@@ -181,6 +192,17 @@ function errorMessage(error: unknown): string {
   return error instanceof Error
     ? sanitize(error.message, [key, keyInput.value]).value
     : 'The operation could not be completed.';
+}
+async function copyText(text: string): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    // The native error would read like a denied microphone.
+    throw new OperationError(
+      'clipboard-unavailable',
+      'Chrome did not allow access to the clipboard. Click into this page and try again.',
+    );
+  }
 }
 interface RunOptions {
   phase?: Failure['phase'];
@@ -200,6 +222,7 @@ async function run(
   busy = true;
   const operationStarted = Date.now();
   operationPhase = phase;
+  userCanceled = false;
   element('operation-error', HTMLDivElement).hidden = true;
   element('capture-error', HTMLDivElement).hidden = true;
   updateButtons();
@@ -214,7 +237,7 @@ async function run(
       ? await getSession(sessionId).catch(() => undefined)
       : undefined;
     const retained = latest?.failures?.at(-1);
-    if (canceled && failure.code === 'canceled') notice(canceled);
+    if (canceled && userCanceled) notice(canceled);
     else if (
       retained &&
       retained.occurredAt >= operationStarted &&
@@ -503,6 +526,7 @@ function showOperationFailure(
   failure: Failure,
   { headline, action }: { headline: string; action: string },
 ): void {
+  errorShownAt = Date.now();
   // One message: the general notice makes room and only keeps its error state.
   notice('', true);
   const node = element('operation-error', HTMLDivElement);
@@ -715,6 +739,13 @@ async function refresh(): Promise<void> {
     active = runtimeActive.success
       ? sessions.find((session) => session.id === runtimeActive.data.id)
       : undefined;
+    if (
+      active &&
+      active.id !== previousActive &&
+      errorShownAt &&
+      active.startedAt > errorShownAt
+    )
+      clearErrors();
     // Storage can stay readable after a quota failure prevents final status writes.
     // A stale durable recording must remain deletable once the runtime has released it.
     for (const session of sessions)
@@ -1356,6 +1387,7 @@ button('analyze').onclick = () => {
   );
 };
 button('cancel').onclick = () => {
+  userCanceled = true;
   aborter?.abort();
   if (checkingRecording && startingRequestId)
     void send({
@@ -1423,7 +1455,7 @@ button('delete').onclick = () => {
 button('copy-prompt').onclick = () =>
   void run(
     async () => {
-      await navigator.clipboard.writeText(AGENT_PROMPT);
+      await copyText(AGENT_PROMPT);
       notice('Prompt copied. Paste it into your coding agent.');
     },
     { explain: failed('The prompt was not copied') },
@@ -1458,7 +1490,7 @@ button('copy-diagnostics').onclick = () => {
           }),
         ),
       };
-      await navigator.clipboard.writeText(JSON.stringify(summary, null, 2));
+      await copyText(JSON.stringify(summary, null, 2));
       notice(
         'Diagnostic summary copied. It contains error codes and processing counts, not session content.',
       );
@@ -1468,6 +1500,7 @@ button('copy-diagnostics').onclick = () => {
 };
 sessionsSelect.onchange = () => {
   requestedSession = undefined;
+  clearErrors();
   closeRecordingReview();
   selectionRevision++;
   resetSessionPresentation(Boolean(sessionsSelect.value));
@@ -1514,7 +1547,7 @@ async function initialize(): Promise<void> {
     notice(
       'Analysis complete. Review the saved findings or download the evidence ZIP.',
     );
-  else if (selected?.error)
+  else if (selected?.error && location.hash === '#sessions')
     notice(
       'This session needs attention. See its failure details in Sessions.',
       true,
