@@ -58,6 +58,7 @@ describe('background recording ownership', () => {
       frozen: false,
       autoDiscardable: true,
       groupId: -1,
+      lastAccessed: 0,
     },
     frameId: 3,
     documentId: 'session-document',

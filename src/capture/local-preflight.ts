@@ -35,6 +35,7 @@ export async function checkLocalRecording(signal: AbortSignal): Promise<void> {
     if (error instanceof Error && error.name === 'NotAllowedError')
       throw new Error(
         'Microphone access is unavailable. Open Settings, allow the microphone in the trusted extension window, then return to this page.',
+        { cause: error },
       );
     throw error;
   } finally {

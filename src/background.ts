@@ -398,7 +398,7 @@ async function cleanup(sessionId: string): Promise<void> {
   if (pendingCaptureStart?.id === sessionId) pendingCaptureStart.ended = true;
   const recording = await active();
   if (!recording || recording.id !== sessionId) return;
-  let interrupted = false;
+  let interrupted: boolean;
   try {
     const session = await getSession(sessionId);
     interrupted =
@@ -915,7 +915,7 @@ async function startFromPanel(
         )
         .catch(() => undefined);
     });
-    throw new Error(message);
+    throw new Error(message, { cause: error });
   } finally {
     if (sessionSetup?.id === setup.id) sessionSetup = undefined;
   }
