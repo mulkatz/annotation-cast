@@ -23,10 +23,13 @@ const objective = element('objective', HTMLTextAreaElement);
 const token = new URLSearchParams(location.search).get('token');
 let state: SessionControlState | undefined;
 let initialized = false;
-let busy = false;
+let busy: 'start' | 'verify' | undefined;
 let stopping = false;
 let readPending = false;
 let localError = '';
+let localTitle = '';
+let verified = false;
+let focusPending = false;
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
 let saveChain = Promise.resolve();
 let moveTimer: ReturnType<typeof setTimeout> | undefined;
@@ -43,11 +46,16 @@ function text(id: string, value: string): void {
   if (node.textContent !== value) node.textContent = value;
 }
 
-function showError(message: string, focus = false): void {
+function showError(
+  message: string,
+  focus = false,
+  title = 'Something needs attention',
+): void {
   // The panel stays hidden until its first state arrives, so a reloaded dock never
   // flashes the setup view. A failed first read must still be visible.
   if (message && !state) element('session-panel', HTMLElement).hidden = false;
   const error = element('session-error', HTMLDivElement);
+  text('session-error-title', title);
   text('session-error-text', message);
   error.hidden = !message;
   if (message && focus) error.focus({ preventScroll: false });
@@ -105,6 +113,9 @@ function timer(): void {
 function render(next: SessionControlState): void {
   const previous = state;
   state = next;
+  // Verified here or in Settings: an earlier failed check is resolved.
+  if (previous && !previous.providerReady && next.providerReady)
+    localError = '';
   if (!initialized) {
     objective.value = next.notes.objective;
     for (const id of ['project', 'environment', 'reference'] as const)
@@ -113,8 +124,12 @@ function render(next: SessionControlState): void {
     initialized = true;
   }
   const recording = !!next.recording;
+  const verifying = next.phase === 'verifying' || busy === 'verify';
   const checking =
-    next.phase === 'checking' || next.phase === 'starting' || busy;
+    verifying ||
+    next.phase === 'checking' ||
+    next.phase === 'starting' ||
+    !!busy;
   const stopped = next.phase === 'stopped' && !!next.sessionId;
   const dock = recording && next.presentation === 'dock';
   const setup = connectionCopy(next.connection);
@@ -145,14 +160,19 @@ function render(next: SessionControlState): void {
       : 'Speak your findings. Markers are optional.',
   );
   element('session-setup', HTMLDivElement).hidden = recording || stopped;
-  const notice = checking
+  const notice = verifying
     ? [
-        'Checking local recording setup…',
-        'Speak now. Checking microphone signal, page access and local storage. No provider request.',
+        'Checking your connection…',
+        'Sending two small samples to OpenRouter. This usually takes a few seconds.',
       ]
-    : notReady
-      ? setup && [setup.title, setup.text]
-      : undefined;
+    : checking
+      ? [
+          'Checking local recording setup…',
+          'Speak now. Checking microphone signal, page access and local storage. No provider request.',
+        ]
+      : notReady
+        ? setup && [setup.title, setup.text]
+        : undefined;
   element('session-notice', HTMLDivElement).hidden = !notice;
   text('session-notice-title', notice?.[0] ?? '');
   text('session-notice-text', notice?.[1] ?? '');
@@ -169,11 +189,15 @@ function render(next: SessionControlState): void {
   button('session-start').disabled = checking;
   text(
     'session-start-label',
-    checking
-      ? 'Checking recording setup…'
-      : next.providerReady
-        ? 'Start recording'
-        : `${setup?.button ?? 'Set up connection'} ↗`,
+    verifying
+      ? 'Checking connection…'
+      : checking
+        ? 'Checking recording setup…'
+        : next.providerReady
+          ? 'Start recording'
+          : next.connection === 'missing'
+            ? `${setup?.button ?? 'Set up connection'} ↗`
+            : (setup?.button ?? 'Check connection'),
   );
   element('session-start-icon', HTMLSpanElement).hidden = notReady && !checking;
   button('session-stop').hidden = !recording;
@@ -237,24 +261,49 @@ function render(next: SessionControlState): void {
   }
   text(
     'session-status',
-    checking
-      ? 'Checking local recording setup…'
-      : recording
-        ? 'Recording continues when controls are hidden or closed.'
-        : stopped
-          ? 'Saved on this device. Nothing is sent until you choose.'
-          : 'Recordings stay on this device. Review before any transfer.',
+    verifying
+      ? 'Checking your connection…'
+      : checking
+        ? 'Checking local recording setup…'
+        : recording
+          ? 'Recording continues when controls are hidden or closed.'
+          : stopped
+            ? 'Saved on this device. Nothing is sent until you choose.'
+            : verified && next.providerReady
+              ? 'Connection verified. You can start recording.'
+              : 'Recordings stay on this device. Review before any transfer.',
   );
-  showError(next.error || localError);
+  const fix = recording || checking ? undefined : next.fix;
+  const fixButton = button('session-fix');
+  fixButton.hidden = !fix;
+  if (fix)
+    text(
+      'session-fix',
+      fix === 'microphone'
+        ? 'Allow microphone ↗'
+        : 'Record without diagnostics',
+    );
+  if (next.error)
+    showError(
+      next.error,
+      false,
+      next.startFailed ? 'Recording did not start' : undefined,
+    );
+  else showError(localError, false, localTitle || undefined);
   if (previous?.presentation !== next.presentation && document.hasFocus()) {
     if (dock) button('session-expand').focus();
     else if (previous?.presentation === 'dock') button('session-stop').focus();
   }
+  restoreFocus();
   timer();
 }
-async function action(command: SessionCommand['command']): Promise<void> {
+async function action(
+  command: SessionCommand['command'],
+  title = '',
+): Promise<void> {
   try {
     localError = '';
+    localTitle = title;
     showError('');
     await request(command);
   } catch (error) {
@@ -262,7 +311,7 @@ async function action(command: SessionCommand['command']): Promise<void> {
       error instanceof Error
         ? error.message
         : 'The action failed. Reopen the controls from the extension toolbar.';
-    showError(localError, true);
+    showError(localError, true, title || undefined);
   }
 }
 function save(): void {
@@ -362,19 +411,61 @@ window.addEventListener(
 button('session-start').onclick = () => {
   if (!state || busy) return;
   if (!state.providerReady) {
-    void action({ kind: 'settings' });
+    if (state.connection === 'missing') void action({ kind: 'settings' });
+    else verify();
     return;
   }
-  clearTimeout(saveTimer);
-  const value = draft();
-  busy = true;
+  start();
+};
+/** Buttons that were disabled or hidden while focused must not strand the keyboard. */
+function restoreFocus(): void {
+  const next = button('session-start');
+  // A late reply can still show the running check; retry on the next render.
+  if (!focusPending || next.disabled) return;
+  focusPending = false;
+  if (
+    document.hasFocus() &&
+    (!document.activeElement || document.activeElement === document.body) &&
+    !next.hidden
+  )
+    next.focus();
+}
+function verify(): void {
+  if (!state) return;
+  busy = 'verify';
   render(state);
   void saveChain
-    .then(() => action({ kind: 'start', ...value }))
+    .then(() => action({ kind: 'verify' }, 'Connection not verified'))
     .finally(() => {
-      busy = false;
+      busy = undefined;
+      verified = !!state?.providerReady;
       if (state) render(state);
+      focusPending = true;
+      restoreFocus();
     });
+}
+function start(): void {
+  if (!state || busy) return;
+  clearTimeout(saveTimer);
+  const value = draft();
+  busy = 'start';
+  verified = false;
+  render(state);
+  void saveChain
+    .then(() => action({ kind: 'start', ...value }, 'Recording did not start'))
+    .finally(() => {
+      busy = undefined;
+      if (state) render(state);
+      focusPending = true;
+      restoreFocus();
+    });
+}
+button('session-fix').onclick = () => {
+  if (state?.fix === 'microphone') void action({ kind: 'microphone' });
+  else if (state?.fix === 'diagnostics') {
+    input('session-diagnostics').checked = false;
+    start();
+  }
 };
 button('session-cancel').onclick = () => void action({ kind: 'cancel' });
 function stop(): void {

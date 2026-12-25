@@ -25,13 +25,12 @@ import {
   type AnnotationRecord,
 } from './core/annotated-evidence';
 import { sanitize } from './core/sanitize';
-import { checkProvider } from './providers/openrouter';
+import { verifyConnection } from './providers/verify-connection';
 import { resolveFrameAssociations } from './core/frame-associations';
 import { keyFingerprint } from './capture/timeline';
 import {
   saveProviderSettings,
   invalidateProviderVerification,
-  storeProviderVerification,
   saveMarkerTiming,
   providerConnection,
   ProviderVerificationSchema,
@@ -314,7 +313,6 @@ function updateButtons(): void {
   button('save-key').disabled = busy || !!active;
   button('save-markers').disabled = busy || !!active;
   button('allow-microphone').disabled = busy || !!active;
-  button('allow-diagnostics').disabled = busy || !!active;
   input('shift-tap-interval').disabled = busy || !!active;
   keyInput.disabled = busy || !!active;
   button('stop').disabled = !active || stopping;
@@ -619,20 +617,12 @@ async function readiness(): Promise<void> {
   updateButtons();
   try {
     await saveKey();
-    const testedFingerprint = await keyFingerprint(key);
-    await invalidateProviderVerification(testedFingerprint);
-    providerReady = false;
+    await invalidateProviderVerification(await keyFingerprint(key));
     await refreshProviderStatus();
     notice(
       'Verifying timestamped transcription and image analysis using bundled samples…',
     );
-    await checkProvider(key, controller.signal);
-    controller.signal.throwIfAborted();
-    if (!(await storeProviderVerification(testedFingerprint)))
-      throw new OperationError(
-        'settings-changed',
-        'The API key changed in another control page. Reopen AI connection before verifying again.',
-      );
+    await verifyConnection(key, controller.signal);
     await refreshProviderStatus();
     element('connection-settings', HTMLDetailsElement).open = false;
     notice(
@@ -658,13 +648,6 @@ async function checkRecordingSetup(signal: AbortSignal): Promise<void> {
   if (!targetTabId)
     throw new Error(
       'Select the web app with the Annotation Cast toolbar button first.',
-    );
-  if (
-    input('diagnostics').checked &&
-    !(await chrome.permissions.request({ permissions: ['debugger'] }))
-  )
-    throw new Error(
-      'Diagnostics permission was declined. Disable diagnostics or allow access.',
     );
   signal.throwIfAborted();
   notice('Checking microphone, selected tab, and local storage…');
@@ -1236,6 +1219,7 @@ button('allow-microphone').onclick = () =>
           HTMLParagraphElement,
         ).textContent =
           'Microphone access allowed. Return to your page and reopen Annotation Cast to record.';
+        await send({ target: 'background', type: 'microphone-allowed' });
         notice(
           'Microphone access allowed. Return to the floating session panel to start recording.',
         );
@@ -1248,20 +1232,6 @@ button('allow-microphone').onclick = () =>
       explain: failed('Microphone access was not confirmed'),
       canceled: 'Microphone request canceled.',
     },
-  );
-button('allow-diagnostics').onclick = () =>
-  void run(
-    async () => {
-      await requireIdleSettings();
-      if (!(await chrome.permissions.request({ permissions: ['debugger'] })))
-        throw new Error(
-          'Diagnostics permission was declined. Keep diagnostics off or allow access.',
-        );
-      notice(
-        'Optional diagnostics permission allowed. Turn on “Record console messages and network requests” before you record.',
-      );
-    },
-    { explain: failed('Diagnostics are not available') },
   );
 button('start').onclick = () =>
   void run(
@@ -1574,6 +1544,12 @@ async function initialize(): Promise<void> {
       'A recording is already active in another tab. These controls refer to that recording. Stop remains available here.',
   };
   const fallbackMessage = controlError ? fallbackCopy[controlError] : undefined;
+  if (new URLSearchParams(location.search).get('fix') === 'microphone') {
+    element('microphone-access', HTMLDetailsElement).open = true;
+    button('allow-microphone').scrollIntoView({ block: 'center' });
+    button('allow-microphone').focus();
+    notice('Select Allow microphone, then return to your app.');
+  }
   if (fallbackMessage) notice(fallbackMessage, controlError !== 'other-tab');
   if (requestedSession)
     notice(

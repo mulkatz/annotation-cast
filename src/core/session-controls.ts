@@ -47,10 +47,16 @@ export const SessionCommandSchema = z.object({
     /** The pointer entered the controls, so the page's last position is stale. */
     z.object({ kind: z.literal('pointer-enter'), at: z.number().finite() }),
     z.object({ kind: z.literal('settings') }),
+    /** The user's explicit request for the paid connection check of the saved key. */
+    z.object({ kind: z.literal('verify') }),
+    z.object({ kind: z.literal('microphone') }),
     z.object({ kind: z.literal('workspace') }),
     z.object({ kind: z.literal('review') }),
   ]),
 });
+/** A setup failure the panel can resolve with one button. */
+export const SetupFixSchema = z.enum(['microphone', 'diagnostics']);
+export type SetupFix = z.infer<typeof SetupFixSchema>;
 export type SessionCommand = z.infer<typeof SessionCommandSchema>;
 export const SessionControlStateSchema = z.object({
   tabId: z.number().int().positive(),
@@ -66,8 +72,18 @@ export const SessionControlStateSchema = z.object({
       shiftTapIntervalMs: ShiftTapIntervalSchema,
     })
     .optional(),
-  phase: z.enum(['ready', 'checking', 'starting', 'recording', 'stopped']),
+  phase: z.enum([
+    'ready',
+    'verifying',
+    'checking',
+    'starting',
+    'recording',
+    'stopped',
+  ]),
   error: z.string().max(1800),
+  fix: SetupFixSchema.optional(),
+  /** The stored error is a failed start, not another problem with the controls. */
+  startFailed: z.boolean().optional(),
   sessionId: z.string().optional(),
   presentation: SessionPresentationSchema,
   position: SessionPositionSchema,
@@ -96,7 +112,7 @@ export function connectionCopy(
     case 'unverified':
       return {
         title: 'Verify your connection before recording',
-        text: 'Your key is saved but needs a successful check in Settings. The check uses paid sample requests.',
+        text: 'Your key is saved but needs a successful check. The check uses paid sample requests.',
         button: 'Check connection',
       };
     case 'expired':
@@ -157,6 +173,8 @@ export const SessionMountSchema = z.object({
   position: SessionPositionSchema,
   sessionId: z.string().optional(),
   error: z.string().max(1800).default(''),
+  fix: SetupFixSchema.optional(),
+  startFailed: z.boolean().optional(),
 });
 export type SessionMount = z.infer<typeof SessionMountSchema>;
 

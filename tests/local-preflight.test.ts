@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { checkLocalRecording } from '../src/capture/local-preflight';
+import {
+  checkLocalRecording,
+  microphoneBlocked,
+} from '../src/capture/local-preflight';
 
 const media = vi.hoisted(() => ({ writeMedia: vi.fn(), mediaHandle: vi.fn() }));
 vi.mock('../src/core/store', () => media);
@@ -82,9 +85,14 @@ describe('durable local recording readiness', () => {
     getUserMedia.mockRejectedValue(
       new DOMException('denied', 'NotAllowedError'),
     );
-    await expect(
-      checkLocalRecording(new AbortController().signal),
-    ).rejects.toThrow('trusted extension window');
+    const error: unknown = await checkLocalRecording(
+      new AbortController().signal,
+    ).catch((reason: unknown) => reason);
+    expect(String(error)).toContain(
+      'Allow it once on the Annotation Cast page',
+    );
+    expect(microphoneBlocked(error)).toBe(true);
+    expect(microphoneBlocked(new Error('Too quiet.'))).toBe(false);
     expect(media.writeMedia).not.toHaveBeenCalled();
   });
   it('cancels a signal check without retaining a microphone or writing readiness', async () => {

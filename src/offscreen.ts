@@ -14,7 +14,10 @@ import {
 } from './core/store';
 import { sessionTime } from './capture/timeline';
 import { acquireMedia } from './core/media';
-import { checkLocalRecording } from './capture/local-preflight';
+import {
+  checkLocalRecording,
+  microphoneBlocked,
+} from './capture/local-preflight';
 import { OperationError, appendFailure, failureDetail } from './core/failures';
 
 interface Capture {
@@ -730,6 +733,9 @@ chrome.runtime.onMessage.addListener((raw: unknown, sender, reply) => {
     (error: unknown) =>
       reply({
         ok: false,
+        ...(message.type === 'check-local' && microphoneBlocked(error)
+          ? { fix: 'microphone' }
+          : {}),
         error:
           message.type === 'check-local' && error instanceof Error
             ? error.message.slice(0, 1800)

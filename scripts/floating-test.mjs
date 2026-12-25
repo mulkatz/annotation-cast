@@ -114,6 +114,18 @@ async function frameSize(frame) {
   const box = await frameBounds(frame);
   return { width: Math.round(box.width), height: Math.round(box.height) };
 }
+/** A failure is only useful where the user just clicked: whole and beside the button. */
+async function errorVisible(frame, name) {
+  const error = await frame.locator('#session-error').boundingBox();
+  const action = await frame.locator('#session-start').boundingBox();
+  const bounds = await frameBounds(frame);
+  assert.ok(
+    error.y >= bounds.y &&
+      error.y + error.height <= action.y &&
+      action.y + action.height <= bounds.y + bounds.height,
+    `${name}: the error and the action must both be in view.`,
+  );
+}
 async function frameBounds(frame) {
   return (await frame.frameElement()).boundingBox();
 }
@@ -203,6 +215,7 @@ try {
       dpr: devicePixelRatio,
     }));
   };
+  let shortViewport = 0;
   stage = 'unattached-controls';
   // The panel waits for its first state; a failed first read must stay visible.
   const unattached = await context.newPage();
@@ -322,6 +335,7 @@ try {
   ]) {
     const actual = await resizeNative(width, height);
     checked.push({ name: `native-window-${width}-${height}`, actual });
+    if (height === 280) shortViewport = actual.height;
     await inBounds(page, frame);
     await scan(frame, `panel-${width}-${height}`);
     await screenshot(page, `panel-${width}-${height}`);
@@ -337,50 +351,78 @@ try {
   await screenshot(page, 'panel-zoom-200');
   await worker.evaluate((tabId) => chrome.tabs.setZoom(tabId, 1), tabId);
   await resizeNative(1280, 900);
-  stage = 'synthetic-provider-receipt';
+  stage = 'connection-check-in-panel';
   await worker.evaluate(async () => {
-    const key = 'synthetic-floating-key';
-    const bytes = await crypto.subtle.digest(
-      'SHA-256',
-      new TextEncoder().encode(key),
-    );
-    const keyFingerprint = [...new Uint8Array(bytes)]
-      .map((byte) => byte.toString(16).padStart(2, '0'))
-      .join('');
     await chrome.storage.local.set({
-      settings: { key, diagnostics: false, shiftTapIntervalMs: 180 },
-      providerVerification: {
-        checkedAt: Date.now(),
-        keyFingerprint,
-        transcription: 'openai/whisper-large-v3',
-        analysis: 'google/gemini-3.8-flash',
-        version: 2,
+      settings: {
+        key: 'synthetic-floating-key',
+        diagnostics: false,
+        shiftTapIntervalMs: 180,
       },
     });
+    // Synthetic provider: the first check is refused, later ones succeed.
+    const original = globalThis.fetch;
+    globalThis.providerCalls = 0;
+    globalThis.fetch = async (input, init) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (!url.startsWith('https://openrouter.ai/'))
+        return original(input, init);
+      if (globalThis.providerCalls++ === 0)
+        return new Response('{}', { status: 401 });
+      return Response.json(
+        url.endsWith('/audio/transcriptions')
+          ? {
+              text: 'The blue button',
+              segments: [{ start: 0, end: 1, text: 'The blue button' }],
+            }
+          : {
+              choices: [
+                { message: { content: '{"color":"blue","findings":[]}' } },
+              ],
+            },
+      );
+    };
   });
-  await until(
-    async () =>
-      await frame
-        .getByRole('button', { name: 'Start recording', exact: true })
-        .isVisible(),
-    'cached provider verification enables Start',
+  const checkConnection = frame.getByRole('button', {
+    name: 'Check connection',
+    exact: true,
+  });
+  await checkConnection.waitFor();
+  assert.equal(
+    await worker.evaluate(() => globalThis.providerCalls),
+    0,
+    'Opening the panel must not call the provider.',
   );
-  stage = 'diagnostics-permission';
-  await frame.locator('#session-diagnostics').check();
-  await frame.locator('#session-start').click();
+  const pagesBefore = context.pages().length;
+  await checkConnection.click();
   await frame
     .locator('#session-error')
-    .filter({ hasText: /diagnostics permission is unavailable/ })
+    .filter({ hasText: /Connection not verified.*HTTP 401/s })
+    .waitFor();
+  await errorVisible(frame, 'connection-refused');
+  await scan(frame, 'connection-refused');
+  await screenshot(page, 'connection-refused');
+  await checkConnection.click();
+  await frame
+    .getByRole('button', { name: 'Start recording', exact: true })
+    .waitFor();
+  assert.equal(await frame.locator('#session-error').isVisible(), false);
+  await frame
+    .locator('#session-status')
+    .filter({ hasText: 'Connection verified' })
     .waitFor();
   assert.equal(
-    await worker.evaluate(
-      async () =>
-        !!(await chrome.storage.session.get('activeSession')).activeSession,
-    ),
-    false,
+    await frame.evaluate(() => document.activeElement?.id),
+    'session-start',
+    'Keyboard focus must return to the primary action after the check.',
   );
-  await scan(frame, 'diagnostics-unavailable');
-  await frame.locator('#session-diagnostics').uncheck();
+  assert.equal(
+    context.pages().length,
+    pagesBefore,
+    'Checking a saved key must not leave the tested page.',
+  );
+  // The recording below runs with diagnostics, using the shipped permissions.
+  await frame.locator('#session-diagnostics').check();
   stage = 'microphone-denial';
   await context.grantPermissions([]);
   await frame.locator('#session-start').click();
@@ -393,16 +435,22 @@ try {
     false,
     'Denied microphone must not start capture.',
   );
+  await frame.getByRole('button', { name: 'Allow microphone' }).waitFor();
+  await errorVisible(frame, 'microphone-denied');
   await scan(frame, 'microphone-denied');
   await screenshot(page, 'microphone-denied');
   const permissionOpened = context.waitForEvent('page');
   void permissionOpened.catch(() => undefined);
-  await frame.locator('#session-settings').click();
+  await frame.getByRole('button', { name: 'Allow microphone' }).click();
   const settingsPage = await permissionOpened;
   await settingsPage.locator('[data-panel="settings"]').waitFor();
-  await settingsPage
-    .getByText('Microphone & optional diagnostics access', { exact: true })
-    .click();
+  await until(
+    () =>
+      settingsPage.evaluate(
+        () => document.activeElement?.id === 'allow-microphone',
+      ),
+    'the microphone control is open and focused',
+  );
   await context.grantPermissions(['microphone']);
   await settingsPage.locator('#allow-microphone').click();
   await settingsPage
@@ -411,6 +459,7 @@ try {
     .waitFor();
   await settingsPage.close();
   await page.bringToFront();
+  await frame.locator('#session-error').waitFor({ state: 'hidden' });
   stage = 'real-local-readiness-and-capture';
   await frame.locator('#session-start').click();
   await frame.locator('#dock-stop').waitFor();
@@ -422,6 +471,24 @@ try {
   await until(
     async () => (await stored(worker, sessionId)).session.frames.length >= 2,
     'real captured frames',
+  );
+  stage = 'diagnostics-in-recording';
+  assert.equal(
+    await worker.evaluate(
+      async () =>
+        (await chrome.storage.session.get('diagnosticsStatus'))
+          .diagnosticsStatus,
+    ),
+    'attached',
+    'Diagnostics must attach with the permissions of the shipped manifest.',
+  );
+  await page.evaluate(() => console.error('synthetic diagnostics probe'));
+  await until(
+    async () =>
+      JSON.stringify((await stored(worker, sessionId)).events).includes(
+        'synthetic diagnostics probe',
+      ),
+    'a console message becomes evidence',
   );
   stage = 'markers-after-panel-start';
   // Start leaves keyboard focus in the dock. Marker taps must work without first
@@ -716,7 +783,16 @@ try {
     [1280, 900],
     [320, 280],
   ]) {
-    await resizeNative(width, height);
+    const { height: visible } = await resizeNative(width, height);
+    // Chrome's debugging notice takes page height while diagnostics record.
+    // Keep the same short page as in the setup checks above.
+    if (height === 280 && visible < shortViewport) {
+      const restored = await resizeNative(
+        width,
+        height + shortViewport - visible,
+      );
+      assert.equal(restored.height, shortViewport);
+    }
     for (const [change, expected] of [
       [
         { captureStatus: { microphone: 'muted', recording: 'recording' } },

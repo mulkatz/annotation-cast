@@ -21,13 +21,15 @@ Node.js 22.12+ and Chrome/Chromium 120+ are required.
 5. Select **Verify connection**. The bundled synthetic audio/image requests may
    incur small API charges. Success is reused for strictly less than 24 hours for
    the same key, models, and probe contract. Verification is always explicit.
-   Allow microphone access in Settings if the browser has not granted it yet.
+   Once a key is saved, later checks start with **Check connection** in the panel itself.
+   If Chrome has not granted microphone access yet, the panel offers **Allow microphone**.
 6. Select **Back to your app** to return to the target page; the panel is still open
    there (the toolbar reopens it if you closed it). It shows how to point
    and frame issues while you speak. Optionally select **Record console messages
    and network requests**, or open **Session context** to add a session note, build, project,
    and environment. Select **Start recording** and speak during the automatic
-   microphone signal check. Tab access, storage, and optional diagnostics are
+   microphone signal check. If the recording cannot start, the reason appears directly
+   above the button. Tab access, storage, and optional diagnostics are
    checked too. The panel collapses to a recording dock at the bottom center after
    capture starts, so page headers stay free. If you moved the panel, the dock stays there.
 7. Drag the panel/dock by its handle, or focus the handle and use arrow keys
@@ -114,7 +116,8 @@ or uninstalling during capture interrupts it. Uninstalling removes local data.
   to restore temporary access. **Restore page access** in the workspace's Record
   view can request ongoing access for an origin when its URL is available.
   Cross-origin iframe internals, browser pages, and some protected pages are inaccessible.
-- Optional debugger diagnostics collect bounded console messages (level and text),
+- Optional diagnostics need no further permission; Chrome shows a debugging notice while
+  they record. They collect bounded console messages (level and text),
   errors with stack locations, and network URL/method/status/timing/error text.
   URLs can contain query parameters; their values are replaced before transfer and
   export. No headers, cookies, or request or

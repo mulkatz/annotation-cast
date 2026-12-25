@@ -139,8 +139,8 @@
               Diagnostics record console messages and errors (level, text, stack
               locations) and network request metadata (URL, method, status,
               timing, error text). No request or response bodies or headers.
-              URLs may contain query parameters. Requests debugger permission;
-              DevTools can interrupt diagnostics.
+              URLs may contain query parameters. Chrome shows a debugging notice
+              meanwhile; DevTools can interrupt diagnostics.
             </p>
           </details>
           <div class="record-access">
@@ -398,8 +398,8 @@
             </p>
           </details>
         </details>
-        <details class="ac-disclosure">
-          <summary>Microphone &amp; optional diagnostics access</summary>
+        <details id="microphone-access" class="ac-disclosure">
+          <summary>Microphone access</summary>
           <p id="microphone-permission-status" class="record-help">
             If the floating panel cannot request microphone access, allow it
             here once. This check saves no recording and makes no provider
@@ -409,13 +409,6 @@
             Allow microphone
           </button>
           <div id="microphone-cancel-slot" class="cancel-slot"></div>
-          <p class="record-help">
-            Optional diagnostics need browser debugger permission. Enable this
-            access here, then choose whether to include diagnostics per session.
-          </p>
-          <button id="allow-diagnostics" class="ac-secondary">
-            Allow diagnostics
-          </button>
         </details>
         <details id="marker-settings" class="ac-disclosure">
           <summary>Tap timing &amp; fallback shortcuts</summary>

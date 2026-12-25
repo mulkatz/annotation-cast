@@ -1,6 +1,14 @@
 import { acquireMedia } from '../core/media';
 import { mediaHandle, writeMedia } from '../core/store';
 
+/** Whether only a permission decision on a trusted extension page can help. */
+export function microphoneBlocked(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    error.cause instanceof Error &&
+    error.cause.name === 'NotAllowedError'
+  );
+}
 /** Web APIs only: this check also runs in the durable offscreen document. */
 export async function checkLocalRecording(signal: AbortSignal): Promise<void> {
   let stream: MediaStream | undefined;
@@ -34,7 +42,7 @@ export async function checkLocalRecording(signal: AbortSignal): Promise<void> {
   } catch (error) {
     if (error instanceof Error && error.name === 'NotAllowedError')
       throw new Error(
-        'Microphone access is unavailable. Open Settings, allow the microphone in the trusted extension window, then return to this page.',
+        'Microphone access is not allowed yet. Allow it once on the Annotation Cast page, then return here and start again.',
         { cause: error },
       );
     throw error;

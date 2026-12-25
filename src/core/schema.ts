@@ -168,6 +168,10 @@ export const MessageSchema = z.discriminatedUnion('type', [
     target: z.literal('background'),
     type: z.literal('grant-context'),
   }),
+  z.object({
+    target: z.literal('background'),
+    type: z.literal('microphone-allowed'),
+  }),
   z.object({ target: z.literal('background'), type: z.literal('check-tab') }),
   z.object({
     target: z.literal('background'),

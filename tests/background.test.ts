@@ -11,6 +11,8 @@ const store = vi.hoisted(() => ({
   listSessions: vi.fn(),
 }));
 vi.mock('../src/core/store', () => store);
+const provider = vi.hoisted(() => ({ checkProvider: vi.fn() }));
+vi.mock('../src/providers/openrouter', () => provider);
 type RuntimeListener = (
   raw: unknown,
   sender: chrome.runtime.MessageSender,
@@ -33,6 +35,8 @@ describe('background recording ownership', () => {
   let getTab: ReturnType<typeof vi.fn>;
   let releaseStream: (() => void) | undefined;
   let saved: Map<string, Session>;
+  let attach: ReturnType<typeof vi.fn>;
+  let localSet: ReturnType<typeof vi.fn>;
   let actionClick: ((tab: chrome.tabs.Tab) => void) | undefined;
   let updated:
     | ((
@@ -145,7 +149,23 @@ describe('background recording ownership', () => {
     getTab = vi
       .fn()
       .mockResolvedValue({ id: 7, url: 'https://example.test/', active: true });
+    attach = vi.fn().mockResolvedValue(undefined);
+    localSet = vi.fn().mockResolvedValue(undefined);
+    provider.checkProvider.mockReset().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', {
+      locks: {
+        request: (_name: string, _options: unknown, task: () => unknown) =>
+          task(),
+      },
+    });
     vi.stubGlobal('chrome', {
+      debugger: {
+        attach,
+        detach: vi.fn().mockResolvedValue(undefined),
+        sendCommand: vi.fn().mockResolvedValue(undefined),
+        onDetach: hook(),
+        onEvent: hook(),
+      },
       runtime: {
         id: 'synthetic',
         getURL: (path: string) => `chrome-extension://synthetic/${path}`,
@@ -162,6 +182,8 @@ describe('background recording ownership', () => {
       storage: {
         local: {
           get: localGet,
+          set: localSet,
+          remove: vi.fn().mockResolvedValue(undefined),
         },
         session: {
           get: vi.fn(async (names: string | string[]) =>
@@ -741,6 +763,182 @@ describe('background recording ownership', () => {
       state: { phase: 'ready', error: '', presentation: 'panel' },
     });
     expect(panelState().sessionId).toBeUndefined();
+  });
+  const unverified = () =>
+    localGet.mockResolvedValue({
+      settings: { key: 'synthetic-key', diagnostics: false },
+    });
+  it('checks the saved key from the panel only on request and stores the receipt', async () => {
+    mount();
+    unverified();
+    expect(await scoped({ kind: 'read' })).toMatchObject({
+      state: { connection: 'unverified', phase: 'ready' },
+    });
+    expect(provider.checkProvider).not.toHaveBeenCalled();
+    let release: (() => void) | undefined;
+    provider.checkProvider.mockReturnValue(
+      new Promise<void>((resolve) => {
+        release = resolve;
+      }),
+    );
+    const pending = scoped({ kind: 'verify' });
+    await vi.waitFor(() => expect(release).toBeDefined());
+    expect(await scoped({ kind: 'read' })).toMatchObject({
+      state: { phase: 'verifying' },
+    });
+    expect(
+      await scoped({ kind: 'start', notes: start.notes, diagnostics: false }),
+    ).toMatchObject({ ok: false });
+    release!();
+    expect(await pending).toMatchObject({ ok: true });
+    expect(provider.checkProvider).toHaveBeenCalledTimes(1);
+    expect(localSet).toHaveBeenCalledWith({
+      providerVerification: expect.objectContaining({
+        keyFingerprint: await keyFingerprint('synthetic-key'),
+      }),
+    });
+  });
+  it('explains a failed panel check without storing a receipt or exposing the key', async () => {
+    mount();
+    unverified();
+    provider.checkProvider.mockRejectedValue(
+      new Error('OpenRouter request failed (HTTP 401) for synthetic-key.'),
+    );
+    const reply = await scoped({ kind: 'verify' });
+    expect(reply).toMatchObject({
+      ok: false,
+      error: expect.stringContaining('HTTP 401'),
+    });
+    expect(JSON.stringify(reply)).not.toContain('synthetic-key');
+    expect(localSet).not.toHaveBeenCalled();
+  });
+  it('cancels a panel check without an error or a receipt', async () => {
+    mount();
+    unverified();
+    provider.checkProvider.mockImplementation(
+      (_key: string, signal: AbortSignal) =>
+        new Promise((_resolve, reject) =>
+          signal.addEventListener('abort', () => reject(new Error('stopped'))),
+        ),
+    );
+    const pending = scoped({ kind: 'verify' });
+    await vi.waitFor(() =>
+      expect(provider.checkProvider).toHaveBeenCalledTimes(1),
+    );
+    await scoped({ kind: 'cancel' });
+    expect(await pending).toMatchObject({
+      ok: true,
+      state: { phase: 'ready' },
+    });
+    expect(localSet).not.toHaveBeenCalled();
+  });
+  it('names a check that OpenRouter does not answer in time', async () => {
+    mount();
+    unverified();
+    provider.checkProvider.mockImplementation(
+      (_key: string, signal: AbortSignal) =>
+        new Promise((_resolve, reject) =>
+          signal.addEventListener('abort', () => reject(new Error('stopped'))),
+        ),
+    );
+    vi.useFakeTimers();
+    try {
+      const pending = scoped({ kind: 'verify' });
+      await vi.waitFor(() =>
+        expect(provider.checkProvider).toHaveBeenCalledTimes(1),
+      );
+      await vi.advanceTimersByTimeAsync(29_000);
+      expect(await pending).toMatchObject({
+        ok: false,
+        error: expect.stringContaining('run it in Settings'),
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it('stops a panel check when its page navigates, so another panel is not blocked', async () => {
+    mount();
+    unverified();
+    let checkSignal: AbortSignal | undefined;
+    provider.checkProvider.mockImplementation(
+      (_key: string, signal: AbortSignal) => {
+        checkSignal = signal;
+        return new Promise((_resolve, reject) =>
+          signal.addEventListener('abort', () => reject(new Error('stopped'))),
+        );
+      },
+    );
+    const pending = scoped({ kind: 'verify' });
+    await vi.waitFor(() => expect(checkSignal).toBeDefined());
+    updated!(7, { status: 'loading' }, panelSender.tab!);
+    await vi.waitFor(() => expect(checkSignal!.aborted).toBe(true));
+    await pending;
+    expect(localSet).not.toHaveBeenCalled();
+  });
+  it('runs only one paid check for overlapping requests', async () => {
+    mount();
+    unverified();
+    const replies = await Promise.all([
+      scoped({ kind: 'verify' }),
+      scoped({ kind: 'verify' }),
+    ]);
+    expect(replies).toContainEqual(expect.objectContaining({ ok: false }));
+    expect(provider.checkProvider).toHaveBeenCalledTimes(1);
+  });
+  it('drops the microphone failure once access is allowed', async () => {
+    mount();
+    Object.assign(state.sessionPanel as object, {
+      error: 'Microphone access is not allowed yet.',
+      fix: 'microphone',
+      startFailed: true,
+    });
+    expect(await scoped({ kind: 'read' })).toMatchObject({
+      state: { fix: 'microphone', startFailed: true },
+    });
+    expect(
+      await request({ target: 'background', type: 'microphone-allowed' }),
+    ).toMatchObject({ ok: true });
+    expect(panelState().error).toBe('');
+  });
+  it('offers to record without diagnostics when they cannot attach', async () => {
+    mount();
+    attach.mockRejectedValue(new Error('Another debugger is attached.'));
+    expect(
+      await scoped({ kind: 'start', notes: start.notes, diagnostics: true }),
+    ).toMatchObject({
+      ok: false,
+      error: expect.stringContaining('without diagnostics'),
+    });
+    expect(streamId).not.toHaveBeenCalled();
+    expect(await scoped({ kind: 'read' })).toMatchObject({
+      state: { fix: 'diagnostics' },
+    });
+  });
+  it('offers the microphone page only for a blocked microphone', async () => {
+    mount();
+    runtimeSend.mockResolvedValue({
+      ok: false,
+      error: 'Microphone access is not allowed yet.',
+      fix: 'microphone',
+    });
+    const attempt = { kind: 'start', notes: start.notes, diagnostics: false };
+    await scoped(attempt);
+    expect(await scoped({ kind: 'read' })).toMatchObject({
+      state: { fix: 'microphone' },
+    });
+    await scoped({ kind: 'microphone' });
+    expect(chrome.tabs.create).toHaveBeenCalledWith({
+      url: expect.stringMatching(/fix=microphone.*#settings$/),
+    });
+    runtimeSend.mockResolvedValue({ ok: false, error: 'Too quiet.' });
+    await scoped(attempt);
+    const quiet = z
+      .object({
+        state: z.object({ error: z.string(), fix: z.string().optional() }),
+      })
+      .parse(await scoped({ kind: 'read' }));
+    expect(quiet.state.error).toBe('Too quiet.');
+    expect(quiet.state.fix).toBeUndefined();
   });
   it('does not run local media or paid checks when provider verification has expired', async () => {
     mount();
