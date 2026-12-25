@@ -1,5 +1,6 @@
 import {
   connectionCopy,
+  microphoneLabel,
   SessionCommandSchema,
   SessionControlReplySchema,
   type SessionCommand,
@@ -168,7 +169,7 @@ function render(next: SessionControlState): void {
     : checking
       ? [
           'Checking local recording setup…',
-          'Speak now. Checking microphone signal, page access and local storage. No provider request.',
+          'Checking microphone access, page access and local storage. Start speaking when the timer runs.',
         ]
       : notReady
         ? setup && [setup.title, setup.text]
@@ -212,7 +213,8 @@ function render(next: SessionControlState): void {
   text(
     'session-capture-status',
     [
-      media.microphone !== 'recording' && `Microphone: ${media.microphone}.`,
+      media.microphone !== 'recording' &&
+        `Microphone: ${microphoneLabel(media.microphone)}.`,
       media.recording !== 'recording' && `Video: ${media.recording}.`,
       `Page context: ${media.context}.`,
       `Diagnostics: ${media.diagnostics}.`,
@@ -221,7 +223,8 @@ function render(next: SessionControlState): void {
       .join(' '),
   );
   const capturing =
-    media.microphone === 'recording' && media.recording === 'recording';
+    ['recording', 'silent'].includes(media.microphone) &&
+    media.recording === 'recording';
   const warning = !recording
     ? ''
     : !capturing
@@ -239,7 +242,9 @@ function render(next: SessionControlState): void {
       ? 'Drag an area · Esc cancels'
       : next.marker === 'gap'
         ? 'Move the pointer onto the page, then mark again'
-        : '';
+        : media.microphone === 'silent'
+          ? 'No voice heard yet · speak or check your mic'
+          : '';
   const line = warning || hint;
   // The visible line is one row (ellipsis when narrow); its text stays complete.
   for (const id of ['dock-status', 'session-live-status']) {

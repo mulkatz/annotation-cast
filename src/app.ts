@@ -38,7 +38,7 @@ import {
 import { failureDetail, failureAction, OperationError } from './core/failures';
 import { sessionLocked } from './core/lock';
 import { plainProvenance } from './core/report-render';
-import { connectionCopy } from './core/session-controls';
+import { connectionCopy, microphoneLabel } from './core/session-controls';
 import { openRecordingReview } from './review/recording-review';
 import { mountMarkerIllustrations } from './ui/marker-illustration';
 import {
@@ -563,45 +563,8 @@ async function requireIdleSettings(): Promise<void> {
     throw new Error('Stop recording before changing setup or marker timing.');
 }
 async function checkMicrophone(signal: AbortSignal): Promise<void> {
-  let stream: MediaStream | undefined;
-  let context: AudioContext | undefined;
-  try {
-    stream = await acquireMedia(
-      {
-        audio: true,
-        video: false,
-      },
-      signal,
-    );
-    context = new AudioContext();
-    await context.resume();
-    const analyser = context.createAnalyser();
-    analyser.fftSize = 1024;
-    context.createMediaStreamSource(stream).connect(analyser);
-    const data = new Float32Array(analyser.fftSize);
-    let peak = 0;
-    element('mic-status', HTMLSpanElement).textContent = 'Speak now…';
-    notice('Speak into your microphone while its level is checked.');
-    const until = performance.now() + 3500;
-    while (performance.now() < until) {
-      signal.throwIfAborted();
-      analyser.getFloatTimeDomainData(data);
-      const level = Math.sqrt(
-        data.reduce((sum, sample) => sum + sample * sample, 0) / data.length,
-      );
-      peak = Math.max(peak, level);
-      element('mic-level', HTMLMeterElement).value = Math.min(1, level * 8);
-      await new Promise((resolve) => setTimeout(resolve, 80));
-    }
-    if (peak < 0.003)
-      throw new Error(
-        'Microphone signal was too quiet. Check your input device, speak, and select Start recording again.',
-      );
-    element('mic-status', HTMLSpanElement).textContent = 'Signal detected';
-  } finally {
-    stream?.getTracks().forEach((track) => track.stop());
-    await context?.close();
-  }
+  const stream = await acquireMedia({ audio: true, video: false }, signal);
+  stream.getTracks().forEach((track) => track.stop());
 }
 function passed(index: number): void {
   const check = document.querySelectorAll('#checks li')[index];
@@ -815,7 +778,7 @@ async function refresh(): Promise<void> {
           ? state.contextStatus
           : 'unknown';
       element('capture-status', HTMLParagraphElement).textContent =
-        `Video: ${capture.success ? capture.data.recording : 'unknown'} · Microphone: ${capture.success ? capture.data.microphone : 'unknown'} · Diagnostics: ${diagnostics} · Page context: ${context}`;
+        `Video: ${capture.success ? capture.data.recording : 'unknown'} · Microphone: ${capture.success ? microphoneLabel(capture.data.microphone) : 'unknown'} · Diagnostics: ${diagnostics} · Page context: ${context}`;
     } else {
       const usable =
         selected && selected.audio.length > 0 && selected.frames.length > 0;

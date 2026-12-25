@@ -60,6 +60,24 @@ async function screenshot(page, name) {
     await cdp.detach();
   }
 }
+/** One second of 16-bit mono silence; Chrome loops it as microphone input. */
+function silentWave() {
+  const rate = 48_000;
+  const wave = Buffer.alloc(44 + rate * 2);
+  wave.write('RIFF', 0);
+  wave.writeUInt32LE(36 + rate * 2, 4);
+  wave.write('WAVEfmt ', 8);
+  wave.writeUInt32LE(16, 16);
+  wave.writeUInt16LE(1, 20);
+  wave.writeUInt16LE(1, 22);
+  wave.writeUInt32LE(rate, 24);
+  wave.writeUInt32LE(rate * 2, 28);
+  wave.writeUInt16LE(2, 32);
+  wave.writeUInt16LE(16, 34);
+  wave.write('data', 36);
+  wave.writeUInt32LE(rate * 2, 40);
+  return wave;
+}
 async function dockReachable(frame) {
   const layout = await frame.evaluate(() => ({
     width: innerWidth,
@@ -798,6 +816,10 @@ try {
         { captureStatus: { microphone: 'muted', recording: 'recording' } },
         'Recording needs attention',
       ],
+      [
+        { captureStatus: { microphone: 'silent', recording: 'recording' } },
+        'No voice heard yet',
+      ],
       [{ contextStatus: 'unavailable' }, 'Page context lost'],
       [{ contextStatus: 'pending' }, 'Page context not ready'],
       [{ diagnosticsStatus: 'disconnected' }, 'Diagnostics disconnected'],
@@ -808,7 +830,7 @@ try {
       });
       await until(async () => {
         const line = frame
-          .locator('#dock-status.is-lost')
+          .locator('#dock-status:is(.is-lost, .is-hint)')
           .filter({ hasText: expected });
         return (
           (await line.isVisible()) && (await frameSize(frame)).height >= 88
@@ -926,10 +948,63 @@ try {
       Buffer.from(item.base64, 'base64'),
     );
   const retained = await stored(worker, sessionId);
+  const receipt = await worker.evaluate(() =>
+    chrome.storage.local.get(['settings', 'providerVerification']),
+  );
   assert.ok(
     retained.events.some((event) => event.type === 'gap'),
     'Origin access loss must retain a context gap.',
   );
+  await context.close();
+  stage = 'silent-start';
+  // Nobody speaks before the recording visibly runs. Silence must not block it.
+  const silence = resolve(work, 'silence.wav');
+  await writeFile(silence, silentWave());
+  const quietProfile = resolve(work, 'quiet-profile');
+  context = await chromium.launchPersistentContext(quietProfile, {
+    channel: 'chromium',
+    headless: true,
+    viewport: null,
+    permissions: ['microphone'],
+    proxy: { server: origin, bypass: '127.0.0.1,localhost' },
+    args: [
+      `--load-extension=${extension}`,
+      `--disable-extensions-except=${extension}`,
+      '--enable-unsafe-extension-debugging',
+      '--window-size=1280,900',
+      '--use-fake-device-for-media-stream',
+      `--use-file-for-fake-audio-capture=${silence}`,
+      '--autoplay-policy=no-user-gesture-required',
+    ],
+  });
+  context.setDefaultTimeout(15_000);
+  const quietWorker =
+    context.serviceWorkers()[0] ??
+    (await context.waitForEvent('serviceworker'));
+  await quietWorker.evaluate(
+    (values) => chrome.storage.local.set(values),
+    receipt,
+  );
+  const quietPage = await context.newPage();
+  await quietPage.goto(origin);
+  const quietFrame = await openSessionPanel(context, quietWorker, quietPage);
+  await quietFrame.locator('#session-start').click();
+  await quietFrame.locator('#dock-stop').waitFor();
+  await quietFrame
+    .locator('#dock-status.is-hint')
+    .filter({ hasText: 'No voice heard yet' })
+    .waitFor();
+  await screenshot(quietPage, 'silent-recording');
+  assert.equal(
+    await quietWorker.evaluate(
+      async () =>
+        !!(await chrome.storage.session.get('activeSession')).activeSession,
+    ),
+    true,
+    'A silent recording continues.',
+  );
+  await context.close();
+  await rm(quietProfile, { recursive: true, force: true });
   await writeFile(
     resolve(work, 'summary.json'),
     JSON.stringify(

@@ -82,3 +82,12 @@ canceled. Entering or changing a key stays in Settings. A page that tricks the u
 into clicking the embedded frame could cause one small paid check; Start carries a
 comparable risk. Setup failures appear beside the primary button and name a fix for a
 blocked microphone or blocked diagnostics.
+
+## Amendment — 2026-12-25: silence no longer blocks a start
+
+The setup check required an audible signal before the recording began, although nobody
+speaks before it visibly runs. This replaces the signal check here and in
+[ADR 0010](0010-reusable-provider-verification.md): setup only confirms microphone
+access. During the recording a local level monitor warns in the dock and the toolbar
+badge when nothing was heard for the first ten seconds, and ends with the first voice.
+A silent recording therefore can exist; it is never stopped or discarded for that.

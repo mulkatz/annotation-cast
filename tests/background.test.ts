@@ -491,6 +491,38 @@ describe('background recording ownership', () => {
     });
     expect(state.markerState).toMatchObject({ state: 'drawing', at: 20 });
   });
+  it('clears a media notice after recovery even while nobody has spoken', async () => {
+    state.activeSession = { id: 'existing', tabId: 7 };
+    const status = (microphone: string) =>
+      new Promise((resolve) =>
+        listener!(
+          {
+            target: 'background',
+            type: 'capture-status',
+            sessionId: 'existing',
+            microphone,
+            recording: 'recording',
+          },
+          {
+            id: 'synthetic',
+            url: 'chrome-extension://synthetic/offscreen.html',
+          },
+          resolve,
+        ),
+      );
+    const cleared = [
+      7,
+      { target: 'content', type: 'clear-media-notice' },
+    ] as const;
+    await status('muted');
+    expect(chrome.tabs.sendMessage).not.toHaveBeenCalledWith(...cleared);
+    expect(await status('silent')).toMatchObject({ ok: true });
+    expect(chrome.tabs.sendMessage).toHaveBeenCalledWith(...cleared);
+    expect(chrome.action.setBadgeText).toHaveBeenLastCalledWith({
+      text: '!',
+      tabId: 7,
+    });
+  });
   it('leaves an existing recording untouched when another page attempts to start', async () => {
     state.activeSession = { id: 'existing', tabId: 7 };
     state.captureStatus = { microphone: 'recording', recording: 'recording' };

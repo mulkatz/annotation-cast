@@ -27,8 +27,9 @@ Node.js 22.12+ and Chrome/Chromium 120+ are required.
    there (the toolbar reopens it if you closed it). It shows how to point
    and frame issues while you speak. Optionally select **Record console messages
    and network requests**, or open **Session context** to add a session note, build, project,
-   and environment. Select **Start recording** and speak during the automatic
-   microphone signal check. If the recording cannot start, the reason appears directly
+   and environment. Select **Start recording** and speak once the
+   timer runs. If the microphone hears nothing in the first ten seconds, the dock says so
+   and the recording continues. If the recording cannot start, the reason appears directly
    above the button. Tab access, storage, and optional diagnostics are
    checked too. The panel collapses to a recording dock at the bottom center after
    capture starts, so page headers stay free. If you moved the panel, the dock stays there.

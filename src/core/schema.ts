@@ -212,7 +212,7 @@ export const MessageSchema = z.discriminatedUnion('type', [
     target: z.literal('background'),
     type: z.literal('capture-status'),
     sessionId: z.string(),
-    microphone: z.enum(['recording', 'muted', 'stopped']),
+    microphone: z.enum(['recording', 'silent', 'muted', 'stopped']),
     recording: z.enum(['recording', 'muted', 'stopped']),
   }),
   z.object({

@@ -96,6 +96,10 @@ export const SessionControlStateSchema = z.object({
     diagnostics: z.string().max(80),
   }),
 });
+/** Capture status in words; silence is a state, not a failure. */
+export function microphoneLabel(status: string): string {
+  return status === 'silent' ? 'no voice heard yet' : status;
+}
 /** What the user has to do before recording; undefined once the connection is ready. */
 export function connectionCopy(
   connection: z.infer<typeof SessionControlStateSchema>['connection'],

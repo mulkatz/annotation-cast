@@ -34,6 +34,8 @@ First public preview, prepared as version 0.1.0.
 - A saved key is checked in the panel, without leaving the tested page.
 - A recording that cannot start says why directly above the button, with a one-click fix
   for a blocked microphone or blocked diagnostics.
+- A recording starts without a spoken microphone check. If nothing is heard in the first ten
+  seconds, the dock says so while the recording continues.
 - An earlier setup error no longer appears above a later, successful recording.
 - A failed or canceled connection check gives advice for the connection, not the microphone.
 - A recording without recognized speech is no longer described as having nothing to report.

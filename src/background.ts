@@ -157,6 +157,7 @@ async function refreshRecordingBadge(tabId: number): Promise<void> {
     context !== 'available' ||
     !state.success ||
     state.data.microphone === 'muted' ||
+    state.data.microphone === 'silent' ||
     state.data.recording === 'muted';
   await chrome.action
     .setBadgeText({ text: warning ? '!' : 'REC', tabId })
@@ -1363,7 +1364,7 @@ chrome.runtime.onMessage.addListener((raw: unknown, sender, reply) => {
         else if (message.recording === 'muted')
           await captureNotice(recording.tabId, 'video-muted', 'warning');
         else if (
-          message.microphone === 'recording' &&
+          message.microphone !== 'stopped' &&
           message.recording === 'recording'
         ) {
           await chrome.tabs
@@ -1372,20 +1373,7 @@ chrome.runtime.onMessage.addListener((raw: unknown, sender, reply) => {
               type: 'clear-media-notice',
             })
             .catch(() => undefined);
-          if (
-            (await chrome.storage.session.get('contextStatus'))
-              .contextStatus === 'available'
-          ) {
-            await chrome.action
-              .setBadgeText({ text: 'REC', tabId: recording.tabId })
-              .catch(() => undefined);
-            await chrome.action
-              .setBadgeBackgroundColor({
-                color: '#b42318',
-                tabId: recording.tabId,
-              })
-              .catch(() => undefined);
-          }
+          await refreshRecordingBadge(recording.tabId);
         }
         break;
       }

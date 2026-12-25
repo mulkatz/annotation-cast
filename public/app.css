@@ -298,17 +298,6 @@ body[data-current-view='sessions'] #setup-needed {
 .checks li.failed::before {
   content: '×';
 }
-.meter-label {
-  display: flex;
-  justify-content: space-between;
-  color: var(--ac-muted);
-  font-size: 12px;
-}
-meter {
-  width: 100%;
-  height: 10px;
-  margin: 3px 0 8px;
-}
 
 /* Settings: one column of disclosures, as in the lab settings workspace. */
 .settings-panel {
