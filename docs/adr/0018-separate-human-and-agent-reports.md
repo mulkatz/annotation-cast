@@ -1,4 +1,4 @@
-# 0014: separate human and agent reports from one report model
+# 0018: separate human and agent reports from one report model
 
 - Status: accepted; supersedes the single-document part of [0009](0009-consolidated-evidence-report.md)
 - Date: 2026-12-14

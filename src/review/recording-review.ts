@@ -4,6 +4,8 @@ import { getEvents, getMedia } from '../core/store';
 import { bindMediaClock } from './media-clock';
 import {
   makeReviewModel,
+  missingTranscriptNote,
+  transcriptionPending,
   videoSeekTarget,
   type ReviewImage,
   type ReviewSource,
@@ -69,7 +71,9 @@ function reviewStatus(session: Session): string {
     );
   const processing =
     session.status === 'processing' || session.status === 'failed'
-      ? 'Analysis is incomplete. You can inspect any retained sources.'
+      ? transcriptionPending(session)
+        ? 'Analysis is incomplete and transcription is not complete yet. You can inspect any retained sources.'
+        : 'Analysis is incomplete. You can inspect any retained sources.'
       : session.status === 'stopped'
         ? 'Analysis has not started.'
         : session.status === 'interrupted'
@@ -83,7 +87,10 @@ function reviewStatus(session: Session): string {
 interface PendingJump {
   time: number;
   target: number;
-  previous: number | undefined;
+  /** Native position before the jump, restored if the jump fails. */
+  previous: number;
+  /** Whether playback was running and should resume after a restore. */
+  resume: boolean;
   stage: 'jump' | 'awaiting-end' | 'restore' | 'resume';
   showStatus: boolean;
   timer: ReturnType<typeof setTimeout>;
@@ -139,7 +146,6 @@ export function openRecordingReview(
   let detailKey = '';
   let gapTranscript: HTMLParagraphElement | undefined;
   let imageUrl: string | undefined;
-  let imageLoad: Promise<void> = Promise.resolve();
   let imageVersion = 0;
   let videoUrl: string | undefined;
   let videoUnavailable = false;
@@ -216,13 +222,7 @@ export function openRecordingReview(
     const fragment = document.createDocumentFragment();
     rows = new Map();
     if (!showImages && !model?.speech.length) {
-      const noText = paragraph(
-        !session.audio.length
-          ? 'No audio was saved for transcription in this session.'
-          : session.status === 'stopped'
-            ? 'The saved audio has not been transcribed yet.'
-            : 'No transcript is available for this session.',
-      );
+      const noText = paragraph(missingTranscriptNote(session));
       noText.className = 'review-list-note';
       fragment.append(noText);
     }
@@ -306,8 +306,8 @@ export function openRecordingReview(
       viewer.showModal();
     });
 
-    imageLoad = imageLoad.then(async () => {
-      if (!isCurrent()) return;
+    // Loads are independent: a stalled read must not block later previews.
+    void (async () => {
       try {
         const file = await getMedia(`${session.id}/${image.frame.path}`);
         if (!isCurrent()) return;
@@ -330,7 +330,7 @@ export function openRecordingReview(
       } catch {
         missing();
       }
-    });
+    })();
   }
 
   function addImages(source: ReviewSource): void {
@@ -471,12 +471,10 @@ export function openRecordingReview(
     );
   }
 
-  function restorePlayback(attempt: PendingJump): void {
+  function restorePrevious(attempt: PendingJump): void {
     const { previous } = attempt;
     if (
-      !video.paused ||
-      !video.ended ||
-      previous === undefined ||
+      (attempt.resume && (!video.paused || !video.ended)) ||
       playableTime(previous * 1000) === undefined
     ) {
       clearPendingSeek();
@@ -499,7 +497,6 @@ export function openRecordingReview(
     if (!attempt) return;
     if (attempt.stage === 'restore') {
       if (
-        attempt.previous === undefined ||
         Math.abs(video.currentTime - attempt.previous) > 0.05 ||
         video.ended
       ) {
@@ -507,6 +504,14 @@ export function openRecordingReview(
         reportJump(
           attempt,
           'Could not reach the source time or restore the previous position.',
+        );
+        return;
+      }
+      if (!attempt.resume) {
+        clearPendingSeek();
+        reportJump(
+          attempt,
+          'Could not reach the source time. The video returned to the previous position.',
         );
         return;
       }
@@ -544,15 +549,15 @@ export function openRecordingReview(
       attempt,
       `Could not reach the source time. Video is at ${timeLabel(video.currentTime * 1000, true)}.`,
     );
-    if (
-      attempt.previous !== undefined &&
+    if (!attempt.resume) restorePrevious(attempt);
+    else if (
       Number.isFinite(video.duration) &&
       attempt.target >= video.duration &&
       Math.abs(video.currentTime - video.duration) <= 0.002
     ) {
       // Chromium can report the clamped seek before its automatic EOF pause.
       attempt.stage = 'awaiting-end';
-      if (video.ended) restorePlayback(attempt);
+      if (video.ended) restorePrevious(attempt);
     } else clearPendingSeek();
   }
 
@@ -562,9 +567,10 @@ export function openRecordingReview(
     );
   }
 
+  /** Transcript or mark row that matches the current video time. */
   function currentStatement(): ReviewSource | undefined {
     return hasVideoTime() && !video.ended
-      ? model?.statementAt(position)
+      ? model?.currentAt(position)
       : undefined;
   }
 
@@ -639,11 +645,17 @@ export function openRecordingReview(
         'Video unavailable. There is no video time to jump to.',
       );
     clearPendingSeek();
+    const hadFocus = video.contains(document.activeElement);
     video.hidden = true;
     videoPlaceholder.hidden = false;
     videoPlaceholder.replaceChildren(
       paragraph('No playable video is available.'),
     );
+    // Keep keyboard focus in the player area instead of losing it to the body.
+    if (hadFocus) {
+      videoPlaceholder.tabIndex = -1;
+      videoPlaceholder.focus({ preventScroll: true });
+    }
     releaseVideo();
     sample(false);
   }
@@ -717,6 +729,9 @@ export function openRecordingReview(
     'click',
     () => {
       contextHeading.focus({ preventScroll: true });
+      // A held reading offset must not re-hold the selection when the current
+      // context is the same source and is therefore not re-rendered.
+      detail.scrollTop = 0;
       following = true;
       dismissJumpStatus();
       if (showImages) {
@@ -758,13 +773,14 @@ export function openRecordingReview(
         return;
       }
       try {
-        const previous =
-          !video.paused && !video.ended ? video.currentTime : undefined;
+        const previous = video.currentTime;
+        const resume = !video.paused && !video.ended;
         video.currentTime = target;
         pendingSeek = {
           time,
           target,
           previous,
+          resume,
           stage: 'jump',
           showStatus: true,
           timer: setTimeout(() => {
@@ -773,7 +789,9 @@ export function openRecordingReview(
               pendingSeek,
               pendingSeek.stage === 'jump'
                 ? 'The video could not finish jumping to this source time.'
-                : 'Could not reach the source time. Playback could not resume.',
+                : pendingSeek.resume
+                  ? 'Could not reach the source time. Playback could not resume.'
+                  : 'Could not reach the source time or restore the previous position.',
             );
             pendingSeek = undefined;
           }, 5000),
@@ -789,7 +807,7 @@ export function openRecordingReview(
   video.addEventListener(
     'ended',
     () => {
-      if (pendingSeek?.stage === 'awaiting-end') restorePlayback(pendingSeek);
+      if (pendingSeek?.stage === 'awaiting-end') restorePrevious(pendingSeek);
     },
     { signal },
   );

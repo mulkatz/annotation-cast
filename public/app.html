@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Annotation Cast</title>
+    <link rel="stylesheet" href="cutline.css" />
     <link rel="stylesheet" href="app.css" />
     <link rel="stylesheet" href="recording-review.css" />
     <script src="app.js" defer></script>
@@ -11,270 +12,432 @@
   <body>
     <header id="app-header">
       <a class="brand" href="app.html"
-        ><img
-          class="brand-mark"
-          src="icons/icon-32.png"
-          alt=""
-          width="30"
-          height="30"
-        />
-        Annotation Cast</a
-      ><span class="local-badge">LOCAL RECORDING · v0.1</span>
+        ><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+          <path
+            d="M4 12V4h8M20 4h8v8M28 20v8h-8M12 28H4v-8M11 16h10M16 11v10"
+          /></svg
+        ><span>Annotation Cast</span></a
+      >
+      <nav class="view-nav" aria-label="Workspace">
+        <a href="#record" data-view="record">Record</a
+        ><a href="#sessions" data-view="sessions">Sessions</a
+        ><a href="#settings" data-view="settings">Settings</a>
+      </nav>
+      <span class="local-badge">Saved on this device</span>
     </header>
     <main id="session-results">
-      <div class="intro">
-        <p class="eyebrow">ANNOTATION CAST</p>
-        <h1>Record a test session.</h1>
-        <p>Narrate what you find. Keep the evidence together.</p>
+      <div
+        id="recording-controls"
+        class="recording-controls"
+        role="region"
+        aria-label="Recording controls"
+        hidden
+      >
+        <p role="status">Recording in progress</p>
+        <button id="stop" class="ac-primary" disabled hidden>
+          <span class="ac-face"
+            ><span>Stop recording</span><span aria-hidden="true">■</span></span
+          >
+        </button>
       </div>
-      <div id="notice" class="notice" role="status" aria-live="polite">
+      <div class="intro">
+        <h1 id="view-title">See it. Say it. Capture it.</h1>
+        <p id="view-description">
+          Your observations, with the evidence to act on them.
+        </p>
+      </div>
+      <div
+        id="notice"
+        class="ac-notice notice"
+        role="status"
+        aria-live="polite"
+      >
         Select a web app using the extension’s toolbar button.
       </div>
-      <div id="operation-error" class="error-panel" role="alert" hidden></div>
-      <div class="workspace">
-        <section class="card setup">
-          <div class="section-title">
-            <span class="step">01</span>
-            <h2>New recording</h2>
-          </div>
-          <p id="target" class="muted">No target tab selected</p>
-          <div class="connection-status">
-            <span class="status-dot" aria-hidden="true"></span>
-            <p id="provider-status">
-              Verify the AI connection · reused for 24 hours.
-            </p>
-          </div>
-          <details id="connection-settings" open>
-            <summary>AI connection</summary>
-            <label for="key">OpenRouter API key</label>
-            <div class="inline">
-              <input
-                id="key"
-                type="password"
-                placeholder="Enter your personal key"
-                autocomplete="off"
-                spellcheck="false"
-              /><button id="save-key" class="secondary">Save key</button>
+      <div
+        id="operation-error"
+        class="ac-notice ac-notice--error notice"
+        role="alert"
+        hidden
+      ></div>
+      <div id="setup-needed" class="ac-notice notice" hidden>
+        Connect your AI provider once, then come back to record.
+        <a class="ac-text-button" href="#settings">Set up connection</a>
+      </div>
+      <div class="record-layout" data-panel="record">
+        <section class="ac-card record-card" aria-labelledby="setup-title">
+          <h2 id="setup-title">Show what happens</h2>
+          <p class="record-lead">Speak freely. Markers are optional.</p>
+          <p id="target" class="record-target">No target tab selected</p>
+          <div class="record-visuals">
+            <div>
+              <strong>Point</strong>
+              <span data-marker-illustration="point"></span>
+              <p>
+                Quickly tap <kbd>Ctrl</kbd> twice to mark the pointer position.
+              </p>
             </div>
-            <p id="key-state" class="hint">Your key stays in this extension.</p>
-            <button id="readiness" class="secondary wide">
-              Verify connection · API charges
-            </button>
-            <div id="provider-cancel-slot" class="cancel-slot"></div>
-            <details>
-              <summary>Provider &amp; privacy</summary>
+            <div>
+              <strong>Area</strong>
+              <span data-marker-illustration="area"></span>
               <p>
-                OpenRouter · Whisper Large v3 (transcription) · Gemini 3.8 Flash
-                (image and text analysis). This model pair must pass live
-                connection verification. A successful check is reused for 24
-                hours.
+                Quickly tap <kbd>Shift</kbd> twice, then drag an area.
+                <kbd>Esc</kbd> cancels it.
               </p>
-              <p>
-                Audio, selected images, sanitized transcript, page context, and
-                optional diagnostics go directly to OpenRouter and its model
-                providers. Readiness sends bundled synthetic audio and an image
-                and may incur a small API charge.
-              </p>
-              <p>
-                Detected text matches are removed locally. Audio and images are
-                not automatically checked for secrets. Pattern checks cannot
-                detect all sensitive information.
-              </p>
-            </details>
-          </details>
-          <div class="notes">
-            <label
-              >Project<input
-                id="project"
-                maxlength="500"
-                placeholder="Project or app name" /></label
-            ><label
-              >Test objective<textarea
-                id="objective"
-                maxlength="2000"
-                rows="2"
-                placeholder="What are you testing?"
-              ></textarea>
-            </label>
-            <div class="two-col">
-              <label
-                >Environment<input
-                  id="environment"
-                  maxlength="500"
-                  placeholder="Staging, desktop…" /></label
-              ><label
-                >Build / commit<input
-                  id="reference"
-                  maxlength="500"
-                  placeholder="Optional reference"
-              /></label>
             </div>
           </div>
-          <label class="check"
-            ><input id="diagnostics" type="checkbox" /> Include optional console
-            and network metadata</label
-          >
-          <p class="hint">
-            Requests debugger permission. No request bodies, headers, or form
-            values. DevTools can interrupt diagnostics.
+          <p class="record-help">
+            Tap and release quickly while the recorded page or its floating
+            controls have focus. Narration also works without markers.
           </p>
-        </section>
-        <div class="right-column">
-          <section class="card session">
-            <div class="section-title">
-              <span class="step">02</span>
-              <h2>Recording</h2>
-              <span id="record-state" class="pill">IDLE</span>
-            </div>
-            <div id="timer" class="timer">00:00</div>
-            <p id="capture-status" class="muted">
-              Your recording will continue when this page is closed.
-            </p>
-            <div
-              id="capture-error"
-              class="error-panel"
-              role="alert"
-              hidden
-            ></div>
-            <button id="start" class="primary wide" disabled>
-              Start recording
-            </button>
-            <div id="capture-cancel-slot" class="cancel-slot"></div>
-            <p class="hint">
-              Microphone, tab access, and storage are checked automatically. Up
-              to 30 minutes · no tab audio.
-            </p>
-            <details id="recording-checks">
-              <summary>Recording setup checks</summary>
-              <ul id="checks" class="checks">
-                <li>Microphone access and signal</li>
-                <li>Selected tab and page access</li>
-                <li>Local storage and write test</li>
-              </ul>
-              <div class="meter-label">
-                <span>Microphone level</span
-                ><span id="mic-status">Not checked</span>
-              </div>
-              <meter
-                id="mic-level"
-                min="0"
-                max="1"
-                value="0"
-                aria-label="Microphone level"
-              ></meter>
-            </details>
-            <div class="shortcut">
-              <kbd>Control × 2</kbd><span>Point at your current pointer</span>
-            </div>
-            <div class="shortcut">
-              <kbd>Shift × 2</kbd><span>Draw a rectangle · Esc to cancel</span>
-            </div>
-            <p class="hint">
-              Tap and release quickly while the recorded page is focused.
-              Narration also works without markers.
-            </p>
-            <details class="marker-settings">
-              <summary>Tap timing &amp; fallback shortcuts</summary>
-              <label for="shift-tap-interval">Maximum tap interval · ms</label>
-              <div class="inline">
-                <input
-                  id="shift-tap-interval"
-                  type="number"
-                  min="100"
-                  max="350"
-                  step="1"
-                  value="180"
-                  aria-describedby="shift-tap-hint"
-                />
-                <button id="save-markers" class="secondary">Save timing</button>
-              </div>
-              <p id="shift-tap-hint" class="hint">
-                100–350 ms · default 180 ms. Applies to both keys in the next
-                recording. The second release triggers the marker immediately. A
-                point freezes the pointer position and context at that moment.
+          <label class="ac-check record-diagnostics"
+            ><input
+              id="diagnostics"
+              type="checkbox"
+              aria-describedby="diagnostics-scope diagnostics-help"
+            />Record console messages and network requests</label
+          >
+          <p
+            id="diagnostics-scope"
+            class="record-help record-diagnostics-scope"
+          >
+            Console text and levels; request URLs, methods, status, timing and
+            errors. No bodies or headers.
+          </p>
+          <details id="session-context" class="ac-disclosure session-options">
+            <summary>
+              Session context <span class="ac-disclosure-hint">Optional</span>
+            </summary>
+            <div class="record-fields">
+              <p class="record-help">
+                Session context is saved when recording starts. It cannot be
+                edited during recording.
               </p>
-              <p>
-                Holding the key or combining it with another key cancels the
-                gesture. Gestures need page access and do not work in the
-                address bar. Alt+Shift+P / Alt+Shift+R remain available;
-                configure them at chrome://extensions/shortcuts.
-              </p>
-            </details>
-            <div class="inline">
-              <button id="stop" class="danger" disabled>Stop recording</button
-              ><button id="grant" class="secondary">Restore page access</button>
+              <label for="objective">Session note <span>Optional</span></label>
+              <textarea id="objective" maxlength="2000" rows="3"></textarea>
+              <label for="reference"
+                >Build / commit <span>Optional</span></label
+              >
+              <input id="reference" maxlength="500" autocomplete="off" />
+              <label for="project">Project <span>Optional</span></label>
+              <input id="project" maxlength="500" autocomplete="off" />
+              <label for="environment">Environment <span>Optional</span></label>
+              <input id="environment" maxlength="500" autocomplete="off" />
             </div>
-            <p class="hint">
+          </details>
+          <details class="ac-disclosure">
+            <summary>Recording details</summary>
+            <dl class="record-facts">
+              <dt>Capture</dt>
+              <dd>
+                This tab’s video and microphone. No tab audio. Up to 30 minutes.
+              </dd>
+            </dl>
+            <p id="diagnostics-help" class="record-help">
+              Diagnostics record console messages and errors (level, text, stack
+              locations) and network request metadata (URL, method, status,
+              timing, error text). No request or response bodies or headers.
+              URLs may contain query parameters. Requests debugger permission;
+              DevTools can interrupt diagnostics.
+            </p>
+          </details>
+          <div class="record-access">
+            <p id="grant-help" class="record-help">
               New tabs are excluded. After an origin change, restore page access
               to resume DOM context. Missing context is recorded explicitly.
             </p>
-          </section>
-          <section class="card">
-            <div class="section-title">
-              <span class="step">03</span>
-              <h2>Analyze &amp; export</h2>
+            <button
+              id="grant"
+              class="ac-secondary"
+              aria-describedby="grant-help"
+            >
+              Restore page access
+            </button>
+          </div>
+        </section>
+        <section class="ac-card record-card" aria-labelledby="recording-title">
+          <div class="record-status">
+            <h2 id="recording-title">Recording</h2>
+            <span id="record-state" class="record-state">IDLE</span>
+          </div>
+          <div id="timer" class="timer">00:00</div>
+          <p id="capture-status" class="record-help">
+            Your recording will continue when this page is closed.
+          </p>
+          <div
+            id="capture-error"
+            class="ac-notice ac-notice--error notice"
+            role="alert"
+            hidden
+          ></div>
+          <button id="start" class="ac-primary record-start" disabled>
+            <span class="ac-face"
+              ><span id="start-label">Start recording</span
+              ><span aria-hidden="true">●</span></span
+            >
+          </button>
+          <div id="capture-cancel-slot" class="cancel-slot"></div>
+          <p class="record-help">
+            Microphone, tab access, and storage are checked automatically.
+          </p>
+          <details id="recording-checks" class="ac-disclosure">
+            <summary>Recording setup checks</summary>
+            <ul id="checks" class="checks">
+              <li>Microphone access and signal</li>
+              <li>Selected tab and page access</li>
+              <li>Local storage and write test</li>
+            </ul>
+            <div class="meter-label">
+              <span>Microphone level</span
+              ><span id="mic-status">Not checked</span>
             </div>
-            <label for="sessions">Saved sessions</label>
-            <div class="inline">
-              <select id="sessions">
-                <option value="">No sessions yet</option></select
-              ><button
-                id="refresh"
-                class="secondary"
-                aria-label="Refresh sessions"
-              >
-                Refresh
-              </button>
-            </div>
+            <meter
+              id="mic-level"
+              min="0"
+              max="1"
+              value="0"
+              aria-label="Microphone level"
+            ></meter>
+          </details>
+        </section>
+      </div>
+
+      <section
+        class="sessions-panel"
+        data-panel="sessions"
+        aria-labelledby="library-title"
+        hidden
+      >
+        <h2 id="library-title" class="sr-only">Your session library</h2>
+        <div class="library">
+          <label for="sessions">Saved sessions</label>
+          <div class="inline">
+            <select id="sessions">
+              <option value="">No sessions yet</option></select
+            ><button
+              id="refresh"
+              class="ac-secondary"
+              aria-label="Refresh sessions"
+            >
+              Refresh
+            </button>
+          </div>
+        </div>
+        <div class="transfer-layout">
+          <div class="transfer-main">
+            <div id="results"></div>
+            <details id="transfer-record" class="transfer-record" open>
+              <summary hidden>Transfer overview · what was sent</summary>
+              <div id="transfer" class="transfer-chapters">
+                <p class="transfer-message">
+                  Stop a recording to review its transfer overview.
+                </p>
+              </div>
+            </details>
+          </div>
+          <aside class="decision-rail" aria-labelledby="decision-title">
+            <p id="decision-eyebrow" class="decision-eyebrow">Your call</p>
+            <h2 id="decision-title" tabindex="-1">Ready for analysis?</h2>
+            <p id="decision-text">
+              Give permission to send the listed scope to OpenRouter, or keep
+              this session on your device.
+            </p>
+            <p
+              id="progress"
+              class="decision-progress"
+              role="status"
+              aria-live="polite"
+            ></p>
             <div
               id="session-error"
-              class="error-panel"
+              class="ac-notice ac-notice--error decision-notice"
               role="alert"
               hidden
             ></div>
-            <div id="transfer" class="transfer">
-              Stop a recording to review its transfer overview.
+            <p id="analysis-blocker" class="decision-blocker" hidden></p>
+            <label class="ac-check decision-consent decision-before"
+              ><input
+                id="transfer-consent"
+                type="checkbox"
+                aria-describedby="analysis-blocker"
+                disabled
+              />I understand what will be sent to OpenRouter.</label
+            >
+            <div id="analysis-actions" class="decision-actions">
+              <button
+                id="analyze"
+                class="ac-primary ac-primary--large"
+                aria-describedby="analysis-blocker"
+                disabled
+              >
+                <span class="ac-face"
+                  ><span id="analyze-label">Start analysis</span
+                  ><span aria-hidden="true">↗</span></span
+                >
+              </button>
+              <button id="cancel" class="ac-secondary" disabled hidden>
+                Cancel
+              </button>
             </div>
-            <p class="media-warning">
-              Audio, screenshots, and the original video may contain private
-              information. They are not automatically anonymized. You can cancel
-              analysis and delete the local session.
+            <p id="cancel-note" class="decision-hint" hidden>
+              Cancel stops the pending analysis; it does not undo data already
+              sent.
             </p>
-            <div id="analysis-actions" class="actions">
-              <button id="analyze" class="primary" disabled>
-                Start analysis</button
-              ><button id="cancel" class="secondary" disabled>Cancel</button
-              ><button id="export" class="secondary" disabled>
-                Download ZIP</button
-              ><button id="delete" class="text-button" disabled>
+            <p class="decision-hint decision-before">
+              Opening this review does not start a transfer.
+            </p>
+            <p class="decision-hint decision-warning decision-before">
+              Keep this workspace open during analysis and export. Completed
+              analysis steps are saved for retry.
+            </p>
+            <div class="decision-secondary">
+              <button id="export" class="ac-secondary" disabled>
+                <span id="export-face">Download ZIP</span></button
+              ><button id="review-recording" class="ac-secondary" disabled>
+                Review recording</button
+              ><button id="delete" class="ac-text-button" disabled>
                 Delete session
               </button>
             </div>
-            <details id="session-details" class="session-details">
-              <summary>Session details &amp; failure history</summary>
-              <p id="session-summary">
-                Choose a session to inspect its processing status.
-              </p>
-              <ol id="failure-history"></ol>
-              <button id="copy-diagnostics" class="secondary" disabled>
-                Copy diagnostic summary
-              </button>
-              <p class="hint">
-                Includes phase, error codes, and progress counts. No page
-                content, recordings, or API keys.
-              </p>
-            </details>
-            <p id="progress" role="status" aria-live="polite" class="muted">
-              Completed processing steps are saved locally.
-            </p>
-            <button id="review-recording" class="secondary" disabled>
-              Review recording
-            </button>
-            <div id="results"></div>
-          </section>
+            <a
+              id="provider-settings"
+              class="ac-text-button decision-settings"
+              href="#settings"
+              >Provider settings</a
+            >
+          </aside>
         </div>
-      </div>
-      <footer>
+        <details id="session-details" class="ac-disclosure session-details">
+          <summary>Session details &amp; failure history</summary>
+          <p id="session-summary">
+            Choose a session to inspect its processing status.
+          </p>
+          <ol id="failure-history"></ol>
+          <button id="copy-diagnostics" class="ac-secondary" disabled>
+            Copy diagnostic summary
+          </button>
+          <p class="hint">
+            Includes phase, error codes, and progress counts. No page content,
+            recordings, or API keys.
+          </p>
+        </details>
+      </section>
+      <section
+        class="settings-panel"
+        data-panel="settings"
+        aria-labelledby="settings-title"
+        hidden
+      >
+        <h2 id="settings-title">Your provider. Your key.</h2>
+        <p class="record-help">
+          Set up once. Your connection and preferences stay on this device.
+        </p>
+        <div class="connection-status">
+          <span class="status-dot" aria-hidden="true"></span>
+          <p id="provider-status">
+            Verify the AI connection · reused for 24 hours.
+          </p>
+        </div>
+        <button id="return-to-tab" class="ac-primary return-to-tab" hidden>
+          <span class="ac-face"
+            ><span>Back to your app</span
+            ><span aria-hidden="true">↗</span></span
+          >
+        </button>
+        <details id="connection-settings" class="ac-disclosure" open>
+          <summary>AI connection</summary>
+          <label for="key">OpenRouter API key</label>
+          <div class="inline">
+            <input
+              id="key"
+              type="password"
+              placeholder="Enter your personal key"
+              autocomplete="off"
+              spellcheck="false"
+            /><button id="save-key" class="ac-secondary">Save key</button>
+          </div>
+          <p id="key-state" class="record-help">
+            Your key stays in this extension.
+          </p>
+          <button id="readiness" class="ac-secondary settings-wide">
+            Verify connection · API charges
+          </button>
+          <div id="provider-cancel-slot" class="cancel-slot"></div>
+          <dl class="settings-facts">
+            <dt>Provider</dt>
+            <dd>OpenRouter · your API key</dd>
+            <dt>Transcription</dt>
+            <dd id="model-transcription"></dd>
+            <dt>Analysis</dt>
+            <dd id="model-analysis"></dd>
+          </dl>
+          <details class="ac-disclosure">
+            <summary>Provider &amp; privacy</summary>
+            <p>
+              This model pair must pass live connection verification. A
+              successful check is reused for 24 hours.
+            </p>
+            <p>
+              Audio, selected images, sanitized transcript, page context, and
+              optional diagnostics go directly to OpenRouter and its model
+              providers. Readiness sends bundled synthetic audio and an image
+              and may incur a small API charge.
+            </p>
+            <p>
+              Detected text matches are removed locally. Audio and images are
+              not automatically checked for secrets. Pattern checks cannot
+              detect all sensitive information.
+            </p>
+          </details>
+        </details>
+        <details class="ac-disclosure">
+          <summary>Microphone &amp; optional diagnostics access</summary>
+          <p id="microphone-permission-status" class="record-help">
+            If the floating panel cannot request microphone access, allow it
+            here once. This check saves no recording and makes no provider
+            requests.
+          </p>
+          <button id="allow-microphone" class="ac-secondary">
+            Allow microphone
+          </button>
+          <div id="microphone-cancel-slot" class="cancel-slot"></div>
+          <p class="record-help">
+            Optional diagnostics need browser debugger permission. Enable this
+            access here, then choose whether to include diagnostics per session.
+          </p>
+          <button id="allow-diagnostics" class="ac-secondary">
+            Allow diagnostics
+          </button>
+        </details>
+        <details id="marker-settings" class="ac-disclosure">
+          <summary>Tap timing &amp; fallback shortcuts</summary>
+          <label for="shift-tap-interval">Maximum tap interval · ms</label>
+          <div class="inline">
+            <input
+              id="shift-tap-interval"
+              type="number"
+              min="100"
+              max="350"
+              step="1"
+              value="180"
+              aria-describedby="shift-tap-hint"
+            />
+            <button id="save-markers" class="ac-secondary">Save timing</button>
+          </div>
+          <p id="shift-tap-hint" class="record-help">
+            100–350 ms · default 180 ms. Applies to both keys in the next
+            recording. The second release triggers the marker immediately. A
+            point freezes the pointer position and context at that moment.
+          </p>
+          <p>
+            Holding the key or combining it with another key cancels the
+            gesture. Gestures need page access and do not work in the address
+            bar. Alt+Shift+P / Alt+Shift+R remain available; configure them at
+            chrome://extensions/shortcuts.
+          </p>
+        </details>
+      </section>
+      <footer class="workspace-footer">
         Evidence first. Findings are automatically generated and unreviewed.
         Review the source statements and images before acting.
       </footer>
@@ -282,7 +445,17 @@
     <main id="recording-review" hidden></main>
     <template id="recording-review-template">
       <div class="review-brandbar">
-        <span>Annotation Cast</span>
+        <span class="review-brand"
+          ><svg
+            class="review-brand-mark"
+            viewBox="0 0 32 32"
+            aria-hidden="true"
+          >
+            <path
+              d="M4 12V4h8M20 4h8v8M28 20v8h-8M12 28H4v-8M11 16h10M16 11v10"
+            /></svg
+          >Annotation Cast</span
+        >
         <button type="button" id="review-back">← Back to results</button>
       </div>
       <div class="review-intro">

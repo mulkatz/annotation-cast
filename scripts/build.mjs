@@ -9,6 +9,7 @@ await build({
     'src/offscreen.ts',
     'src/content.ts',
     'src/app.ts',
+    'src/session.ts',
   ],
   outdir: 'dist',
   bundle: true,

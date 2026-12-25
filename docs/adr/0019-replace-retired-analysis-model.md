@@ -1,4 +1,4 @@
-# 0015: replace the retired analysis model
+# 0019: replace the retired analysis model
 
 - Status: accepted; supersedes the analysis model choice in [0003](0003-provider-and-sanitization.md)
 - Date: 2026-12-14

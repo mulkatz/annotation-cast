@@ -15,7 +15,7 @@ try {
     viewport: { width: 1280, height: 720 },
   });
   await context.route('**/*', async (route) => {
-    if (route.request().url() === 'https://annotation-cast.test/fixture') {
+    if (route.request().url() === 'http://annotation-cast.test/fixture') {
       await route.fulfill({
         contentType: 'text/html',
         body: '<!doctype html><html lang="en"><head><title>Synthetic marker fixture</title><style>body{font:20px sans-serif;padding:30px}#target{color:rgb(0,0,255);padding:20px}#target:hover{background:yellow}</style></head><body><button id="target">Original hover target</button><p id="quote">Original selected statement</p><input id="typing" aria-label="Synthetic text field"><script>window.nativePrevented=[];window.controlReleases=[];addEventListener("keyup",event=>{window.nativePrevented.push(event.defaultPrevented);if(event.key==="Control")window.controlReleases.push(Date.now())});</script></body></html>',
@@ -27,7 +27,10 @@ try {
   });
   context.on('weberror', (error) => problems.push(error.error().message));
   const page = await context.newPage();
-  await page.goto('https://annotation-cast.test/fixture');
+  await page.goto('http://annotation-cast.test/fixture');
+  // Apps under test often run on plain http in a local network. Chrome withholds
+  // some APIs there that localhost and https pages have.
+  assert.equal(await page.evaluate(() => isSecureContext), false);
   await page.evaluate(() => {
     window.markerMessages = [];
     window.chrome.runtime = {
@@ -106,7 +109,7 @@ try {
   const [frozen] = await marked();
   assert.equal((await marked()).length, 1);
   assert.equal(frozen.event.type, 'point');
-  assert.equal(frozen.event.url, 'https://annotation-cast.test/fixture');
+  assert.equal(frozen.event.url, 'http://annotation-cast.test/fixture');
   assert.equal(frozen.event.data.viewport.width, 1280);
   assert.equal(frozen.event.data.selection, 'Original selected statement');
   assert.ok(frozen.event.data.x < 400);
@@ -197,6 +200,74 @@ try {
   const [rectangle] = await marked();
   assert.equal(rectangle.event.type, 'rectangle');
   assert.equal(rectangle.event.data.width, 200);
+
+  // The pre-drawing frame request may take its full bounded wait. A user who drags
+  // straight away must still get the rectangle, and the page must not see the drag.
+  await initialize();
+  await page.evaluate(() => {
+    const respond = window.chrome.runtime.sendMessage;
+    window.chrome.runtime.sendMessage = (message) =>
+      message.type === 'marker-intent'
+        ? new Promise(() => undefined)
+        : respond(message);
+    window.pageInput = [];
+    for (const type of ['pointerdown', 'mousedown', 'mouseup', 'click'])
+      document.addEventListener(type, () => window.pageInput.push(type));
+    getSelection().removeAllRanges();
+  });
+  await page.keyboard.press('Shift');
+  await page.keyboard.press('Shift');
+  await page.mouse.move(40, 60);
+  await page.mouse.down();
+  await page.mouse.move(340, 160, { steps: 3 });
+  await page.mouse.up();
+  const immediate = await marked();
+  assert.equal(
+    immediate.length,
+    1,
+    'A drag right after double Shift must draw the rectangle.',
+  );
+  assert.equal(immediate[0].event.data.x, 40);
+  assert.equal(immediate[0].event.data.width, 300);
+  assert.equal(
+    await page.evaluate(() => getSelection().toString()),
+    '',
+    'Drawing must not select page text.',
+  );
+  assert.deepEqual(
+    await page.evaluate(() => window.pageInput),
+    [],
+    'The tested page must not receive the drawing input.',
+  );
+  const clicks = () =>
+    page.evaluate(
+      () =>
+        window.markerMessages.filter(({ event }) => event.type === 'click')
+          .length,
+    );
+  assert.equal(await clicks(), 0, 'Drawing is not recorded as a page click.');
+  // Escape during the drag cancels it without passing its release to the page.
+  await initialize();
+  await page.keyboard.press('Shift');
+  await page.keyboard.press('Shift');
+  await page.mouse.down();
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  assert.deepEqual(
+    await page.evaluate(() => window.pageInput),
+    [],
+    'A canceled drag must not press the element under it.',
+  );
+  assert.equal((await marked()).length, 0);
+  await page.waitForTimeout(50);
+  await page.mouse.down();
+  await page.mouse.up();
+  assert.deepEqual(
+    await page.evaluate(() => window.pageInput),
+    ['pointerdown', 'mousedown', 'mouseup', 'click'],
+    'The next click reaches the page again.',
+  );
+  assert.equal(await clicks(), 1);
 
   await initialize();
   await page.locator('#typing').focus();

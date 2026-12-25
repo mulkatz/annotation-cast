@@ -14,7 +14,7 @@ import { resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { chromium } from 'playwright';
 import { BlobReader, TextWriter, ZipReader } from '@zip.js/zip.js';
-import { openAcceptanceControls } from '../tests/fixtures/acceptance-controls.mjs';
+import { openSessionPanel } from '../tests/fixtures/acceptance-controls.mjs';
 import { stored, until } from '../tests/fixtures/lifecycle-controls.mjs';
 
 // Run after npm run build. Requires ffmpeg and ffprobe on PATH.
@@ -77,7 +77,8 @@ try {
   context = await chromium.launchPersistentContext(resolve(work, 'profile'), {
     channel: 'chromium',
     headless: true,
-    viewport: { width: 1280, height: 800 },
+    // No viewport emulation: the floating controls lay out against the real window.
+    viewport: null,
     recordVideo: {
       dir: resolve(work, 'raw'),
       size: { width: 1280, height: 800 },
@@ -173,12 +174,9 @@ try {
     (await context.waitForEvent('serviceworker'));
   const page = await context.newPage();
   await page.goto(origin);
-  const app = await openAcceptanceControls(context, worker, page);
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await app.setViewportSize({ width: 1280, height: 800 });
-  await fitVideoViewport(app);
+  await fitVideoViewport(page);
   stage = 'synthetic-provider-receipt';
-  await app.evaluate(() =>
+  await worker.evaluate(() =>
     navigator.locks.request(
       'annotation-cast-provider-settings',
       {},
@@ -204,58 +202,79 @@ try {
       },
     ),
   );
-  await app.reload();
-  await app.locator('#project').fill('Website refresh');
-  await app
+  stage = 'floating-panel';
+  // The real toolbar action opens the floating session panel on the tested page.
+  const frame = await openSessionPanel(context, worker, page);
+  let endClip = clip(page, '1 / Open the panel on your app and record');
+  await frame.locator('#session-start').waitFor();
+  await frame.waitForFunction(
+    () => !document.querySelector('#session-start').disabled,
+  );
+  await pause(page, 1200);
+  await frame.locator('#session-context summary').click();
+  await frame.locator('#project').fill('Website refresh');
+  await frame
     .locator('#objective')
     .fill('Review the project settings action area.');
-  await app.locator('#environment').fill('Synthetic local demo');
-  await app.waitForFunction(() => !document.querySelector('#start').disabled);
-  let endClip = clip(app, '1 / Record your test session');
-  await pause(app, 2800);
-  stage = 'production-start';
-  await app.locator('#start').click();
-  await app.waitForFunction(
-    () =>
-      !document.querySelector('#stop').disabled &&
-      document.querySelector('#cancel').disabled,
+  await frame.locator('#environment').fill('Synthetic local demo');
+  await pause(page, 1000);
+  // Collapse the context again so Start and the panel top stay in view.
+  await frame.locator('#session-context summary').click();
+  await frame.evaluate(() =>
+    document.querySelector('.panel-scroll')?.scrollTo({ top: 0 }),
   );
+  await pause(page, 1500);
+  stage = 'production-start';
+  await frame.locator('#session-start').click();
+  await frame.locator('#dock-stop').waitFor();
   const active = await worker.evaluate(
     async () =>
       (await chrome.storage.session.get('activeSession')).activeSession,
   );
   assert.ok(active);
-  await pause(app, 1500);
+  await pause(page, 1500);
   endClip();
   stage = 'trusted-markers';
-  await page.bringToFront();
-  await fitVideoViewport(page);
+  // No page click: keyboard focus stays in the dock after Start, as for a real user.
   endClip = clip(page, '2 / Narrate and mark the exact area');
   await pause(page, 1500);
-  await page.mouse.move(620, 665, { steps: 20 });
+  await page.mouse.move(620, 599, { steps: 20 });
   await doubleTap(page, 'Control');
   await pause(page, 1500);
   await doubleTap(page, 'Shift');
-  await page.mouse.move(485, 615);
+  await pause(page, 400);
+  await page.mouse.move(485, 549);
   await page.mouse.down();
-  await page.mouse.move(690, 705, { steps: 35 });
+  await page.mouse.move(690, 639, { steps: 35 });
   await pause(page, 1200);
   await page.mouse.up();
+  // Poster: the tested page with the recording dock and the drawn area marker.
+  const poster = resolve(work, 'poster.png');
+  // The marker outline stays for two seconds; the dock hint updates within one.
+  await pause(page, 1400);
+  await page.screenshot({ path: poster });
   await pause(page, 2300);
   const recording = await stored(worker, active.id);
   assert.ok(recording.events.some((event) => event.type === 'point'));
   assert.ok(recording.events.some((event) => event.type === 'rectangle'));
   assert.ok(recording.session.frames.length > 0);
   endClip();
-  await app.bringToFront();
-  await fitVideoViewport(app);
   stage = 'production-stop';
-  await app.locator('#stop').click();
+  const opened = context.waitForEvent('page', { timeout: 15_000 });
+  await frame.locator('#dock-stop').click();
+  const app = await opened;
+  await app.waitForLoadState('domcontentloaded');
+  await fitVideoViewport(app);
   await until(
     async () => (await stored(worker, active.id)).session.status === 'stopped',
     'recording saved',
   );
+  await app.locator('[data-panel="sessions"]').waitFor();
   await app.locator('#analyze').scrollIntoViewIfNeeded();
+  await app.waitForFunction(
+    () => !document.querySelector('#transfer-consent').disabled,
+  );
+  await app.locator('#transfer-consent').check();
   await app.waitForFunction(() => !document.querySelector('#analyze').disabled);
   endClip = clip(app, '3 / Analyze the captured evidence');
   await pause(app, 2000);
@@ -273,8 +292,6 @@ try {
   await pause(app, 500);
   endClip = clip(app, '4 / Review source statements and screenshots');
   await pause(app, 4500);
-  const poster = resolve(work, 'poster.png');
-  await app.screenshot({ path: poster });
   endClip();
   // Enlarge the actual results card for readable source text in the small GIF.
   const resultBox = await app.locator('#results').boundingBox();
@@ -329,7 +346,8 @@ try {
     ),
   );
   const reportImages = [
-    ...docs['report.md'].matchAll(/!\[[^\]]*\]\((screenshots\/[^)]+)\)/g),
+    // report.md lists image paths as plain text for agents (ADR 0018).
+    ...docs['report.md'].matchAll(/(screenshots\/[^\s)`]+\.(?:jpg|png))/g),
   ];
   assert.ok(reportImages.length > 0);
   assert.ok(
@@ -363,9 +381,9 @@ try {
   for (const item of clips) item.video = await item.page.video().path();
   // Editorial labels are separate transparent images, never injected into product UI.
   const labels = await context.newPage();
-  async function renderLabel(title, path) {
+  async function renderLabel(title, path, captionSide = 'left') {
     await labels.setContent(
-      `<style>body{margin:0;background:transparent;font-family:Arial,sans-serif}.label{position:absolute;left:16px;color:white;background:#101827ef;padding:10px 12px;border-radius:8px}.title{top:16px;font-size:24px}.caption{bottom:16px;font-size:19px}</style>${title ? `<div class="label title">${title}</div>` : ''}<div class="label caption">Synthetic demo · AI responses mocked</div>`,
+      `<style>body{margin:0;background:transparent;font-family:Arial,sans-serif}.label{position:absolute;left:16px;color:white;background:#101827ef;padding:10px 12px;border-radius:8px}.title{top:16px;font-size:24px}.caption{bottom:16px;font-size:19px}.caption.right{left:auto;right:16px}</style>${title ? `<div class="label title">${title}</div>` : ''}<div class="label caption ${captionSide}">Synthetic demo · AI responses mocked</div>`,
     );
     await labels.screenshot({ path, omitBackground: true });
   }
@@ -374,7 +392,8 @@ try {
     await renderLabel(item.label, item.overlay);
   }
   const posterLabel = resolve(work, 'poster-label.png');
-  await renderLabel('', posterLabel);
+  // Bottom right on the poster, clear of the page footer and the drawn marker.
+  await renderLabel('', posterLabel, 'right');
   await context.close();
   context = undefined;
   stage = 'render-assets';
@@ -422,7 +441,7 @@ try {
     '-i',
     posterLabel,
     '-filter_complex',
-    `[0:v]${resultsFilter}[result];[result][1:v]overlay=0:0`,
+    '[0:v]scale=1280:800:force_original_aspect_ratio=decrease,pad=1280:800:(ow-iw)/2:(oh-ih)/2,setsar=1[result];[result][1:v]overlay=0:0',
     '-frames:v',
     '1',
     'docs/assets/demo-poster.png',

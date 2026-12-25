@@ -1,8 +1,19 @@
 {
   "name": "annotation-cast",
   "version": "0.1.0",
+  "description": "Chrome extension that turns narrated web app tests into illustrated issue reports for coding agents",
   "private": true,
   "license": "MIT",
+  "author": "Franz Benthin",
+  "homepage": "https://annotation-cast.mulkatz.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mulkatz/annotation-cast.git"
+  },
+  "bugs": "https://github.com/mulkatz/annotation-cast/issues",
+  "engines": {
+    "node": ">=22.12"
+  },
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
@@ -12,6 +23,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:browser": "node scripts/browser-test.mjs",
+    "test:ui": "node scripts/ui-test.mjs",
     "test:media": "node scripts/media-integration-test.mjs",
     "test:review": "node scripts/recording-review-test.mjs",
     "test:report": "node scripts/report-sample.mjs",
@@ -22,15 +34,21 @@
     "test:soak-export": "node scripts/soak-export-test.mjs",
     "testbed": "node testbed/server.mjs",
     "testbed:check": "node scripts/testbed-check.mjs",
-    "package": "node scripts/package-extension.mjs",
+    "package": "npm run verify && node scripts/package-extension.mjs",
     "secrets": "node scripts/scan-secrets.mjs",
-    "verify": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build && npm run secrets"
+    "verify": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build && npm run secrets",
+    "test:floating": "node scripts/floating-test.mjs",
+    "walkthrough": "node scripts/walkthrough.mjs",
+    "test:quality": "vitest run tests/quality-evaluation.test.ts",
+    "eval:quality": "node scripts/quality-evaluation.mjs",
+    "fixtures:quality": "node scripts/quality-fixtures.mjs"
   },
   "dependencies": {
     "@zip.js/zip.js": "^2.8.7",
     "zod": "^4.1.12"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.0",
     "@eslint/js": "^9.38.0",
     "@types/chrome": "^0.1.24",
     "@types/node": "^22.18.12",
@@ -43,6 +61,5 @@
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.46.1",
     "vitest": "^5.0.5"
-  },
-  "homepage": "https://annotation-cast.mulkatz.dev"
+  }
 }

@@ -91,7 +91,7 @@ interface Annotations {
 }
 // Bounds memory: every drawn pair holds an annotated copy and a detail crop until written.
 const MAX_ANNOTATIONS = 60;
-async function exportAnnotations(
+export async function exportAnnotations(
   data: ReturnType<typeof exportData>,
   loadImage: (path: string) => Promise<Blob>,
 ): Promise<Annotations> {

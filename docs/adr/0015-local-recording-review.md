@@ -1,4 +1,4 @@
-# 0012: local recording review with native media time
+# 0015: local recording review with native media time
 
 - Status: accepted
 - Date: 2026-11-20
@@ -23,8 +23,14 @@ the capture overlay.
   landing after the seek. Report a clamped or unsuccessful jump.
 - Use measured, half-open transcript ranges. The latest starting segment takes
   precedence during overlap; every segment stays independently selectable.
-  Show marks as independently selectable instants, with no new overlay. Show
-  page-context gaps separately from transcript and media availability.
+  Marks remain stored instants, selectable and labeled with their instant, with
+  no new overlay. While following, a mark is the current context for a fixed,
+  review-only 2 s display window [instant, instant + 2 s). The latest start
+  wins: a mark overrides statements already running at its instant, and a
+  statement starting later in the window ends the mark's display. Page gaps
+  have lowest precedence. The window is not a stored range and creates no
+  mark-speech links. Show page-context gaps separately from
+  transcript and media availability.
 - Browse saved images independently. Honor stored frame/event references and
   use the shared finding association resolver where findings link sources.
   Keep model citations and temporal candidates labeled with their finding.

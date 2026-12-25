@@ -216,7 +216,7 @@ try {
   assert.equal(result.calls.transcription, 1);
   assert.equal(result.calls.analysis, 1);
   let page = await context.newPage();
-  await page.goto(`chrome-extension://${id}/app.html`);
+  await page.goto(`chrome-extension://${id}/app.html#sessions`);
   await page
     .locator('#results h3')
     .filter({ hasText: 'Button clips' })
@@ -324,7 +324,7 @@ try {
         return original(input, init);
       };
     });
-    await controls.goto(`chrome-extension://${id}/app.html`);
+    await controls.goto(`chrome-extension://${id}/app.html#sessions`);
     await controls
       .locator('#sessions')
       .selectOption('synthetic-browser-session');
@@ -332,8 +332,29 @@ try {
   };
   await page.close();
   page = await openRetryControls();
-  assert.equal(await page.locator('#analyze').textContent(), 'Start analysis');
-  await page.locator('#analyze').click();
+  assert.equal(
+    await page.locator('#analyze-label').textContent(),
+    'Start analysis',
+  );
+  // Explicit consent gates analysis in addition to every readiness condition.
+  await page.waitForFunction(
+    () => !document.querySelector('#transfer-consent').disabled,
+  );
+  assert.equal(await page.locator('#transfer-consent').isChecked(), false);
+  assert.equal(await page.locator('#analyze').isDisabled(), true);
+  await page.locator('#transfer-consent').check();
+  assert.equal(await page.locator('#analyze').isEnabled(), true);
+  await page.locator('#transfer-consent').uncheck();
+  assert.equal(await page.locator('#analyze').isDisabled(), true);
+  await page.locator('#transfer-consent').check();
+  // Start disables and hides itself. Keyboard users must land on the step title,
+  // which names the new state, instead of losing their place in the page.
+  const startWithKeyboard = async () => {
+    await page.locator('#analyze').focus();
+    await page.keyboard.press('Enter');
+  };
+  const focused = () => page.evaluate(() => document.activeElement?.id);
+  await startWithKeyboard();
   const assertVisibleFailure = async (count) => {
     await page
       .locator('#session-error')
@@ -342,9 +363,12 @@ try {
     await page.waitForFunction(
       (expected) =>
         document.querySelectorAll('#failure-history li').length === expected &&
-        !document.querySelector('#analyze').disabled,
+        !document.querySelector('#transfer-consent').disabled,
       count,
     );
+    // Consent covers one start; a retry needs a fresh confirmation.
+    assert.equal(await page.locator('#transfer-consent').isChecked(), false);
+    assert.equal(await page.locator('#analyze').isDisabled(), true);
     assert.equal(await page.locator('#session-error').isVisible(), true);
     assert.match(
       await page.locator('#session-summary').textContent(),
@@ -378,26 +402,34 @@ try {
     );
   };
   await assertVisibleFailure(1);
+  assert.equal(await focused(), 'decision-title', 'Focus after a failure.');
   assert.deepEqual(uiCalls, { transcription: 1, analysis: 1 });
   await page.close();
   page = await openRetryControls();
   await assertVisibleFailure(1);
   assert.equal(
-    await page.locator('#analyze').textContent(),
+    await page.locator('#analyze-label').textContent(),
     'Retry incomplete steps',
   );
+  await page.locator('#transfer-consent').check();
   await page.locator('#analyze').click();
   await assertVisibleFailure(2);
   assert.deepEqual(uiCalls, { transcription: 1, analysis: 2 });
   await page.evaluate(() => {
     globalThis.syntheticAnalysisRecovery = true;
   });
-  await page.locator('#analyze').click();
+  await page.locator('#transfer-consent').check();
+  await startWithKeyboard();
   await page
     .locator('#results h3')
     .filter({ hasText: 'Button clips' })
     .waitFor();
   await page.waitForFunction(() => !document.querySelector('#export').disabled);
+  assert.equal(await focused(), 'decision-title', 'Focus after completion.');
+  assert.equal(
+    await page.locator('#decision-title').innerText(),
+    'Findings are ready',
+  );
   const recovered = await mediaPage.evaluate(() => globalThis.inspectUiRetry());
   assert.equal(recovered.status, 'complete');
   assert.equal(recovered.error, '');

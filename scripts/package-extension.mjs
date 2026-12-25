@@ -4,7 +4,7 @@ import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join, relative, resolve, sep } from 'node:path';
 
 // Packs the built extension in dist/ into a Chrome Web Store upload ZIP with
-// manifest.json at the archive root. Run `npm run build` first.
+// manifest.json at the archive root. `npm run package` verifies and builds first.
 const dist = resolve('dist');
 const manifestPath = join(dist, 'manifest.json');
 if (!existsSync(manifestPath)) {

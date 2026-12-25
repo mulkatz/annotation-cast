@@ -1,6 +1,6 @@
 # 0003: direct provider adapters and local text sanitation
 
-- Status: accepted; per-recording probe rule superseded by [0010](0010-reusable-provider-verification.md); analysis model superseded by [0015](0015-replace-retired-analysis-model.md)
+- Status: accepted; per-recording probe rule superseded by [0010](0010-reusable-provider-verification.md); analysis model superseded by [0019](0019-replace-retired-analysis-model.md)
 - Date: 2026-10-17
 
 ## Context

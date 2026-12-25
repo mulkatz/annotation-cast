@@ -1,3 +1,4 @@
+import { openAcceptanceControls } from '../tests/fixtures/acceptance-controls.mjs';
 import { chromium } from 'playwright';
 import { relative, resolve } from 'node:path';
 import { cp, mkdir, mkdtemp, rm } from 'node:fs/promises';
@@ -97,6 +98,7 @@ try {
       `--disable-extensions-except=${extension}`,
       `--load-extension=${extension}`,
       '--enable-unsafe-extension-debugging',
+      '--window-size=1280,900',
       '--use-fake-device-for-media-stream',
       '--autoplay-policy=no-user-gesture-required',
     ],
@@ -112,7 +114,7 @@ try {
   const id = new URL(worker.url()).host;
   let app = await context.newPage();
   await app.goto(`chrome-extension://${id}/app.html`);
-  await app.getByRole('heading', { name: 'New recording' }).waitFor();
+  await app.locator('[data-panel="record"]').waitFor();
   assert.equal(await app.locator('#start').isDisabled(), true);
   // Existing installs gain timing defaults. Saving timing must preserve the
   // stored key and must not save an unrelated draft from the password field.
@@ -126,7 +128,9 @@ try {
     () => document.querySelector('#key').value === 'synthetic-stored-key',
   );
   assert.equal(await app.locator('#shift-tap-interval').inputValue(), '180');
-  await app.locator('.marker-settings summary').click();
+  await app.locator('[data-view="settings"][aria-disabled="false"]').click();
+  await app.locator('#marker-settings > summary').click();
+  await app.locator('[data-view="settings"][aria-disabled="false"]').click();
   if (!(await app.locator('#key').isVisible()))
     await app.locator('#connection-settings > summary').click();
   await app.locator('#key').fill('synthetic-unsaved-draft');
@@ -267,27 +271,14 @@ try {
   );
   const page = await context.newPage();
   await page.goto(fixtureUrl);
-  const browserCdp = await context.browser().newBrowserCDPSession();
-  const { targetInfos } = await browserCdp.send('Target.getTargets', {
-    filter: [{}],
-  });
-  const tab = targetInfos.find(
-    (target) => target.type === 'tab' && target.url === fixtureUrl,
-  );
-  assert.ok(tab, 'The synthetic fixture must have a browser tab target.');
-  const opened = context.waitForEvent('page');
-  await browserCdp.send('Extensions.triggerAction', {
-    id,
-    targetId: tab.targetId,
-  });
   const previous = app;
-  app = await opened;
-  await app.getByRole('heading', { name: 'New recording' }).waitFor();
+  app = await openAcceptanceControls(context, worker, page);
   await previous.close();
   const contextCheck = await send({ target: 'background', type: 'check-tab' });
   assert.equal(contextCheck.ok, true, contextCheck.error);
   // A synthetic provider receipt isolates local Start checks from paid APIs.
   // Permission prompts can stay unanswered: Cancel must release setup controls.
+  await app.locator('[data-view="settings"][aria-disabled="false"]').click();
   if (!(await app.locator('#key').isVisible()))
     await app.locator('#connection-settings > summary').click();
   await app.locator('#key').fill('synthetic-readiness-key');
@@ -354,6 +345,14 @@ try {
     };
   });
   await waitForStart();
+  // A verified connection leads straight back to the tab that will be recorded.
+  await app.locator('[data-view="settings"][aria-disabled="false"]').click();
+  await app.locator('#return-to-tab').click();
+  await app.waitForFunction(async () => {
+    const { selectedTabId } = await chrome.storage.session.get('selectedTabId');
+    return (await chrome.tabs.get(selectedTabId)).active;
+  });
+  await app.bringToFront();
   await app.evaluate(() => {
     const original = navigator.mediaDevices.getUserMedia;
     Object.assign(globalThis, { readinessMediaRequested: false });
@@ -367,6 +366,7 @@ try {
       },
     });
   });
+  await app.locator('[data-view="record"][aria-disabled="false"]').click();
   await app.locator('#start').click();
   await app.waitForFunction(() => globalThis.readinessMediaRequested === true);
   assert.equal(await app.locator('#cancel').isEnabled(), true);
@@ -406,6 +406,7 @@ try {
     true,
     'The original receipt must match its saved synthetic key.',
   );
+  await app.locator('[data-view="settings"][aria-disabled="false"]').click();
   if (!(await app.locator('#key').isVisible()))
     await app.locator('#connection-settings > summary').click();
   await app.locator('#save-key').click();
@@ -469,6 +470,7 @@ try {
   );
   await app.reload();
   await waitForStart();
+  await app.locator('[data-view="settings"][aria-disabled="false"]').click();
   if (!(await app.locator('#key').isVisible()))
     await app.locator('#connection-settings > summary').click();
   await app.locator('#key').fill('synthetic-changed-key');
@@ -532,6 +534,7 @@ try {
     };
   });
   try {
+    await app.locator('[data-view="settings"][aria-disabled="false"]').click();
     if (!(await app.locator('#readiness').isVisible()))
       await app.locator('#connection-settings > summary').click();
     await app.locator('#readiness').click();
@@ -579,27 +582,15 @@ try {
   );
   const otherPage = await context.newPage();
   await otherPage.goto(`${fixtureUrl}second`);
-  const { targetInfos: otherTargets } = await browserCdp.send(
-    'Target.getTargets',
-    { filter: [{}] },
-  );
-  const otherTab = otherTargets.find(
-    (target) => target.type === 'tab' && target.url === `${fixtureUrl}second`,
-  );
-  assert.ok(otherTab, 'The second synthetic fixture must have a tab target.');
-  const otherOpened = context.waitForEvent('page');
-  await browserCdp.send('Extensions.triggerAction', {
-    id,
-    targetId: otherTab.targetId,
-  });
-  const otherApp = await otherOpened;
-  await otherApp.getByRole('heading', { name: 'New recording' }).waitFor();
+  const otherApp = await openAcceptanceControls(context, worker, otherPage);
+  await otherApp.locator('[data-panel="record"]').waitFor();
   await otherApp.waitForFunction(
     () => !document.querySelector('#start').disabled,
   );
   assert.match(await otherApp.locator('#target').textContent(), /\/second/);
   await app.waitForTimeout(1700); // Include an idle refresh while another control page changes the global selection.
   assert.equal(await app.locator('#target').textContent(), targetLabel);
+  await app.locator('[data-view="record"][aria-disabled="false"]').click();
   await app.locator('#start').click();
   await app.waitForFunction(() => document.querySelector('#cancel').disabled);
   const mismatch = await app.evaluate(async () => {
@@ -633,22 +624,9 @@ try {
   await otherApp.close();
   await otherPage.close();
   await page.bringToFront();
-  const { targetInfos: restoreTargets } = await browserCdp.send(
-    'Target.getTargets',
-    { filter: [{}] },
-  );
-  const restoreTab = restoreTargets.find(
-    (target) => target.type === 'tab' && target.url === fixtureUrl,
-  );
-  assert.ok(restoreTab, 'The original fixture tab must remain available.');
-  const reopened = context.waitForEvent('page');
-  await browserCdp.send('Extensions.triggerAction', {
-    id,
-    targetId: restoreTab.targetId,
-  });
   const oldApp = app;
-  app = await reopened;
-  await app.getByRole('heading', { name: 'New recording' }).waitFor();
+  app = await openAcceptanceControls(context, worker, page);
+  await app.locator('[data-panel="record"]').waitFor();
   await waitForStart();
   await oldApp.close();
   console.log(
@@ -664,6 +642,7 @@ try {
       'Capture is a separate explicit check: BROWSER_CAPTURE=1 BROWSER_RECORD_SECONDS=65 npm run test:browser. Provider calls remain blocked.',
     );
   } else {
+    const browserCdp = await context.browser().newBrowserCDPSession();
     // Only this isolated test profile receives synthetic readiness. No production bypass exists.
     // This validates capture independently of paid provider compatibility and is not a live readiness check.
     await app.evaluate(async () => {
@@ -707,6 +686,9 @@ try {
       'Real tab capture and synthetic microphone recording started through the toolbar action.',
     );
     await page.waitForTimeout(2500);
+    await page.bringToFront();
+    // Return keyboard focus from floating controls to the synthetic target.
+    await page.locator('#issue').click();
     await page.locator('#issue').hover();
     await page.evaluate(() => {
       const range = document.createRange();
@@ -1133,6 +1115,9 @@ try {
         (event) => event.type === 'navigation' && event.url.endsWith('/next'),
       ),
     );
+    // A background-initiated stop leaves the workspace on its current view.
+    await app.getByRole('link', { name: 'Sessions' }).click();
+    await app.locator('[data-panel="sessions"]').waitFor();
     await app.locator('#sessions').selectOption(result.session.id);
     await app.getByRole('button', { name: 'Review recording' }).click();
     const recordedVideo = app.locator('#review-video');

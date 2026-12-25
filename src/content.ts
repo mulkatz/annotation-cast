@@ -2,6 +2,7 @@ import { MessageSchema, type SessionEvent } from './core/schema';
 import { sessionTime } from './capture/timeline';
 import { captureSelectedText } from './capture/selection';
 import { ModifierGesture } from './capture/shift-gesture';
+import { installSessionHost } from './session-host';
 
 const isolatedGlobal = globalThis as typeof globalThis & {
   annotationCastInstalled?: boolean;
@@ -11,13 +12,37 @@ if (!isolatedGlobal.annotationCastInstalled) {
   install();
 }
 function install(): void {
+  const controls = installSessionHost();
   let sessionId = '';
   let startedAt = 0;
   let pointer: { x: number; y: number } | undefined;
+  let pointerAt = 0;
   let lastPointer = 0;
   let lastScroll = 0;
   let overlay: HTMLDivElement | undefined;
   let cancelDrawing: (() => void) | undefined;
+  let swallowingRelease = false;
+  /** Keeps the rest of a drawing press from reaching the page or the evidence. */
+  function swallowRelease(released: boolean): void {
+    const types = ['pointerup', 'mouseup', 'click'] as const;
+    const ends = ['pointerdown', 'pointercancel', 'blur'] as const;
+    const end = () => {
+      swallowingRelease = false;
+      for (const type of types) removeEventListener(type, block, true);
+      for (const type of ends) removeEventListener(type, end, true);
+    };
+    const block = (event: Event) => {
+      if (!event.isTrusted) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      // Browsers send mouseup and click in the same task as the pointerup.
+      if (event.type === 'pointerup') setTimeout(end, 0);
+    };
+    swallowingRelease = true;
+    for (const type of types) addEventListener(type, block, true);
+    for (const type of ends) addEventListener(type, end, true);
+    if (released) setTimeout(end, 0);
+  }
   let noticeHost: HTMLDivElement | undefined;
   let noticeKind = '';
   function showCaptureNotice(
@@ -33,19 +58,46 @@ function install(): void {
     const host = document.createElement('div');
     noticeHost = host;
     host.dataset.annotationCastNotice = 'true';
-    host.style.cssText =
-      'all:initial;position:fixed;right:20px;bottom:20px;z-index:2147483647;max-width:calc(100vw - 40px);';
+    // Important inline declarations keep host-page rules from moving or hiding it.
+    // Narrow windows use the top left: the controls (top right panel, bottom center
+    // dock) are in the top layer and would cover it.
+    host.style.cssText = `all:initial!important;position:fixed!important;${innerWidth < 1100 ? 'left:20px!important;top:20px' : 'right:20px!important;bottom:20px'}!important;z-index:2147483647!important;max-width:calc(100vw - 40px)!important;`;
     const shadow = host.attachShadow({ mode: 'closed' });
     const style = document.createElement('style');
-    style.textContent =
-      ':host{color-scheme:light}section{font:14px/1.5 system-ui,sans-serif;color:#171e2b;background:#fcfaef;border:2px solid #171e2b;border-left:8px solid #ff3b30;padding:16px 18px;width:340px;max-width:calc(100vw - 80px);box-shadow:6px 6px 0 #171e2b}p{margin:6px 0 12px}strong{font-size:14px}button{font:700 12px system-ui;color:#171e2b;background:#f1cd47;border:2px solid #171e2b;padding:6px 10px;cursor:pointer;margin-right:8px;box-shadow:2px 2px 0 #171e2b}button:focus-visible{outline:3px solid #173b98;outline-offset:2px}';
+    // Cutline token values (public/cutline.css). Host pages cannot load the
+    // extension font, so the notice uses the system font. Errors use the
+    // Cutline error colour; the red marker overlay is evidence, not chrome.
+    style.textContent = [
+      ':host{color-scheme:light}',
+      '*{box-sizing:border-box;margin:0;letter-spacing:normal;text-transform:none}',
+      'section{font:400 14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:#191f2b;background:#fffdf3;border:2px solid #191f2b;border-radius:0 0 12px 0;box-shadow:6px 6px 0 #191f2b;width:340px;max-width:calc(100vw - 80px);overflow:hidden;text-align:left}',
+      '.band{display:block;padding:8px 16px;background:#f2cf45;border-bottom:2px solid #292f3c;font-weight:700;font-size:13px}',
+      '.body{padding:14px 16px 16px}',
+      'strong{display:block;font-size:15px;font-weight:700}',
+      '[role=alert] strong{color:#9e2739}',
+      'p{margin:6px 0 14px}',
+      '.actions{display:flex;flex-wrap:wrap;gap:10px}',
+      'button{font:600 13px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;min-height:36px;padding:7px 12px;border-radius:0;cursor:pointer}',
+      '.open{color:#fff;background:#2548db;border:2px solid #191f2b;box-shadow:3px 3px 0 #191f2b}',
+      '.open:active{transform:translate(3px,3px);box-shadow:none}',
+      '.dismiss{color:#191f2b;background:#fffdf3;border:1px solid #292f3c}',
+      '.dismiss:hover{background:#e9edff}',
+      'button:focus-visible{outline:3px solid #b24700;outline-offset:3px}',
+      '@media (prefers-reduced-motion:reduce){.open:active{transform:none}}',
+      '@media (forced-colors:active){section,.band{border-color:CanvasText}button{border:1px solid ButtonText}button:focus-visible{outline-color:Highlight}}',
+    ].join('');
     const section = document.createElement('section');
     section.setAttribute('role', severity === 'error' ? 'alert' : 'status');
+    const band = document.createElement('span');
+    band.className = 'band';
+    band.textContent = 'Annotation Cast';
+    const body = document.createElement('div');
+    body.className = 'body';
     const title = document.createElement('strong');
     title.textContent =
       message === 'capture-stopped'
-        ? 'Annotation Cast · Recording interrupted'
-        : 'Annotation Cast · Recording warning';
+        ? 'Recording interrupted'
+        : 'Recording warning';
     const copy = document.createElement('p');
     const messages = {
       'capture-stopped':
@@ -70,7 +122,13 @@ function install(): void {
     dismiss.textContent = 'Dismiss';
     dismiss.type = 'button';
     dismiss.onclick = () => host.remove();
-    section.append(title, copy, open, dismiss);
+    open.className = 'open';
+    dismiss.className = 'dismiss';
+    const actions = document.createElement('div');
+    actions.className = 'actions';
+    actions.append(open, dismiss);
+    body.append(title, copy, actions);
+    section.append(band, body);
     shadow.append(style, section);
     document.documentElement.append(host);
   }
@@ -82,13 +140,18 @@ function install(): void {
     devicePixelRatio,
     scale: visualViewport?.scale ?? 1,
   });
+  // crypto.randomUUID is missing on plain http pages other than localhost.
+  const eventId = () =>
+    Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
+      byte.toString(16).padStart(2, '0'),
+    ).join('');
   const createEvent = (
     type: SessionEvent['type'],
     data: SessionEvent['data'],
   ): SessionEvent | undefined => {
     if (!sessionId) return undefined;
     return {
-      id: crypto.randomUUID(),
+      id: eventId(),
       sessionId,
       type,
       time: sessionTime(startedAt),
@@ -217,6 +280,7 @@ function install(): void {
         depth++, element = element.parentElement
       ) {
         if (
+          controls.isControl(element) ||
           element === overlay ||
           element === noticeHost ||
           element === document.documentElement
@@ -262,7 +326,22 @@ function install(): void {
     overlay = host;
     return { host, box };
   }
-  function freezePoint(): SessionEvent | undefined {
+  // Gestures typed in the page never fire while the controls have focus; a gesture the
+  // focused controls detected themselves is the exception.
+  const controlsFocused = () =>
+    !!document.activeElement && controls.isControl(document.activeElement);
+  const pageTime = () => performance.timeOrigin + performance.now();
+  const markerState = (state: 'drawing' | 'gap' | 'idle') =>
+    void chrome.runtime
+      .sendMessage({
+        target: 'background',
+        type: 'marker-state',
+        state,
+        at: pageTime(),
+      })
+      .catch(() => undefined);
+  function freezePoint(fromPanel = false): SessionEvent | undefined {
+    if (!fromPanel && controlsFocused()) return undefined;
     const position = pointer;
     const event = createEvent(position ? 'point' : 'gap', {});
     if (!event) return undefined;
@@ -271,6 +350,7 @@ function install(): void {
         reason:
           'Point marker unavailable: move the pointer on this page before marking.',
       };
+      markerState('gap');
       return event;
     }
     cancelDrawing?.();
@@ -296,12 +376,20 @@ function install(): void {
     box.style.borderRadius = '50%';
     setTimeout(() => host.remove(), 1000);
   }
-  function pointMarker(): void {
-    const event = freezePoint();
+  function pointMarker(fromPanel = false): void {
+    const event = freezePoint(fromPanel);
     if (event) publishPoint(event);
   }
-  function rectangleMarker(): void {
+  function rectangleMarker(fromPanel = false): void {
+    if (!fromPanel && controlsFocused()) return;
     const { host, box } = makeOverlay();
+    markerState('drawing');
+    if (controlsFocused()) {
+      // Drawing happens on the page: move keyboard focus there so Escape cancels it.
+      host.tabIndex = -1;
+      host.style.setProperty('outline', 'none', 'important');
+      host.focus({ preventScroll: true });
+    }
     // Hidden until drawing starts, so the pre-drawing frame shows no stray border.
     box.style.display = 'none';
     // Capturing the pointer ends hover states. Request a frame of the unchanged page first,
@@ -318,6 +406,31 @@ function install(): void {
       new Promise((resolve) => setTimeout(resolve, 250)),
     ]).then(activate);
     let origin: { x: number; y: number } | undefined;
+    const begin = (event: PointerEvent) => {
+      origin = { x: event.clientX, y: event.clientY };
+      host.setPointerCapture(event.pointerId);
+      draw(origin);
+    };
+    // A drag can start before the overlay accepts input. Take it over instead of
+    // losing the marker to the page; its mousedown would still select page text.
+    const early = (event: PointerEvent) => {
+      if (!event.isTrusted || event.button !== 0 || controls.contains(event))
+        return;
+      if (event.composedPath().includes(host)) return;
+      event.stopImmediatePropagation();
+      activate();
+      begin(event);
+    };
+    const suppress = (event: MouseEvent) => {
+      if (!event.isTrusted || !origin) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    };
+    const release = () => {
+      removeEventListener('keydown', escape, true);
+      removeEventListener('pointerdown', early, true);
+      removeEventListener('mousedown', suppress, true);
+    };
     const draw = (point: { x: number; y: number }) => {
       if (!origin) return;
       box.style.display = 'block';
@@ -327,7 +440,9 @@ function install(): void {
       box.style.height = `${Math.abs(origin.y - point.y)}px`;
     };
     const cancel = () => {
-      removeEventListener('keydown', escape, true);
+      release();
+      if (origin) swallowRelease(false);
+      if (cancelDrawing === cancel) markerState('idle');
       host.remove();
       if (overlay === host) overlay = undefined;
       cancelDrawing = undefined;
@@ -343,10 +458,7 @@ function install(): void {
       if (!event.isTrusted) return;
       event.preventDefault();
       event.stopImmediatePropagation();
-      if (event.button !== 0) return;
-      origin = { x: event.clientX, y: event.clientY };
-      host.setPointerCapture(event.pointerId);
-      draw(origin);
+      if (event.button === 0) begin(event);
     });
     host.addEventListener('pointermove', (event) => {
       if (!event.isTrusted) return;
@@ -366,8 +478,10 @@ function install(): void {
       host.style.setProperty('pointer-events', 'none', 'important');
       if (host.hasPointerCapture(event.pointerId))
         host.releasePointerCapture(event.pointerId);
-      removeEventListener('keydown', escape, true);
+      release();
+      swallowRelease(true);
       cancelDrawing = undefined;
+      markerState('idle');
       if (width >= 2 && height >= 2)
         emit('rectangle', {
           x,
@@ -387,6 +501,8 @@ function install(): void {
       event.stopImmediatePropagation();
     });
     addEventListener('keydown', escape, true);
+    addEventListener('pointerdown', early, true);
+    addEventListener('mousedown', suppress, true);
     cancelDrawing = cancel;
   }
   const gesture = new ModifierGesture({
@@ -396,6 +512,13 @@ function install(): void {
   });
   const keyboard = (event: KeyboardEvent, down: boolean) => {
     if (!event.isTrusted) return;
+    if (
+      controls.contains(event) ||
+      (noticeHost && event.composedPath().includes(noticeHost))
+    ) {
+      gesture.reset();
+      return;
+    }
     if (!sessionId || document.hidden) {
       gesture.reset();
       return;
@@ -428,11 +551,21 @@ function install(): void {
     },
     { capture: true, passive: true },
   );
+  // Outside the window the page sees no pointer moves; forget the last position so
+  // a marker reports a gap instead of landing on a stale element.
+  window.addEventListener(
+    'pointerout',
+    (event) => {
+      if (event.isTrusted && event.relatedTarget === null) pointer = undefined;
+    },
+    { capture: true },
+  );
   window.addEventListener(
     'pointermove',
     (event) => {
-      if (!event.isTrusted) return;
+      if (!event.isTrusted || controls.contains(event)) return;
       pointer = { x: event.clientX, y: event.clientY };
+      pointerAt = pageTime();
       if (
         performance.now() - lastPointer >= 500 &&
         !overlay?.matches(':active')
@@ -446,8 +579,9 @@ function install(): void {
   window.addEventListener(
     'click',
     (event) => {
-      if (!event.isTrusted) return;
+      if (!event.isTrusted || swallowingRelease) return;
       if (
+        controls.contains(event) ||
         (overlay && event.composedPath().includes(overlay)) ||
         (noticeHost && event.composedPath().includes(noticeHost))
       )
@@ -521,9 +655,16 @@ function install(): void {
       case 'marker':
         gesture.reset();
         if (sessionId) {
-          if (message.mode === 'point') pointMarker();
-          else rectangleMarker();
+          // Controls gestures and browser shortcuts are trusted input outside the page.
+          const fromPanel = message.source !== undefined;
+          if (message.mode === 'point') pointMarker(fromPanel);
+          else rectangleMarker(fromPanel);
         }
+        break;
+      case 'pointer-left-page':
+        // The cross-process controls frame hides pointer moves from the page; a
+        // later page move means the pointer has already come back.
+        if (message.at >= pointerAt) pointer = undefined;
         break;
       case 'cleanup':
         gesture.reset();

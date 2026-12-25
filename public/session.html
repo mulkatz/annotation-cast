@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Annotation Cast session</title>
+    <link rel="stylesheet" href="cutline.css" />
+    <link rel="stylesheet" href="session.css" />
+    <script src="session.js" defer></script>
+  </head>
+  <body>
+    <section id="session-panel" aria-label="Annotation Cast session" hidden>
+      <header id="session-titlebar" class="titlebar">
+        <button
+          id="session-move"
+          class="move"
+          aria-describedby="move-help"
+          title="Drag to move, or use arrow keys when focused"
+        >
+          <span class="sr-only">Move </span
+          ><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+            <path
+              d="M4 12V4h8M20 4h8v8M28 20v8h-8M12 28H4v-8M11 16h10M16 11v10"
+            /></svg
+          ><span>Annotation Cast</span
+          ><span class="grip" aria-hidden="true">⠿</span>
+        </button>
+        <button
+          id="session-hide"
+          class="ac-quiet"
+          title="Hide controls. Reopen with the extension toolbar."
+        >
+          Hide
+        </button>
+      </header>
+      <div id="session-live" class="live" hidden>
+        <div class="dock-core">
+          <button
+            id="session-live-move"
+            class="move dock-move"
+            aria-describedby="move-help"
+            title="Drag to move, or use arrow keys when focused"
+          >
+            <span class="sr-only">Move recording controls: </span
+            ><span class="grip" aria-hidden="true">⠿</span
+            ><span class="record-dot" aria-hidden="true"></span
+            ><span class="dock-label">Recording</span
+            ><span id="session-timer" class="dock-time">00:00</span>
+          </button>
+          <div class="dock-actions">
+            <button
+              id="session-stop"
+              class="ac-primary ac-primary--compact dock-stop"
+            >
+              <span class="ac-face"
+                ><span aria-hidden="true">■</span>
+                <span>Stop &amp; review</span></span
+              >
+            </button>
+            <button
+              id="session-live-hide"
+              class="ac-quiet dock-quiet"
+              title="Hide controls. The extension toolbar reopens them."
+            >
+              Hide
+            </button>
+            <button
+              id="session-collapse"
+              class="ac-quiet dock-quiet"
+              aria-expanded="true"
+              aria-controls="session-live-details"
+            >
+              Less
+            </button>
+          </div>
+        </div>
+        <p
+          id="session-live-status"
+          class="dock-status sr-only"
+          role="status"
+        ></p>
+        <div
+          id="session-live-details"
+          class="live-details"
+          role="region"
+          tabindex="0"
+          aria-label="Recording details and marker help"
+        >
+          <h2>Show it. Say it.</h2>
+          <p>Speak freely. Markers are optional.</p>
+          <section class="gesture" aria-labelledby="live-point">
+            <h3 id="live-point">Point</h3>
+            <span data-marker-illustration="point"></span>
+            <p>
+              Tap and release <kbd>Ctrl</kbd> twice quickly, with no other keys
+              held, to mark the pointer position. Or use <kbd>Alt+Shift+P</kbd>.
+            </p>
+          </section>
+          <section class="gesture" aria-labelledby="live-area">
+            <h3 id="live-area">Area</h3>
+            <span data-marker-illustration="area"></span>
+            <p>
+              Tap and release <kbd>Shift</kbd> twice quickly, with no other keys
+              held, then drag an area. <kbd>Escape</kbd> cancels it. Or use
+              <kbd>Alt+Shift+R</kbd>.
+            </p>
+          </section>
+          <h3>In this recording</h3>
+          <p>
+            Tab video + microphone. No tab audio. Up to 30 minutes.<br /><span
+              id="session-capture-status"
+            ></span>
+          </p>
+          <p>
+            When enabled, diagnostics record console messages and errors (level,
+            text, stack locations) and network request metadata (URL, method,
+            status, timing, error text). No request or response bodies or
+            headers. URLs may contain query parameters.
+          </p>
+          <h3>Clear the view</h3>
+          <p>
+            Controls appear in the video. Move or Hide to keep later frames
+            clear. Earlier frames stay unchanged. Reopen with Annotation Cast in
+            the extension toolbar. Recording continues while controls are
+            hidden.
+          </p>
+          <div id="live-links" class="links-slot"></div>
+        </div>
+      </div>
+      <main
+        id="session-main"
+        class="panel-scroll"
+        role="region"
+        tabindex="0"
+        aria-label="Recording guide and optional context"
+      >
+        <div
+          id="session-error"
+          class="ac-notice ac-notice--error notice"
+          role="alert"
+          tabindex="-1"
+          hidden
+        >
+          <strong>Something needs attention</strong>
+          <p id="session-error-text"></p>
+        </div>
+        <div id="session-notice" class="ac-notice notice" hidden>
+          <strong id="session-notice-title"></strong>
+          <p id="session-notice-text"></p>
+        </div>
+        <div class="heading">
+          <h1 id="session-heading" tabindex="-1">Show what happens</h1>
+          <p id="session-subheading">Speak freely. Markers are optional.</p>
+        </div>
+        <div id="session-setup">
+          <div class="guide">
+            <div class="visuals">
+              <div>
+                <strong>Point</strong>
+                <span data-marker-illustration="point"></span>
+                <p>
+                  Quickly tap <kbd>Ctrl</kbd> twice to mark the pointer
+                  position.
+                </p>
+              </div>
+              <div>
+                <strong>Area</strong>
+                <span data-marker-illustration="area"></span>
+                <p>Quickly tap <kbd>Shift</kbd> twice, then drag an area.</p>
+              </div>
+            </div>
+            <p class="say">You could say</p>
+            <p class="example">
+              “This button stays disabled after I fill in every required field.”
+            </p>
+            <p class="example">
+              “When I return, this checkbox is unchecked again. I expected my
+              choice to stay saved.”
+            </p>
+          </div>
+          <div class="diagnostics">
+            <label class="ac-check"
+              ><input
+                id="session-diagnostics"
+                type="checkbox"
+                aria-describedby="diagnostics-scope diagnostics-boundary"
+              />Record console messages and network requests</label
+            >
+            <p class="help" id="diagnostics-scope">
+              Console text and levels; request URLs, methods, status, timing and
+              errors. No bodies or headers.
+            </p>
+          </div>
+          <details id="session-context" class="ac-disclosure">
+            <summary>
+              Session context <span class="ac-disclosure-hint">Optional</span>
+            </summary>
+            <div class="fields">
+              <p class="help intro">
+                Add a little background: what you’re checking or the build
+                you’re on.
+              </p>
+              <label for="objective">Session note <span>Optional</span></label>
+              <textarea id="objective" maxlength="2000" rows="3"></textarea>
+              <label for="reference"
+                >Build / commit <span>Optional</span></label
+              >
+              <input id="reference" maxlength="500" autocomplete="off" />
+              <label for="project">Project <span>Optional</span></label>
+              <input id="project" maxlength="500" autocomplete="off" />
+              <label for="environment">Environment <span>Optional</span></label>
+              <input
+                id="environment"
+                maxlength="500"
+                autocomplete="off"
+                aria-describedby="environment-help"
+              />
+              <p class="help" id="environment-help">
+                Where this version runs, like Staging or Production.
+              </p>
+            </div>
+          </details>
+          <details id="session-options" class="ac-disclosure">
+            <summary>Recording details</summary>
+            <dl class="facts">
+              <dt>Page</dt>
+              <dd id="session-target">Connecting to the selected page…</dd>
+              <dt>Capture</dt>
+              <dd>
+                This tab’s video and microphone. No tab audio. Up to 30 minutes.
+              </dd>
+            </dl>
+            <p class="help" id="diagnostics-boundary">
+              Console messages and errors (level, text, stack locations) and
+              network request metadata (URL, method, status, timing, error
+              text). No request or response bodies or headers. URLs may contain
+              query parameters. The optional debugger permission is managed in
+              Settings.
+            </p>
+            <div class="gesture-help">
+              <h2>Point it out</h2>
+              <p>
+                Tap and release <kbd>Ctrl</kbd> twice quickly, with no other
+                keys held, to mark the pointer position. Or use
+                <kbd>Alt+Shift+P</kbd>.
+              </p>
+              <h2>Frame the issue</h2>
+              <p>
+                Tap and release <kbd>Shift</kbd> twice quickly, with no other
+                keys held, then drag around the issue. <kbd>Escape</kbd> cancels
+                the area. Or use <kbd>Alt+Shift+R</kbd>.
+              </p>
+              <h2>Keep the view clear</h2>
+              <p>
+                Controls appear in the video. Move or Hide them to keep later
+                frames clear, then reopen them from the toolbar.
+              </p>
+            </div>
+          </details>
+        </div>
+      </main>
+      <footer id="session-footer" class="panel-footer">
+        <p id="session-status" class="local" role="status" aria-live="polite">
+          Checking session state…
+        </p>
+        <button id="session-start" class="ac-primary" disabled>
+          <span class="ac-face"
+            ><span id="session-start-label">Start recording</span
+            ><span id="session-start-icon" aria-hidden="true">●</span></span
+          >
+        </button>
+        <button id="session-cancel" class="ac-secondary wide" hidden>
+          Cancel setup
+        </button>
+        <button id="session-review" class="ac-primary" hidden>
+          <span class="ac-face"><span>Review saved session ↗</span></span>
+        </button>
+        <button id="session-new" class="ac-secondary wide" hidden>
+          New session
+        </button>
+        <div id="footer-links" class="links-slot">
+          <div id="session-links" class="footer-row">
+            <button id="session-settings" class="ac-text-button">
+              Provider settings ↗</button
+            ><button id="workspace" class="ac-text-button">Workspace ↗</button>
+          </div>
+        </div>
+      </footer>
+    </section>
+    <section id="session-dock" aria-label="Recording dock" hidden>
+      <div class="dock-core">
+        <button
+          id="dock-move"
+          class="move dock-move"
+          aria-describedby="move-help"
+          title="Drag to move, or use arrow keys when focused"
+        >
+          <span class="sr-only">Move recording dock: </span
+          ><span class="grip" aria-hidden="true">⠿</span
+          ><span class="record-dot" aria-hidden="true"></span
+          ><span class="dock-label">Recording</span
+          ><span id="dock-timer" class="dock-time">00:00</span>
+        </button>
+        <div class="dock-actions">
+          <button
+            id="dock-stop"
+            class="ac-primary ac-primary--compact dock-stop"
+          >
+            <span class="ac-face"
+              ><span aria-hidden="true">■</span>
+              <span>Stop &amp; review</span></span
+            >
+          </button>
+          <button
+            id="dock-hide"
+            class="ac-quiet dock-quiet"
+            title="Hide controls. The extension toolbar reopens them."
+          >
+            Hide
+          </button>
+          <button
+            id="session-expand"
+            class="ac-quiet dock-quiet"
+            aria-expanded="false"
+            aria-controls="session-live"
+          >
+            Details
+          </button>
+        </div>
+      </div>
+      <p id="dock-status" class="dock-status sr-only" role="status">
+        This tab + microphone · recording
+      </p>
+    </section>
+    <p id="move-help" class="sr-only">
+      Drag this handle or use arrow keys to move the controls. Hold Shift to
+      move further. Home returns to the default position. Hide returns focus to
+      the page. The extension toolbar reopens controls.
+    </p>
+    <p id="move-status" class="sr-only" role="status" aria-live="polite"></p>
+  </body>
+</html>

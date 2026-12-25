@@ -1,0 +1,489 @@
+/*
+ * Floating setup panel (setup 08) and recording dock (dock 11) layout.
+ * Tokens and primitives come from cutline.css. The contour and hard shadow
+ * live on the host iframe (src/session-host.ts), so the frame has no border.
+ * Media queries here see the frame, not the page viewport.
+ */
+:root {
+  /* Dock-only values from lab dock 11 and setup 08 fields. */
+  --dock-record: #a62437;
+  --dock-status-bg: #fff8da;
+  --field-bg: #ffffff;
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--ac-surface);
+}
+body {
+  font-size: 13px;
+  line-height: 1.4;
+}
+button,
+input,
+textarea {
+  font: inherit;
+}
+h1,
+h2,
+h3,
+p {
+  margin-top: 0;
+}
+
+/* Scroll regions draw their ring inside the clipped frame. */
+.panel-scroll:focus-visible,
+.live-details:focus-visible,
+#session-heading:focus-visible {
+  outline-offset: -3px;
+}
+
+#session-panel {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Titlebar */
+.titlebar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  padding: 10px 12px;
+  border-bottom: 2px solid var(--ac-line);
+  background: var(--ac-signal);
+}
+.move {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 30px;
+  padding: 3px;
+  border: 0;
+  background: transparent;
+  color: var(--ac-ink);
+  text-align: left;
+  cursor: grab;
+  touch-action: none;
+}
+.move:active {
+  cursor: grabbing;
+}
+#session-move {
+  flex: 1;
+  font-size: 12px;
+  font-weight: 600;
+}
+.brand-mark {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+.grip {
+  margin-left: auto;
+  padding-right: 5px;
+  color: var(--ac-muted);
+  font-size: 18px;
+}
+
+/* Setup body */
+.panel-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 16px 18px 10px;
+  scrollbar-width: thin;
+}
+.notice {
+  margin: 0 0 14px;
+  overflow-wrap: anywhere;
+}
+.notice p:last-child {
+  margin-bottom: 0;
+}
+.heading h1 {
+  margin: 0 0 5px;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.6px;
+}
+.heading p {
+  margin: 0;
+  color: var(--ac-muted);
+  line-height: 1.55;
+}
+.guide {
+  margin: 10px 0;
+}
+.visuals {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.visuals strong {
+  display: block;
+  color: var(--ac-accent);
+}
+.visuals .marker-illustration {
+  display: block;
+  width: 100%;
+  height: 40px;
+  margin: 6px 0;
+}
+.visuals p {
+  margin: 3px 0 0;
+  font-size: 12px;
+}
+.guide kbd {
+  padding: 0 3px;
+}
+.say {
+  margin: 14px 0 6px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--ac-muted);
+}
+.example {
+  margin: 7px 0 0;
+  font-style: italic;
+}
+.diagnostics {
+  margin-bottom: 12px;
+}
+.diagnostics .ac-check {
+  min-height: 36px;
+}
+.diagnostics .help {
+  margin: 2px 0 0;
+}
+#session-panel .ac-disclosure > summary {
+  font-size: 13px;
+}
+.fields {
+  padding-bottom: 12px;
+}
+.fields label {
+  display: block;
+  margin: 10px 0 7px;
+  font-weight: 600;
+}
+.fields label > span {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ac-muted);
+}
+.fields input,
+.fields textarea {
+  display: block;
+  width: 100%;
+  padding: 11px;
+  border: 1px solid var(--ac-line);
+  border-radius: 0;
+  background: var(--field-bg);
+  color: var(--ac-ink);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.fields textarea {
+  min-height: 80px;
+  max-height: 170px;
+  resize: vertical;
+}
+.fields input:disabled,
+.fields textarea:disabled {
+  background: var(--ac-surface-alt);
+  color: var(--ac-muted);
+}
+.help {
+  margin: 8px 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ac-muted);
+}
+.help.intro {
+  margin-top: 10px;
+}
+.facts {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  gap: 8px 12px;
+  margin: 10px 0;
+  font-size: 12px;
+}
+.facts dt {
+  color: var(--ac-muted);
+}
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.gesture-help {
+  margin-block: 14px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.gesture-help h2 {
+  margin: 12px 0 4px;
+  font-size: 13px;
+}
+.gesture-help p {
+  margin: 0;
+  color: var(--ac-muted);
+}
+.gesture-help kbd {
+  display: inline-block;
+  padding: 0 4px;
+  line-height: 1.2;
+}
+
+/* Footer */
+.panel-footer {
+  flex: none;
+  padding: 10px 18px 8px;
+  background: var(--ac-surface);
+}
+.local {
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: var(--ac-muted);
+}
+.panel-footer > .ac-primary {
+  width: 100%;
+}
+.wide {
+  width: 100%;
+  margin-top: 8px;
+}
+.footer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 5px;
+}
+.footer-row .ac-text-button {
+  font-size: 11px;
+}
+
+/* Dock bar, shared by the collapsed dock and the expanded recording panel. */
+#session-dock,
+.live {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--ac-signal);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+.dock-core {
+  flex: none;
+  display: grid;
+  padding: 4px 6px 5px;
+}
+.dock-move {
+  width: 100%;
+  min-height: 32px;
+  gap: 10px;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.dock-move .grip {
+  margin-left: 0;
+  padding: 0;
+  font-size: 20px;
+}
+.record-dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--dock-record);
+}
+.dock-time {
+  margin-left: auto;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.dock-actions {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+.dock-stop {
+  flex: 1;
+  min-width: 0;
+  min-height: 43px;
+}
+.dock-stop .ac-face {
+  height: 100%;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.dock-stop .ac-face > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dock-quiet {
+  min-height: 40px;
+  padding: 8px 6px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+/* Keep the full focus ring inside the compact contour (lab 11 dock polish). */
+.dock-stop:focus-visible {
+  outline-offset: 2px;
+}
+.dock-move:focus-visible {
+  outline-offset: 1px;
+}
+.dock-quiet:focus-visible {
+  outline-offset: -3px;
+}
+.dock-status {
+  margin: 0;
+}
+.dock-status.is-lost,
+.dock-status.is-hint {
+  flex: none;
+  overflow: hidden;
+  padding: 8px 12px;
+  border-top: 1px solid var(--ac-ink);
+  background: var(--dock-status-bg);
+  font-size: 12px;
+  line-height: 17px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.live-details {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 14px;
+  border-top: 2px solid var(--ac-ink);
+  background: var(--ac-surface);
+  scrollbar-width: thin;
+}
+.live-details h2 {
+  margin: 0 0 10px;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.live-details h3 {
+  margin: 18px 0 4px;
+  font-size: 14px;
+}
+.live-details .gesture h3 {
+  margin: 16px 0 6px;
+}
+.live-details p {
+  margin: 0 0 10px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.live-details kbd {
+  display: inline-block;
+  padding: 0 3px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.live-details .marker-illustration {
+  display: block;
+  width: 140px;
+  height: 56px;
+  margin: 0 0 8px;
+}
+.live-details .footer-row .ac-text-button {
+  font-size: 14px;
+}
+
+/* Short frames (page viewport at or below about 600px tall). */
+@media (max-height: 570px) {
+  .titlebar {
+    padding-block: 6px;
+  }
+  .panel-scroll {
+    padding: 12px;
+  }
+  .panel-footer {
+    padding: 5px 12px;
+  }
+  .local {
+    margin-bottom: 4px;
+  }
+  .notice {
+    padding: 8px;
+  }
+}
+/* Very short frames keep the action reachable; the panel body scrolls. */
+@media (max-height: 300px) {
+  .local {
+    display: none;
+  }
+}
+/* Narrow dock frames (high zoom or small windows) keep every control visible. */
+@media (max-width: 300px) {
+  .dock-move {
+    gap: 6px;
+    padding: 0 6px;
+  }
+  .dock-label {
+    display: none;
+  }
+  .dock-actions {
+    gap: 2px;
+  }
+  .dock-quiet,
+  .dock-stop {
+    font-size: 12px;
+  }
+  .dock-quiet {
+    padding-inline: 4px;
+  }
+  .dock-stop .ac-face {
+    gap: 4px;
+    padding-inline: 6px;
+  }
+  .brand-mark {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .titlebar {
+    border-color: CanvasText;
+  }
+  .fields input,
+  .fields textarea {
+    border-color: ButtonText;
+  }
+  .record-dot {
+    background: CanvasText;
+  }
+  .brand-mark {
+    stroke: CanvasText;
+  }
+}

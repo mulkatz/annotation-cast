@@ -158,6 +158,38 @@ describe('agent Markdown report', () => {
     expect(markdown).toContain(`\`a[href="${hostile}"]\``);
     expect(markdown).toContain('`https://api.example.test/a\\|b`');
   });
+  it.each([
+    ['console', { level: 'error', text: String.raw`Invalid regex: a\|b\\|c` }],
+    [
+      'network',
+      { method: 'GET', status: 500, duration: 5, error: String.raw`x|y\|z` },
+    ],
+  ])(
+    'keeps a %s row in three cells when a backslash precedes a pipe',
+    (type, data) => {
+      const base = fixtureSession();
+      base.diagnostics = true;
+      const row = renderAgentMarkdown(
+        buildReportModel(base, [
+          {
+            id: 'd-pipe',
+            sessionId: base.id,
+            time: 1000,
+            type: type as 'console' | 'network',
+            url: 'https://api.example.test/',
+            data,
+          },
+        ]),
+      )
+        .split('\n')
+        .find((line) => line.startsWith('| `d-pipe`'));
+      // GFM reads "\\" as an escaped backslash first, so only an odd run escapes a pipe.
+      const separators = [...(row ?? '').matchAll(/(\\*)\|/g)].filter(
+        (match) => (match[1] ?? '').length % 2 === 0,
+      );
+      expect(separators).toHaveLength(4);
+    },
+  );
   it('lists element attributes and computed geometry facts', () => {
     expect(markdown).toContain('id=`pay`');
     expect(markdown).toContain(

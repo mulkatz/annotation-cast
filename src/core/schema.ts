@@ -138,6 +138,11 @@ export const ReplySchema = z.object({
 export const MessageSchema = z.discriminatedUnion('type', [
   z.object({
     target: z.literal('background'),
+    type: z.literal('sync-controls'),
+    tabId: z.number().int().positive().optional(),
+  }),
+  z.object({
+    target: z.literal('background'),
     type: z.literal('start'),
     notes: NotesSchema,
     diagnostics: z.boolean(),
@@ -167,6 +172,14 @@ export const MessageSchema = z.discriminatedUnion('type', [
   z.object({
     target: z.literal('background'),
     type: z.literal('marker-intent'),
+  }),
+  /** Marker feedback for the session controls: drawing, a pointer gap, or done. */
+  z.object({
+    target: z.literal('background'),
+    type: z.literal('marker-state'),
+    state: z.enum(['drawing', 'gap', 'idle']),
+    /** Page time (timeOrigin + now); only the newest state is kept. */
+    at: z.number().finite(),
   }),
   z.object({
     target: z.literal('background'),
@@ -207,6 +220,16 @@ export const MessageSchema = z.discriminatedUnion('type', [
   z.object({ target: z.literal('offscreen'), type: z.literal('finish') }),
   z.object({
     target: z.literal('offscreen'),
+    type: z.literal('check-local'),
+    requestId: z.string().uuid(),
+  }),
+  z.object({
+    target: z.literal('offscreen'),
+    type: z.literal('cancel-local'),
+    requestId: z.string().uuid(),
+  }),
+  z.object({
+    target: z.literal('offscreen'),
     type: z.literal('capture-frame'),
     sessionId: z.string(),
     trigger: z.enum(['marker', 'marker-intent']),
@@ -224,6 +247,19 @@ export const MessageSchema = z.discriminatedUnion('type', [
     target: z.literal('content'),
     type: z.literal('marker'),
     mode: z.enum(['point', 'rectangle']),
+    /**
+     * Trusted input outside the page: a gesture the focused session controls
+     * detected, or a browser keyboard shortcut. Both may mark while the controls
+     * have focus; page key events never do.
+     */
+    source: z.enum(['panel', 'command']).optional(),
+  }),
+  /** The pointer entered the session controls; the last page position is stale. */
+  z.object({
+    target: z.literal('content'),
+    type: z.literal('pointer-left-page'),
+    /** When the pointer entered the controls (timeOrigin + now). */
+    at: z.number().finite(),
   }),
   z.object({ target: z.literal('content'), type: z.literal('cleanup') }),
 ]);

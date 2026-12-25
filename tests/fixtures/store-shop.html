@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+  <!-- Fictional shop with three planted defects for the store screenshots. -->
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Checkout · Fernway</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f4f6f2;
+        color: #1d2b24;
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 36px;
+        height: 64px;
+        padding: 0 56px;
+        background: #1f4636;
+        color: #fff;
+      }
+      header strong {
+        margin-right: 12px;
+        font-size: 22px;
+        letter-spacing: -0.5px;
+      }
+      header span:last-child {
+        margin-left: auto;
+        padding: 5px 14px;
+        border-radius: 20px;
+        background: #ffffff24;
+      }
+      main {
+        display: grid;
+        grid-template-columns: 1fr 400px;
+        gap: 28px;
+        max-width: 1168px;
+        margin: 28px auto;
+      }
+      h1 {
+        grid-column: 1 / -1;
+        margin: 0;
+        font-size: 32px;
+        letter-spacing: -1px;
+      }
+      section {
+        padding: 22px 26px;
+        border: 1px solid #dbe2dc;
+        border-radius: 14px;
+        background: #fff;
+      }
+      h2 {
+        margin: 0 0 8px;
+        font-size: 18px;
+      }
+      .item {
+        display: grid;
+        grid-template-columns: 72px 1fr auto;
+        align-items: center;
+        gap: 18px;
+        padding: 13px 0;
+        border-top: 1px solid #e8ede8;
+      }
+      .item svg {
+        width: 72px;
+        height: 72px;
+        border-radius: 10px;
+      }
+      .item b,
+      .item small {
+        display: block;
+      }
+      small {
+        color: #5b6a62;
+        font-size: 14px;
+      }
+      .row {
+        display: flex;
+        justify-content: space-between;
+        padding: 6px 0;
+      }
+      .total {
+        margin-top: 8px;
+        padding-top: 14px;
+        border-top: 1px solid #dbe2dc;
+        font-size: 20px;
+        font-weight: 700;
+      }
+      .code {
+        display: flex;
+        gap: 10px;
+        margin: 8px 0 12px;
+      }
+      .code span {
+        flex: 1;
+        padding: 9px 12px;
+        border: 1px solid #b9c5bc;
+        border-radius: 8px;
+      }
+      .code button {
+        padding: 9px 16px;
+        border: 1px solid #1f4636;
+        border-radius: 8px;
+        background: #fff;
+        color: #1f4636;
+        font: inherit;
+      }
+      .applied {
+        margin: 0 0 10px;
+        color: #2a6a4d;
+        font-size: 14px;
+      }
+      /* Planted defect: the label is wider than its clipping parent. */
+      .pay {
+        width: 236px;
+        margin-top: 14px;
+        overflow: hidden;
+      }
+      .pay button {
+        width: 330px;
+        padding: 14px 24px;
+        border: 0;
+        border-radius: 10px;
+        background: #e2703a;
+        color: #1d1108;
+        font: 700 18px system-ui;
+        text-align: left;
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <strong>Fernway</strong><span>Plants</span><span>Pots</span
+      ><span>Care</span><span id="cart">Cart (2)</span>
+    </header>
+    <main>
+      <h1>Checkout</h1>
+      <section>
+        <h2>Your plants</h2>
+        <div class="item">
+          <svg viewBox="0 0 72 72" aria-hidden="true">
+            <rect width="72" height="72" fill="#dcebdc" />
+            <path
+              d="M36 50C20 44 16 28 22 16c12 4 18 16 14 34Z"
+              fill="#3c8a5f"
+            />
+            <path
+              d="M36 50c14-3 20-16 17-27-11 3-19 12-17 27Z"
+              fill="#2a6a4d"
+            />
+            <path d="M26 48h20l-3 14H29Z" fill="#c8673a" />
+          </svg>
+          <span><b>Boston fern</b><small>Medium, terracotta pot</small></span
+          ><span>$34.00</span>
+        </div>
+        <div class="item">
+          <svg viewBox="0 0 72 72" aria-hidden="true">
+            <rect width="72" height="72" fill="#efe6d3" />
+            <path d="M34 50V14h5v36Z" fill="#4d9a6a" />
+            <path d="M25 50V24h5v26ZM43 50V20h5v30Z" fill="#2f7551" />
+            <path d="M22 48h29l-3 14H25Z" fill="#55616b" />
+          </svg>
+          <span><b>Snake plant</b><small>Large, slate pot</small></span
+          ><span>$48.00</span>
+        </div>
+        <div class="item" id="note">
+          <svg viewBox="0 0 72 72" aria-hidden="true">
+            <rect width="72" height="72" fill="#dfe8ef" />
+            <path d="M18 26h36v24H18Z" fill="#fff" stroke="#51708a" />
+            <path d="m18 26 18 14 18-14" fill="none" stroke="#51708a" />
+          </svg>
+          <span><b>Gift note</b><small>“Happy new home, Robin!”</small></span
+          ><span>Free</span>
+        </div>
+      </section>
+      <section>
+        <h2>Summary</h2>
+        <div class="row"><span>Subtotal</span><span>$82.00</span></div>
+        <div class="row"><span>Shipping</span><span>$6.50</span></div>
+        <div class="code"><span>GREEN10</span><button>Apply</button></div>
+        <p class="applied">✓ 10% discount applied</p>
+        <!-- Planted defect: the discount never reaches the total. -->
+        <div class="row total" id="total">
+          <span>Total</span><span>$88.50</span>
+        </div>
+        <div class="pay"><button>Pay $88.50 with saved card</button></div>
+      </section>
+    </main>
+  </body>
+</html>

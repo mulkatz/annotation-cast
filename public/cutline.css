@@ -1,0 +1,304 @@
+/*
+ * Cutline: shared tokens and primitives for every extension page (ADR 0016).
+ * Loaded first; page stylesheets own layout. Values come from the accepted
+ * design-lab previews (setup 08, dock 11, transfer review 13). Light only.
+ */
+@font-face {
+  font-family: 'Space Grotesk';
+  src: url('fonts/space-grotesk.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  --ac-font: 'Space Grotesk', Arial, sans-serif;
+  --ac-surface: #fffdf3;
+  --ac-surface-alt: #f0eedf;
+  --ac-ink: #191f2b;
+  --ac-muted: #565b65;
+  --ac-line: #292f3c;
+  --ac-soft-line: #b3b3a9;
+  --ac-accent: #2548db;
+  --ac-on-accent: #ffffff;
+  --ac-signal: #f2cf45;
+  --ac-tint: #e9edff;
+  --ac-error: #9e2739;
+  --ac-error-bg: #fff0ef;
+  --ac-success: #245c42;
+  --ac-disabled-bg: #e0d9c8;
+  --ac-disabled-ink: #575044;
+  /* Non-text contrast: 5.4:1 on surface, 4.7:1 on surface-alt, 3.6:1 on signal. */
+  --ac-focus: #b24700;
+  --ac-corner: 0 0 12px 0;
+  --ac-shadow-small: 4px 4px 0 var(--ac-ink);
+  --ac-shadow-large: 6px 6px 0 var(--ac-ink);
+  /* The setup panel contour uses line, not ink: 2px border, 6px hard shadow. */
+  --ac-contour-line: var(--ac-line);
+  --ac-shadow-panel: 6px 6px 0 var(--ac-contour-line);
+}
+
+body {
+  font-family: var(--ac-font);
+  color: var(--ac-ink);
+}
+
+/* Lab global ring. The compact dock tightens offsets (Stop 2px, Move 1px, -1px
+   in short wide frames) so the ring stays inside its contour; see slice 3. */
+:focus-visible {
+  outline: 3px solid var(--ac-focus);
+  outline-offset: 3px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+kbd {
+  padding: 0 3px;
+  border: 1px solid var(--ac-soft-line);
+  border-radius: 3px;
+  background: var(--ac-surface-alt);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Primary action: the button is a stable hit area; only its face sinks. */
+.ac-primary {
+  --ac-face-offset: 3px;
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ac-on-accent);
+  font: 600 13px/1.35 var(--ac-font);
+  text-align: left;
+  cursor: pointer;
+}
+.ac-face {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 12px 13px;
+  border: 2px solid var(--ac-ink);
+  background: var(--ac-accent);
+  color: var(--ac-on-accent);
+  box-shadow: var(--ac-face-offset) var(--ac-face-offset) 0 var(--ac-ink);
+  transition:
+    transform 80ms linear,
+    box-shadow 80ms linear;
+}
+/* The dock Stop face has no hover brightening in the accepted design. */
+.ac-primary:not(.ac-primary--compact):enabled:hover {
+  filter: brightness(1.12);
+}
+/* Setup drops the hover brightening while pressed; the review face keeps it. */
+.ac-primary:not(.ac-primary--large):enabled:active {
+  filter: none;
+}
+.ac-primary:enabled:active .ac-face {
+  transform: translate(var(--ac-face-offset), var(--ac-face-offset));
+  box-shadow: 0 0 0 var(--ac-ink);
+}
+.ac-primary:disabled {
+  cursor: not-allowed;
+}
+.ac-primary:disabled .ac-face {
+  border-color: var(--ac-soft-line);
+  background: var(--ac-surface-alt);
+  color: var(--ac-muted);
+  box-shadow: none;
+  transform: none;
+}
+/* Dock: the button reserves the shadow so the face stays inside its contour. */
+.ac-primary--compact {
+  padding: 0 3px 3px 0;
+  font: 700 14px/normal var(--ac-font);
+}
+.ac-primary--compact .ac-face {
+  justify-content: flex-start;
+  gap: 6px;
+  min-height: 40px;
+  padding: 8px 10px;
+}
+/* Transfer decision rail. */
+.ac-primary--large {
+  --ac-face-offset: 4px;
+  padding: 0 4px 4px 0;
+  font: 600 15px/1.4 var(--ac-font);
+}
+.ac-primary--large .ac-face {
+  gap: 10px;
+  min-height: 48px;
+  padding: 12px 14px;
+}
+.ac-primary--large:disabled .ac-face {
+  border-color: var(--ac-ink);
+  background: var(--ac-disabled-bg);
+  color: var(--ac-disabled-ink);
+}
+
+.ac-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 42px;
+  padding: 11px 13px;
+  border: 1px solid var(--ac-line);
+  border-radius: 0;
+  background: var(--ac-surface);
+  color: var(--ac-ink);
+  font: 600 14px/1.35 var(--ac-font);
+  cursor: pointer;
+}
+.ac-secondary:enabled:hover {
+  background: var(--ac-tint);
+}
+.ac-secondary:enabled:active {
+  transform: translateY(1px);
+}
+.ac-secondary:disabled {
+  border-color: var(--ac-soft-line);
+  background: var(--ac-surface-alt);
+  color: var(--ac-muted);
+  cursor: not-allowed;
+}
+
+.ac-text-button {
+  min-height: 30px;
+  padding: 7px 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--ac-accent);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.ac-text-button:disabled {
+  color: var(--ac-muted);
+  text-decoration: none;
+  cursor: not-allowed;
+}
+
+.ac-quiet {
+  min-height: 32px;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ac-ink);
+  font: 400 12px/normal var(--ac-font);
+  cursor: pointer;
+}
+.ac-quiet:enabled:hover {
+  border-color: var(--ac-soft-line);
+  background: var(--ac-surface-alt);
+}
+
+.ac-disclosure {
+  border-top: 1px solid var(--ac-soft-line);
+}
+.ac-disclosure > summary {
+  min-height: 36px;
+  align-content: center;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ac-disclosure-hint {
+  margin-left: 6px;
+  color: var(--ac-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.ac-notice {
+  padding: 10px 12px;
+  background: var(--ac-surface-alt);
+  color: var(--ac-ink);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.ac-notice > strong {
+  display: block;
+  font-weight: 700;
+}
+.ac-notice p {
+  margin: 5px 0;
+}
+.ac-notice--error {
+  background: var(--ac-error-bg);
+}
+.ac-notice--error > strong {
+  color: var(--ac-error);
+}
+.ac-notice--recovered {
+  border-left: 3px solid var(--ac-success);
+}
+
+.ac-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  line-height: 1.5;
+}
+.ac-check > input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  accent-color: var(--ac-accent);
+}
+
+.ac-card {
+  border: 2px solid var(--ac-ink);
+  border-radius: var(--ac-corner);
+  background: var(--ac-surface);
+}
+.ac-shadow {
+  box-shadow: var(--ac-shadow-large);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ac-face {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  :focus-visible {
+    outline-color: Highlight;
+  }
+  .ac-face,
+  .ac-secondary,
+  .ac-quiet {
+    border-color: ButtonText;
+  }
+  .ac-primary:disabled .ac-face {
+    border-color: GrayText;
+    color: GrayText;
+  }
+  .ac-text-button:disabled,
+  .ac-secondary:disabled {
+    color: GrayText;
+  }
+  .ac-notice {
+    border: 1px solid CanvasText;
+  }
+}

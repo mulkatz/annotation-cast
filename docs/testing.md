@@ -1,24 +1,8 @@
-# Autonomous user acceptance
+# Testing
 
-The normal verification gate and browser tests block paid providers. The separate
-user acceptance runner uses a personal key and must be enabled explicitly:
-
-```sh
-npm run verify
-npx playwright install chromium
-LIVE_API=1 npm run test:live
-```
-
-Configure `OPENROUTER_API_KEY` in the process environment or ignored project `.env`.
-The runner checks `LIVE_API=1` before loading that file or starting any network access.
-Never put credentials in command arguments, fixtures, reports, or version control.
-
-The browser harness keeps `--use-fake-device-for-media-stream` for synthetic
-microphone input and grants only microphone permission. Do not add
-`--use-fake-ui-for-media-stream`: that automation switch caused tab video
-`NotFoundError` in the tested Chromium builds. Removing it restored genuine tab
-capture; a 65-second production recording and exact fixture-color checks passed.
-This was a harness failure, not proof that the browser could not capture tabs.
+Every default check uses synthetic data and blocks or mocks AI providers. Paid live
+checks need an explicit opt-in. Dated results and their limits are recorded in the
+[validation log](validation-log.md).
 
 ## Development commands
 
@@ -26,18 +10,30 @@ This was a harness failure, not proof that the browser could not capture tabs.
 npm run verify          # formatting, lint, strict types, synthetic tests, build, secrets
 npm run format          # apply formatting
 npx playwright install chromium
+npm run test:ui         # accessibility, keyboard, reflow, and UI state contracts
+npm run test:floating   # actual floating-panel capture, remount, and transfer-review entry
 npm run test:browser    # setup, microphone, toolbar, page access, provider cache
 npm run test:media      # canvas/microphone, mocked AI, checkpoints, streamed ZIP
 npm run test:review     # recording review on synthetic local sessions
 npm run test:report     # synthetic bundle through pipeline/export; report.html rendered from disk
 npm run test:selection  # DOM ranges, hidden/form text omission, traversal limits
 npm run test:markers    # trusted gestures, frozen point context, rectangle and focus
+npm run test:quality    # synthetic response replay, context boundaries, report/ZIP integrity
+npm run eval:quality    # same checks plus ignored prompt/output comparison artifacts
+npm run fixtures:quality # regenerate synthetic screen JPEGs locally with blocked network
 LIFECYCLE_CRASH=1 npm run test:lifecycle
 ```
 
 `tests/setup.ts` blocks real fetch by default. Provider tests use synthetic fixtures;
 no credentials, private captures, or user sessions belong in the repository.
 Browser artifacts, isolated profiles, and scratch work live in ignored `.local/`.
+
+The [prompt/output evaluation guide](quality-evaluation.md) documents the annotated
+synthetic corpus and scoring rubric. `eval:quality` writes comparisons under
+`.local/quality-evaluation/`; it never loads `.env` or calls a provider. Replies are
+predetermined fixtures. Passing replays establish contract, context and export
+behavior, not model interpretation or prompt quality. Candidate prompts remain
+unmeasured; the production prompt and export format are unchanged.
 
 The local secret scan prints locations/types only. CI also runs pinned Gitleaks CLI
 full-history scans for pushes and pull requests, including forks, without credentials,
@@ -47,24 +43,10 @@ CI runs the 65-second capture/export, crash-inclusive lifecycle, trusted gesture
 media, and DOM selection checks with blocked or mocked providers. Live APIs and
 the half-hour soak remain opt-in.
 
-See the [user guide](user-guide.md) for operating instructions and the
-[continuation prompt](continuation-prompt.md) for a new development session.
-
-## Documentation demo
-
-Requires Playwright Chromium (`npx playwright install chromium`) and FFmpeg/FFprobe
-on `PATH`. Build the extension, then generate the README demo:
-
-```sh
-npm run build
-node scripts/create-demo.mjs
-```
-
-The silent demo records the production controls and actual selected-tab capture against a
-synthetic app with a fake microphone and mocked AI responses. It loads no `.env`,
-uses an isolated profile, and makes no paid provider calls. Raw recordings, profiles,
-and scratch files stay in ignored `.local/`; final documentation media is written to
-`docs/assets/`. This demonstrates the workflow, not live provider compatibility.
+See the [user guide](user-guide.md) for operating instructions.
+For a visible, owner-operated synthetic extension session, build and run
+`npm run walkthrough`; follow the [local walkthrough](walkthrough.md).
+It blocks providers and deletes its temporary sessions on exit.
 
 ## Verification layers
 
@@ -114,6 +96,55 @@ Ignored `.local/user-acceptance/run-*` contains synthetic ZIPs and a scrubbed su
 The isolated browser profile, including its key, is deleted on completion. No HAR,
 trace, request bodies, headers, key values, or provider response bodies are logged.
 A cleanup failure is reported and must be resolved before sharing local artifacts.
+
+## Live acceptance with a real provider
+
+The normal verification gate and browser tests block paid providers. The separate
+user acceptance runner uses a personal key and must be enabled explicitly:
+
+```sh
+npm run verify
+npx playwright install chromium
+LIVE_API=1 npm run test:live
+```
+
+Configure `OPENROUTER_API_KEY` in the process environment or ignored project `.env`.
+The runner checks `LIVE_API=1` before loading that file or starting any network access.
+Never put credentials in command arguments, fixtures, reports, or version control.
+
+The browser harness keeps `--use-fake-device-for-media-stream` for synthetic
+microphone input and grants only microphone permission. Do not add
+`--use-fake-ui-for-media-stream`: that automation switch caused tab video
+`NotFoundError` in the tested Chromium builds. Removing it restored genuine tab
+capture; a 65-second production recording and exact fixture-color checks passed.
+This was a harness failure, not proof that the browser could not capture tabs.
+
+## Floating controller checks
+
+`npm run test:floating` invokes the real toolbar, drives the dedicated session frame
+with browser pointer/keyboard input, and uses actual tab video plus a synthetic
+microphone. It seeds only the cached provider receipt; local Start checks and capture
+remain production operations. Provider traffic is blocked. It exercises draft
+remounts, denied microphone recovery, keyboard/pointer movement, short/narrow views,
+browser zoom, hide/reopen, origin loss/restoration, markers, Stop, and exact-session
+transfer review. It scans the iframe directly with axe, including revealed states.
+
+Ignored `.local/floating/run-*` contains synthetic screenshots, two frames sampled
+from the real capture (dock visible and hidden), and a bounded summary. Inspect the
+images manually; they are not approved visual regression baselines. The test removes
+its isolated profile and copied extension. A passing journey does not prove invisible
+controls, hardware permission behavior, or human usability. The existing workspace,
+media, export, and crash suites continue to exercise their own lifecycle boundaries.
+
+The floating suite uses `viewport: null`, native browser window bounds, and actual
+browser zoom. In the tested Chromium build, combining tab capture with Playwright's
+emulated device metrics changed the iframe's internal viewport without changing its
+host size and broke hit-testing. Native windows reproduced correct geometry and
+pointer input; no forced clicks or simulated-video substitute is used. Chromium's
+native minimum window width was 500 pixels; 200% zoom tests the narrower CSS view.
+Raw CDP screenshots avoid a separate clipped screenshot artifact at browser zoom.
+Record actual viewport dimensions rather than labeling requested window bounds as
+observed dimensions. This does not establish behavior on every browser/platform.
 
 ## Lifecycle checks without providers
 
@@ -228,155 +259,32 @@ Use a synthetic app and a short reference narration before testing real data.
    WebM, automatic stop, ZIP integrity, and sufficient disk space. Test browser restart
    recovery separately. Score detection, false findings, and image association independently.
 
-## Observed limitations
+## Documentation demo
 
-Two intermittent recording setup failures occurred during initial lifecycle
-development, without an exposed native cause. Subsequent diagnostic batches passed
-five fresh-profile starts and eight immediate Stop/Start cycles in one unchanged
-offscreen document. Those passes do not establish the earlier failure's cause;
-retain a synthetic diagnostic trace if setup fails again. Tests never retry failed
-recording setup silently or turn a partial provider check into a passing full journey.
-
-## Verified reference runs
-
-Observed locally on 2026-10-17 with Chromium 156.0.8078.4:
-
-| Check                         | Observed result                                                                                                                                      | Boundary                                                               |
-| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| Integrated gate               | 118 tests in 15 suites; formatting, lint, strict types, build, secret scanning pass                                                                  | Providers blocked                                                      |
-| Trusted input and DOM         | Double/triple Shift, immutable point context, native editing, focus, selection privacy pass                                                          | Synthetic session context                                              |
-| Real 65-second capture/export | 2 overlapping audio segments, 33 frames; video/image hashes and every ZIP checksum match                                                             | Actual tab media; mocked processing                                    |
-| Live user journey             | Actual toolbar/readiness/recording/markers/navigation/analysis/download pass; 2 timed statements, 1 grounded reference finding                       | 4 real provider requests in the final run                              |
-| Lifecycle and actual crash    | Controls-independent recording, origin gap/restoration, clean tab close, retained bytes/frames and explicit recovery gap pass                        | Fake microphone; no crash-media playability guarantee                  |
-| Full-duration capture         | Automatic stop at 1,799,997 ms; 31 independent audio files cover the full timeline with every boundary overlapping; 900 frames, maximum gap 2,002 ms | Actual tab video; synthetic microphone                                 |
-| Full-duration export          | 30,359,181-byte ZIP; original 19,568,467-byte video and all 900 images match SHA256, every entry passes CRC                                          | 31 mocked transcriptions and 15 mocked analysis batches; no paid calls |
-
-The long capture's offscreen JavaScript heap was 15.9 MiB initially (also the
-highest sampled value) and
-5.6 MiB at the final sample. This is not total native, media, GPU, or process memory.
-Live compatibility and the reference finding were checked separately from the
-long fixture's mocked provider output. These results do not establish general AI
-accuracy, hardware microphone behavior, or semantic audio/video synchronization.
-
-FFmpeg also decoded both tracks of the complete thirty-minute WebM to null with
-`-v error -xerror` and no errors. This validates the full stream, rather than only
-the browser's initial loaded-data event. Packet timestamps were inspected, but
-variable-rate video packets can omit duration; this is not a semantic sync test.
-For a retained synthetic recording, this optional local check can be repeated with:
+Requires Playwright Chromium (`npx playwright install chromium`) and FFmpeg/FFprobe
+on `PATH`. Build the extension, then generate the README demo:
 
 ```sh
-ffmpeg -v error -xerror -i .local/browser/run-<id>/export-check/original.webm -map 0 -f null -
+npm run build
+node scripts/create-demo.mjs
 ```
 
-On 2026-10-18, the disjoint double Control/Shift mapping passed trusted Chromium
-input checks, including immediate frozen points and a late third Shift without a
-point. The canvas/microphone integration passed marker-only finding previews,
-labeled contextual images in Markdown, machine-readable association provenance,
-text sanitation, and streamed ZIP checks with mocked providers. A fresh 65-second
-actual-tab run produced 33 frames and two audio segments; exported video/images
-matched hashes and every ZIP entry passed CRC. These checks made no live provider
-requests and do not revalidate model behavior after the prompt clarification.
+The silent demo opens the floating session panel with the real toolbar action, starts
+recording from it, places a point and a rectangle marker without first clicking the page,
+stops into the transfer review, and analyzes and exports with actual selected-tab capture
+against a synthetic app with a fake microphone and mocked AI responses. It loads no `.env`,
+uses an isolated profile, and makes no paid provider calls. Raw recordings, profiles,
+and scratch files stay in ignored `.local/`; final documentation media is written to
+`docs/assets/`. This demonstrates the workflow, not live provider compatibility.
 
-The UX/reliability revision on 2026-10-18 passed 180 tests in 18 suites plus the
-format/lint/type/build/secret gate. Latest-build Chromium checked cached provider
-verification across same-key save/reopen, mocked HTTP 401 recheck invalidation, two-tab
-target safety, local setup cancellation, and trusted in-tab notices without layout
-or focus changes. An eight-second actual-tab capture used a fake microphone.
-The lifecycle runner also closed all controls during real capture and then injected
-a test-only ended event on the captured microphone track: it required interrupted
-status, retained failure history, cleared active capture, ERR badge, a page notice
-visible to the browser accessibility tree, and visible details after reopening.
-This is simulated track loss, not a hardware-disconnection claim. The media runner
-checked successful export retry clearing its current error while retaining history,
-and code/count-only diagnostic copying. All these checks used blocked or mocked
-providers; no live compatibility or paid requests were involved in this revision.
-The user's earlier failure without visible text cannot be reconstructed from code
-inspection alone. Its historical cause remains unknown.
+## Product surfaces and release preparation
 
-A new browser-fixture race was reproduced with safe write-order tracing: the fixture
-published a synthetic verification before its queued key save cleared the prior
-receipt. Production verification already uses the provider settings lock. The
-fixture now waits for the completed save notice and publishes under that same lock.
-Two fresh parallel Chromium runs passed afterward without retries or weaker checks.
+The public website is the static `site/` directory, deployed by `wrangler.json`.
+`npm run test:ui` serves it locally and checks keyboard skip link, local anchors,
+GitHub links, horizontal overflow and axe at 360, 768 and 1440 px, and the privacy
+page at 360 px. `npm run package` runs the integrated verification gate and creates
+`.local/annotation-cast-<version>.zip` from `dist/`. Nothing is uploaded. The release
+procedure is documented in [releasing](releasing.md).
 
-On 2026-10-19, a fresh baseline gate passed 180 tests in 18 suites plus formatting,
-lint, strict types, build, and secret scanning. Chromium 156.0.8078.4 passed the
-existing browser, media, selection, trusted-marker, and crash-inclusive lifecycle
-checks. These provider-free checks used isolated profiles and synthetic microphone
-input; the lifecycle interruption was a simulated track-ended event.
-
-One explicitly enabled bounded live run then passed the actual toolbar, paid
-connection verification, selected-tab recording, markers, navigation, analysis,
-and ZIP download. It made four provider requests and reported $0.002242 usage
-(not a billing cap). The isolated credential-bearing profile was removed. The
-6,888 ms recording yielded two transcript statements, four frames, and one finding.
-Separate inspection of the exported report and cited screenshot confirmed the
-expected missing-blue-button observation, a resolving source statement, an existing
-relative image path, and matching model-cited provenance in `issues.json`. The finding
-invented no expected workflow action, reproduction steps, or blocking impact. No
-additional findings were returned for this fixture. This narrow semantic check does
-not establish delayed/corrected narration quality or general model accuracy.
-
-The new immediate-Stop journey reproduced a product defect twice: stopping roughly
-100 ms after completed Start could save status `stopped` with audio and a screenshot,
-but no combined-video file. Empty recorder payloads were ignored and closing an
-unopened media handle succeeded, so finalization never checked for actual video.
-Finalization now counts successfully persisted video bytes and records an actionable,
-nonretryable `recording-empty` interruption when none exist. Available audio and
-frames remain local, streams are released, and an existing setup/storage cause is
-preserved. Synthetic recorder tests cover both empty and absent final payloads.
-
-The live run above preceded this finalization fix. The provider adapters and prompts
-were unchanged; checks of the fixed build use blocked or mocked providers. The
-synthetic report fixture preserves an unmarked observation, delayed source statement,
-correction, direct versus contextual images, unchanged model evidence IDs, and an
-explicit incomplete association. Predetermined findings test report/source integrity,
-not provider interpretation of corrections.
-
-The fixed build passed `npm run verify` with 184 tests in 18 suites and all
-format/lint/type/build/secret checks. Updated browser acceptance passed exact
-24-hour cache expiry (including the specific background rejection), changed-key
-invalidation, same-key reuse, setup cancellation, HTTP401 invalidation, and target
-safety. Media acceptance showed two visible HTTP402 analysis failures across
-controls reopening, followed by recovery with exactly one transcription and three
-analysis calls, preserved checkpoints, and retained failure history. Lifecycle
-acceptance with `LIFECYCLE_CRASH=1` observed immediate Stop at 106 ms with zero video
-bytes and a visible retained failure, then three playable production Start/Stop
-cycles, simulated microphone loss, interruption notices, and crash recovery; all
-provider requests were blocked. These results establish the new failure path, not
-the unknown historical cause of the user's silent failures.
-
-A fresh fixed-build 65-second actual-tab capture/export passed: 65,066 ms, 33 frames,
-two independently finalized audio segments, 616,145 video bytes, and a 1,029,814-byte
-ZIP. Video and every image matched their original hashes, and all ZIP entry checksums
-passed. Processing used two mocked transcriptions and one mocked analysis; no paid
-requests occurred. Offscreen JavaScript heap samples were 20.0 MiB initially/peak and
-11.9 MiB finally, not total native/media/GPU/process memory. The 30-minute soak was
-not repeated because duration, storage format, and export behavior were unchanged.
-
-During harness development, assertions initially raced unfinished Start and restored
-an assumed synthetic key instead of the stored key. Waiting for completed setup
-and restoring the actual original key/receipt resolved those fixture failures; they
-were distinct from the reproduced zero-video finalization defect.
-
-On 2026-12-14 the live journey first failed readiness with HTTP 404: OpenRouter had
-retired `google/gemini-2.5-flash` ([ADR 0015](adr/0015-replace-retired-analysis-model.md)).
-With `google/gemini-3.8-flash` the full journey passed twice (4 provider requests each,
-reported 0.014 and 0.012 USD), with `referenceObservationLinked`. One earlier attempt
-failed at tab setup ("did not produce video frames"), as the 65-second capture did
-intermittently; this is a setup flake, not a provider failure. The live runner now uses
-the real window size (`viewport: null`): with Playwright's emulated 1280×720 viewport the
-captured surface was about 1280×635, so drawn markers sat about 40 CSS px too high. The
-corrected run drew the point marker on the marked Cancel button.
-
-The intermittent setup failure "The selected tab did not produce video frames" was
-reproduced with 6-second actual-tab captures: 3 of 8 runs passed. Temporary
-diagnostics showed a live video track and `readyState` 0 for the full 10-second wait,
-so the static fixture page delivered no first frame. Repainting the page during start
-made 8 of 8 pass. With the product fix (a transparent 1-pixel element repainted for
-about four seconds before `record`), 10 of 10 runs passed without test help. Review
-then extended the repaint to about 12 seconds, so it covers microphone acquisition plus
-the full 10-second first-frame wait, and made the injection immediate and unawaited so
-it cannot delay the short-lived tab stream ID. The revised build passed 10 of 10
-short captures, the marker and lifecycle suites, and a 65-second capture/export.
-Pages without script access still depend on natural repaints.
+UI reviews, context separation, manual acceptance, and visual-testing limits are
+documented in [UI and UX quality checks](ui-quality.md).

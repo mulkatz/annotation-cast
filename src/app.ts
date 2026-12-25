@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  MODELS,
   SettingsSchema,
   ShiftTapIntervalSchema,
   send,
@@ -18,7 +19,7 @@ import {
   writeMedia,
 } from './core/store';
 import { acquireMedia } from './core/media';
-import { processSession, transferOverview } from './core/pipeline';
+import { processSession } from './core/pipeline';
 import { exportZip } from './core/export';
 import {
   annotateFinding,
@@ -38,6 +39,17 @@ import {
 } from './core/provider-readiness';
 import { failureDetail, failureAction, OperationError } from './core/failures';
 import { openRecordingReview } from './review/recording-review';
+import { mountMarkerIllustrations } from './ui/marker-illustration';
+import {
+  TransferConsent,
+  analysisBlocker,
+  decisionCopy,
+  renderTransferMessage,
+  renderTransferView,
+  sessionTitle,
+  transferView,
+  type DecisionStep,
+} from './review/transfer-view';
 
 function element<T extends HTMLElement>(
   id: string,
@@ -51,17 +63,81 @@ function element<T extends HTMLElement>(
 const button = (id: string) => element(id, HTMLButtonElement);
 const input = (id: string) => element(id, HTMLInputElement);
 const keyInput = input('key');
+mountMarkerIllustrations(document);
+element('model-transcription', HTMLElement).textContent = MODELS.transcription;
+element('model-analysis', HTMLElement).textContent = MODELS.analysis;
 const sessionsSelect = element('sessions', HTMLSelectElement);
+let requestedSession =
+  new URLSearchParams(location.search).get('session') || undefined;
+const compact =
+  new URLSearchParams(location.search).get('surface') === 'compact';
+document.body.classList.toggle('compact', compact);
+let busy = true;
+function selectView(): void {
+  const view = ['record', 'sessions', 'settings'].includes(
+    location.hash.slice(1),
+  )
+    ? location.hash.slice(1)
+    : 'record';
+  const currentView = document.body.dataset.currentView;
+  if (busy && currentView && currentView !== view) {
+    history.replaceState(history.state, '', `#${currentView}`);
+    return;
+  }
+  document.body.dataset.currentView = view;
+  for (const panel of document.querySelectorAll<HTMLElement>('[data-panel]'))
+    panel.hidden = panel.dataset.panel !== view;
+  for (const link of document.querySelectorAll<HTMLAnchorElement>(
+    '[data-view]',
+  )) {
+    if (link.dataset.view === view) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  element('view-title', HTMLHeadingElement).textContent =
+    view === 'settings'
+      ? 'A little setup. A lot less friction.'
+      : view === 'sessions'
+        ? 'From observation to action.'
+        : 'See it. Say it. Capture it.';
+  element('view-description', HTMLParagraphElement).textContent =
+    view === 'settings'
+      ? 'Your AI connection and recording preferences, all in one place.'
+      : view === 'sessions'
+        ? 'Review the evidence. Pick up where you left off.'
+        : 'Your observations, with the evidence to act on them.';
+}
+// View hashes share names with element IDs (#sessions is also the session select);
+// keep the band and navigation in view instead of jumping to that element.
+function showViewTop(): void {
+  if (['#record', '#sessions', '#settings'].includes(location.hash))
+    window.scrollTo({ top: 0, behavior: 'instant' });
+}
+window.addEventListener('hashchange', () => {
+  const previous = document.body.dataset.currentView;
+  selectView();
+  if (document.body.dataset.currentView !== previous) showViewTop();
+});
+window.addEventListener('load', showViewTop, { once: true });
+selectView();
+
+// Session whose saved events could not be read, so its overview cannot be shown.
+let unreadableOverview: string | undefined;
 let selected: Session | undefined;
 let active: Session | undefined;
 let targetTabId: number | undefined;
 let providerReady = false;
 let operationPhase: Failure['phase'] = 'setup';
 let checkingRecording = false;
+let checkingMicrophonePermission = false;
 let startingRequestId: string | undefined;
 let detailsSignature = '';
-let busy = true;
 let aborter: AbortController | undefined;
+window.addEventListener('beforeunload', (event) => {
+  if (busy && (operationPhase === 'analysis' || operationPhase === 'export')) {
+    event.preventDefault();
+    event.returnValue = '';
+  }
+});
 let key = '';
 let displayedResults:
   | { sessionId: string; status: Session['status']; hasEvents: boolean }
@@ -69,7 +145,9 @@ let displayedResults:
 let refreshInProgress = false;
 let refreshPending = false;
 let selectionRevision = 0;
-let consentOverview: { sessionId: string; key: string } | undefined;
+// The overview on screen and the user's explicit consent to it; never persisted.
+const consent = new TransferConsent();
+const consentBox = input('transfer-consent');
 let sessionOptions = '';
 let stopping = false;
 let recordingReview:
@@ -78,7 +156,9 @@ const previewUrls = new Map<string, string>();
 function notice(message: string, error = false): void {
   const node = element('notice', HTMLDivElement);
   node.textContent = message;
+  // `error` is the stable state hook for scripts; the modifier styles it.
   node.classList.toggle('error', error);
+  node.classList.toggle('ac-notice--error', error);
 }
 function progress(message: string): void {
   element('progress', HTMLParagraphElement).textContent = message;
@@ -123,12 +203,7 @@ async function run(
       .catch(() => undefined);
     showOperationFailure(failure);
     notice(`${failureHeadline(failure)}. See the details below.`, true);
-    const feedback = element(
-      ['setup', 'capture', 'finalization'].includes(failure.phase)
-        ? 'capture-error'
-        : 'operation-error',
-      HTMLDivElement,
-    );
+    const feedback = element('operation-error', HTMLDivElement);
     feedback.scrollIntoView({ block: 'center' });
   } finally {
     busy = false;
@@ -141,14 +216,24 @@ async function run(
     }
   }
 }
+for (const link of document.querySelectorAll<HTMLAnchorElement>(
+  '[data-view]',
+)) {
+  link.addEventListener('click', (event) => {
+    event.preventDefault();
+    if (busy) return;
+    location.hash = link.hash;
+    selectView();
+  });
+}
 function chosenSession(): Session | undefined {
   return selected?.id === sessionsSelect.value ? selected : undefined;
 }
-function canAnalyze(session: Session | undefined): boolean {
+/** Every analysis precondition except the user's explicit consent. */
+function analysisReady(session: Session | undefined): boolean {
   return Boolean(
     session &&
-    consentOverview?.sessionId === session.id &&
-    consentOverview.key === key &&
+    consent.shows(session.id, key) &&
     session.status !== 'recording' &&
     session.status !== 'complete' &&
     !active &&
@@ -159,53 +244,162 @@ function canAnalyze(session: Session | undefined): boolean {
     session.failures?.at(-1)?.retryable !== false,
   );
 }
+function canAnalyze(session: Session | undefined): boolean {
+  return analysisReady(session) && !!session && consent.holds(session.id, key);
+}
 function updateButtons(): void {
+  for (const link of document.querySelectorAll<HTMLAnchorElement>(
+    '[data-view]',
+  ))
+    link.setAttribute('aria-disabled', String(busy));
   const unsavedKey = keyInput.value.trim() !== key;
   const session = chosenSession();
   button('start').disabled =
     busy || !providerReady || unsavedKey || !targetTabId || !!active;
-  button('start').textContent = checkingRecording
+  element('start-label', HTMLSpanElement).textContent = checkingRecording
     ? 'Checking recording setup…'
     : 'Start recording';
   button('readiness').disabled = busy || !!active;
   button('save-key').disabled = busy || !!active;
   button('save-markers').disabled = busy || !!active;
+  button('allow-microphone').disabled = busy || !!active;
+  button('allow-diagnostics').disabled = busy || !!active;
   input('shift-tap-interval').disabled = busy || !!active;
   keyInput.disabled = busy || !!active;
   button('stop').disabled = !active || stopping;
+  button('stop').hidden = !active;
+  element('recording-controls', HTMLDivElement).hidden = !active;
+  for (const id of ['project', 'environment', 'reference'])
+    input(id).disabled = busy || !!active;
+  element('objective', HTMLTextAreaElement).disabled = busy || !!active;
+  button('start').hidden = !!active;
+  const ready = analysisReady(session);
+  if (!ready) consent.withdraw();
+  const blocker = element('analysis-blocker', HTMLParagraphElement);
+  const blockerText =
+    session && !busy && !ready
+      ? (analysisBlocker({
+          status: session.status,
+          audio: session.audio.length,
+          frames: session.frames.length,
+          retryable: session.failures?.at(-1)?.retryable !== false,
+          key: Boolean(key),
+          unsavedKey: keyInput.value.trim() !== key,
+          recordingActive: Boolean(active),
+          overview: consent.shows(session.id, key)
+            ? 'shown'
+            : unreadableOverview === session.id
+              ? 'unavailable'
+              : 'loading',
+        }) ?? '')
+      : '';
+  if (blocker.textContent !== blockerText) blocker.textContent = blockerText;
+  blocker.hidden = !blockerText;
+  consentBox.checked = consent.given;
+  consentBox.disabled = busy || !ready;
   button('analyze').disabled = busy || !canAnalyze(session);
-  button('analyze').textContent =
+  element('analyze-label', HTMLSpanElement).textContent =
     session?.status === 'failed' || session?.status === 'processing'
       ? 'Retry incomplete steps'
       : 'Start analysis';
   button('export').disabled = busy || session?.status !== 'complete';
+  showDecisionStep(
+    aborter && operationPhase === 'analysis'
+      ? 'analyzing'
+      : session?.status === 'complete' && !active
+        ? session.findings.length
+          ? 'complete'
+          : 'empty'
+        : 'review',
+  );
+  button('return-to-tab').hidden = !providerReady || !targetTabId || !!active;
   button('review-recording').disabled =
     busy || !session || session.status === 'recording';
   button('copy-diagnostics').disabled = busy || !session;
   button('delete').disabled =
     busy || !session || session.status === 'recording';
   button('cancel').disabled = !aborter;
+  button('cancel').hidden = !aborter;
+  element('cancel-note', HTMLParagraphElement).hidden = !(
+    aborter && operationPhase === 'analysis'
+  );
+  const settingsLink = element('provider-settings', HTMLAnchorElement);
+  if (busy) settingsLink.setAttribute('aria-disabled', 'true');
+  else settingsLink.removeAttribute('aria-disabled');
   const cancel = button('cancel');
   const cancelSlot = element(
-    checkingRecording
-      ? 'capture-cancel-slot'
-      : busy && operationPhase === 'setup' && aborter
-        ? 'provider-cancel-slot'
-        : 'analysis-actions',
+    checkingMicrophonePermission
+      ? 'microphone-cancel-slot'
+      : checkingRecording
+        ? 'capture-cancel-slot'
+        : busy && operationPhase === 'setup' && aborter
+          ? 'provider-cancel-slot'
+          : 'analysis-actions',
     HTMLDivElement,
   );
   if (cancel.parentElement !== cancelSlot) cancelSlot.append(cancel);
-  cancel.textContent = checkingRecording
-    ? 'Cancel recording setup'
-    : busy && operationPhase === 'setup' && aborter
-      ? 'Cancel connection check'
-      : 'Cancel';
+  cancel.textContent = checkingMicrophonePermission
+    ? 'Cancel microphone request'
+    : checkingRecording
+      ? 'Cancel recording setup'
+      : busy && operationPhase === 'setup' && aborter
+        ? 'Cancel connection check'
+        : 'Cancel';
   button('grant').disabled = busy || !targetTabId;
   if (!providerReady && !active)
-    button('start').title = 'Verify the AI connection in New recording first.';
+    button('start').title = 'Verify the AI connection in Settings first.';
   else button('start').title = '';
   sessionsSelect.disabled = busy || !!active;
   input('diagnostics').disabled = busy || !!active;
+}
+const stackedLayout = matchMedia('(max-width: 850px)');
+/**
+ * Stacked, a finished session shows the download above a long list of findings.
+ * The document order follows, so tab and reading order match what is visible.
+ */
+function orderSessionColumns(): void {
+  const rail = document.querySelector('.decision-rail');
+  const main = document.querySelector('.transfer-main');
+  const step =
+    document.querySelector<HTMLElement>('.sessions-panel')?.dataset.step;
+  if (!rail || !main) return;
+  const railFirst =
+    stackedLayout.matches && (step === 'complete' || step === 'empty');
+  const [first, second] = railFirst ? [rail, main] : [main, rail];
+  if (first.nextElementSibling === second) return;
+  // Moving a node drops focus inside it, so move the column without focus.
+  if (first.contains(document.activeElement)) first.after(second);
+  else second.before(first);
+}
+stackedLayout.addEventListener('change', orderSessionColumns);
+/** Findings lead once they exist; before that the transfer review does. */
+function showDecisionStep(step: DecisionStep): void {
+  const panel = document.querySelector('.sessions-panel');
+  if (!(panel instanceof HTMLElement) || panel.dataset.step === step) return;
+  // Hiding the focused Start or Cancel button must not drop keyboard focus.
+  const hadFocus =
+    document.activeElement === button('analyze') ||
+    document.activeElement === button('cancel');
+  panel.dataset.step = step;
+  const copy = decisionCopy(step);
+  element('decision-eyebrow', HTMLParagraphElement).textContent = copy.eyebrow;
+  element('decision-title', HTMLHeadingElement).textContent = copy.title;
+  element('decision-text', HTMLParagraphElement).textContent = copy.text;
+  for (const node of panel.querySelectorAll<HTMLElement>('.decision-before'))
+    node.hidden = step !== 'review';
+  button('analyze').hidden = step !== 'review';
+  // The download is the main action of a finished session.
+  const complete = step === 'complete' || step === 'empty';
+  button('export').className = complete
+    ? 'ac-primary ac-primary--large'
+    : 'ac-secondary';
+  element('export-face', HTMLSpanElement).className = complete ? 'ac-face' : '';
+  const record = element('transfer-record', HTMLDetailsElement);
+  record.open = !complete;
+  const summary = record.querySelector('summary');
+  if (summary) summary.hidden = !complete;
+  orderSessionColumns();
+  if (hadFocus) element('decision-title', HTMLHeadingElement).focus();
 }
 async function saveKey(): Promise<void> {
   await requireIdleSettings();
@@ -235,6 +429,7 @@ async function refreshProviderStatus(): Promise<void> {
   providerReady =
     !!key && providerVerificationValid(receipt, await keyFingerprint(key));
   const parsed = ProviderVerificationSchema.safeParse(receipt);
+  element('setup-needed', HTMLDivElement).hidden = providerReady;
   element('provider-status', HTMLParagraphElement).textContent =
     providerReady && parsed.success
       ? `Connection verified ${new Date(parsed.data.checkedAt).toLocaleString()}. Reused for 24 hours; no API check for each recording.`
@@ -253,12 +448,7 @@ async function refreshProviderStatus(): Promise<void> {
         : 'Your key stays in this extension.';
 }
 function showOperationFailure(failure: Failure): void {
-  const node = element(
-    ['setup', 'capture', 'finalization'].includes(failure.phase)
-      ? 'capture-error'
-      : 'operation-error',
-    HTMLDivElement,
-  );
+  const node = element('operation-error', HTMLDivElement);
   node.hidden = false;
   node.textContent = `${failureHeadline(failure)}. ${failure.message} ${failureAction(failure)}`;
 }
@@ -364,7 +554,7 @@ async function readiness(): Promise<void> {
     await refreshProviderStatus();
     element('connection-settings', HTMLDetailsElement).open = false;
     notice(
-      'AI connection verified. Start recording will check your microphone, tab, and storage automatically.',
+      'AI connection verified. Go back to your app and select Start recording.',
     );
   } finally {
     aborter = undefined;
@@ -476,12 +666,13 @@ async function refresh(): Promise<void> {
           'Capture is no longer active. Retained evidence may be incomplete; retry analysis if usable or delete this session.';
       }
     const prior =
-      active && active.id !== previousActive
+      requestedSession ??
+      (active && active.id !== previousActive
         ? active.id
-        : sessionsSelect.value || selected?.id;
+        : sessionsSelect.value || selected?.id);
     const options = sessions.map((session) => ({
       id: session.id,
-      label: `${new Date(session.createdAt).toLocaleString()} · ${session.notes.project || 'Untitled'} · ${session.status}`,
+      label: `${new Date(session.createdAt).toLocaleString()} · ${sessionTitle(session.notes.project, session.url)} · ${session.status}`,
     }));
     const signature = JSON.stringify(options);
     if (signature !== sessionOptions) {
@@ -492,8 +683,16 @@ async function refresh(): Promise<void> {
         sessionsSelect.add(new Option(option.label, option.id));
       sessionOptions = signature;
     }
-    if (prior && sessions.some((session) => session.id === prior))
+    if (prior && sessions.some((session) => session.id === prior)) {
       sessionsSelect.value = prior;
+      requestedSession = undefined;
+    } else if (requestedSession) {
+      sessionsSelect.value = '';
+      notice(
+        'The requested session is unavailable. Choose a saved session explicitly.',
+        true,
+      );
+    }
     const next = sessions.find(
       (session) => session.id === sessionsSelect.value,
     );
@@ -550,7 +749,7 @@ async function refresh(): Promise<void> {
         ) || selected?.status === 'interrupted';
       element('capture-status', HTMLParagraphElement).textContent = selected
         ? usable
-          ? `${partial ? 'Partial recording retained' : 'Recording saved locally'}. ${selected.status === 'failed' || selected.status === 'processing' ? 'Processing is incomplete; see Analyze & export.' : 'Ready for review in Analyze & export.'}`
+          ? `${partial ? 'Partial recording retained' : 'Recording saved locally'}. ${selected.status === 'failed' || selected.status === 'processing' ? 'Processing is incomplete; see Sessions.' : 'Ready for review in Sessions.'}`
           : 'No usable recording was saved. See the session details below.'
         : 'Recording continues when this control page is closed.';
       recordingState.textContent = usable
@@ -561,7 +760,11 @@ async function refresh(): Promise<void> {
     }
     const session = chosenSession();
     renderSessionDetails(session);
-    if (session && !active && !busy && !recordingReview) {
+    if (active) {
+      showTransferMessage(
+        'Recording in progress. Stop recording to review the transfer overview.',
+      );
+    } else if (session && !busy && !recordingReview) {
       const revision = selectionRevision;
       const events = await getEvents(session.id).catch(() => undefined);
       if (!isCurrentSelection(session.id, revision)) return;
@@ -588,36 +791,31 @@ async function refresh(): Promise<void> {
 function isCurrentSelection(id: string, revision: number): boolean {
   return revision === selectionRevision && chosenSession()?.id === id;
 }
+function showTransferMessage(message: string, unreadable?: string): void {
+  unreadableOverview = unreadable;
+  consent.show(undefined);
+  renderTransferMessage(element('transfer', HTMLDivElement), message);
+}
 function showTransferOverview(
   session: Session,
   events: SessionEvent[] | undefined,
 ): void {
-  const transfer = element('transfer', HTMLDivElement);
-  consentOverview = undefined;
-  if (!events) {
-    transfer.textContent =
-      'The transfer overview is unavailable because the saved events could not be read. Refresh the session before starting analysis.';
+  const presentation = transferView(session, events, key);
+  if (presentation.kind === 'unavailable') {
+    showTransferMessage(presentation.message, session.id);
     return;
   }
-  const overview = transferOverview(session, events, key);
-  const matches = Object.values(overview.counts).reduce(
-    (sum, count) => sum + count,
-    0,
-  );
-  transfer.textContent = `Provider: OpenRouter → Whisper Large v3 + Gemini 3.8 Flash\nPlanned transfers: ${overview.audioSegments} independent audio segments; up to 12 selected images per 2-minute analysis batch, plus up to 6 enlarged detail crops around markers (marker images at full capture resolution, with the marker drawn in red); sanitized transcript and limited page/diagnostic context.\nDetected text matches removed: ${matches}. ${Object.entries(
-    overview.counts,
-  )
-    .map(([kind, count]) => `${kind}: ${count}`)
-    .join(
-      ' · ',
-    )}\nThe returned transcript is checked again before analysis. Sanitized session notes are sent as analysis context and included in the export. Image/audio content is not automatically checked for secrets.`;
-  consentOverview = { sessionId: session.id, key };
+  unreadableOverview = undefined;
+  // Re-render only when the content changes, so open disclosures and focus survive polling.
+  if (consent.show({ sessionId: session.id, key, view: presentation.view }))
+    renderTransferView(element('transfer', HTMLDivElement), presentation.view);
 }
 function resetSessionPresentation(loading: boolean): void {
-  consentOverview = undefined;
-  element('transfer', HTMLDivElement).textContent = loading
-    ? 'Loading the selected session’s transfer overview…'
-    : 'Stop a recording to review its transfer overview.';
+  showTransferMessage(
+    loading
+      ? 'Loading the selected session’s transfer overview…'
+      : 'Stop a recording to review its transfer overview.',
+  );
   clearResults();
   renderSessionDetails(undefined);
 }
@@ -648,9 +846,19 @@ function renderSessionDetails(session: Session | undefined): void {
     missingMedia
   ) {
     panel.hidden = false;
-    panel.textContent = missingMedia
-      ? 'No usable audio or video evidence was saved. Analysis cannot recover missing media. Keep the retained session for diagnosis and start a new recording.'
-      : `${last ? `${failureHeadline(last)}. ` : ''}${sanitize(session.error || 'The session did not complete. Inspect its details below.', [key]).value} ${last ? failureAction(last) : 'Retained evidence remains local. Inspect the saved media and processing status below.'}`;
+    const headline = document.createElement('strong');
+    const detail = document.createElement('p');
+    if (missingMedia) {
+      headline.textContent = 'No usable evidence';
+      detail.textContent =
+        'No usable audio or video evidence was saved. Analysis cannot recover missing media. Keep the retained session for diagnosis and start a new recording.';
+    } else {
+      headline.textContent = last
+        ? failureHeadline(last)
+        : 'Session needs attention';
+      detail.textContent = `${sanitize(session.error || 'The session did not complete. Inspect its details below.', [key]).value} ${last ? failureAction(last) : 'Retained evidence remains local. Inspect the saved media and processing status below.'}`;
+    }
+    panel.replaceChildren(headline, detail);
     element('session-details', HTMLDetailsElement).open = true;
   }
   for (const failure of failures.slice().reverse()) {
@@ -695,6 +903,11 @@ async function renderResults(
     p.textContent =
       'No findings generated. This does not establish that the app has no issues.';
     results.append(p);
+  }
+  if (session.findings.length) {
+    const heading = document.createElement('h2');
+    heading.textContent = `${session.findings.length} ${session.findings.length === 1 ? 'finding' : 'findings'}`;
+    results.append(heading);
   }
   for (const issue of sanitize(session.findings, [key]).value) {
     const article = document.createElement('article');
@@ -831,7 +1044,11 @@ function closeRecordingReview(restoreFocus = false): void {
   element('recording-review', HTMLElement).hidden = true;
   element('session-results', HTMLElement).hidden = false;
   element('app-header', HTMLElement).hidden = false;
-  window.scrollTo({ top: scroll, behavior: 'instant' });
+  // Another view does not share the sessions view's reading position.
+  window.scrollTo({
+    top: location.hash === '#sessions' ? scroll : 0,
+    behavior: 'instant',
+  });
   if (restoreFocus) button('review-recording').focus({ preventScroll: true });
 }
 button('review-recording').onclick = () => {
@@ -856,6 +1073,12 @@ button('review-recording').onclick = () => {
   };
 };
 window.addEventListener('pagehide', () => closeRecordingReview());
+// Browser history can leave the sessions view while the header is hidden.
+window.addEventListener('hashchange', () => {
+  if (location.hash === '#sessions' || !recordingReview) return;
+  closeRecordingReview();
+  void refresh().catch((error: unknown) => notice(errorMessage(error), true));
+});
 button('save-key').onclick = () =>
   void run(async () => {
     await saveKey();
@@ -878,7 +1101,51 @@ keyInput.oninput = () => {
   updateButtons();
 };
 input('diagnostics').onchange = updateButtons;
+consentBox.onchange = () => {
+  if (consentBox.checked) consent.give();
+  else consent.withdraw();
+  updateButtons();
+};
 button('readiness').onclick = () => void run(readiness);
+button('allow-microphone').onclick = () =>
+  void run(async () => {
+    await requireIdleSettings();
+    checkingMicrophonePermission = true;
+    aborter = new AbortController();
+    updateButtons();
+    notice(
+      'Allow microphone access in the browser prompt. No recording is saved or sent.',
+    );
+    try {
+      const stream = await acquireMedia(
+        { audio: true, video: false },
+        aborter.signal,
+      );
+      stream.getTracks().forEach((track) => track.stop());
+      element(
+        'microphone-permission-status',
+        HTMLParagraphElement,
+      ).textContent =
+        'Microphone access allowed. Return to your page and reopen Annotation Cast to record.';
+      notice(
+        'Microphone access allowed. Return to the floating session panel to start recording.',
+      );
+    } finally {
+      checkingMicrophonePermission = false;
+      aborter = undefined;
+    }
+  });
+button('allow-diagnostics').onclick = () =>
+  void run(async () => {
+    await requireIdleSettings();
+    if (!(await chrome.permissions.request({ permissions: ['debugger'] })))
+      throw new Error(
+        'Diagnostics permission was declined. Keep diagnostics off or allow access.',
+      );
+    notice(
+      'Optional diagnostics permission allowed. Enable it for a session in Capture options.',
+    );
+  });
 button('start').onclick = () =>
   void run(async () => {
     operationPhase = 'setup';
@@ -918,6 +1185,7 @@ button('stop').onclick = () => {
   void (async () => {
     try {
       await send({ target: 'background', type: 'stop' });
+      location.hash = 'sessions';
       notice(
         'Recording saved locally. Review the transfer overview before starting analysis.',
       );
@@ -954,10 +1222,16 @@ button('grant').onclick = () =>
     await send({ target: 'background', type: 'grant-context' });
     notice('Page access restored for this origin.');
   });
+element('provider-settings', HTMLAnchorElement).onclick = (event) => {
+  // Analysis and export pin the workspace to this view until they finish.
+  if (busy) event.preventDefault();
+};
 button('analyze').onclick = () => {
   const session = chosenSession();
   if (!session || !canAnalyze(session)) return;
   const providerKey = key;
+  // Consent covers one start; a retry needs a fresh, deliberate confirmation.
+  consent.withdraw();
   void run(
     async () => {
       notice('Analyzing the saved session. Completed steps will be reused.');
@@ -984,8 +1258,6 @@ button('analyze').onclick = () => {
         throw error;
       } finally {
         aborter = undefined;
-        if (consentOverview?.sessionId === session.id)
-          consentOverview = undefined;
       }
     },
     'analysis',
@@ -1000,6 +1272,20 @@ button('cancel').onclick = () => {
       type: 'cancel-start',
       requestId: startingRequestId,
     }).catch((error: unknown) => notice(errorMessage(error), true));
+};
+button('return-to-tab').onclick = () => {
+  if (!targetTabId) return;
+  void chrome.tabs
+    .update(targetTabId, { active: true })
+    .then(async (tab) => {
+      if (tab) await chrome.windows.update(tab.windowId, { focused: true });
+    })
+    .catch(() =>
+      notice(
+        'The tab of your app is closed. Open it and select the Annotation Cast toolbar button.',
+        true,
+      ),
+    );
 };
 button('export').onclick = () => {
   const session = chosenSession();
@@ -1075,6 +1361,7 @@ button('copy-diagnostics').onclick = () => {
   });
 };
 sessionsSelect.onchange = () => {
+  requestedSession = undefined;
   closeRecordingReview();
   selectionRevision++;
   resetSessionPresentation(Boolean(sessionsSelect.value));
@@ -1099,7 +1386,12 @@ async function initialize(): Promise<void> {
     );
   }
   const state = await chrome.storage.session.get('selectedTabId');
-  const value = z.number().int().positive().safeParse(state.selectedTabId);
+  const requestedTab = Number(new URLSearchParams(location.search).get('tab'));
+  const value = z
+    .number()
+    .int()
+    .positive()
+    .safeParse(requestedTab || state.selectedTabId);
   if (value.success) targetTabId = value.data;
   if (targetTabId) {
     const tab = await chrome.tabs.get(targetTabId).catch(() => undefined);
@@ -1128,14 +1420,34 @@ async function initialize(): Promise<void> {
     );
   else if (selected?.error)
     notice(
-      'This session needs attention. See its failure details in Analyze & export.',
+      'This session needs attention. See its failure details in Sessions.',
       true,
     );
+  // Recording hints do not belong on a review that Stop opened for one session.
+  else if (new URLSearchParams(location.search).has('session')) notice('');
   else if (providerReady && targetTabId)
     notice(
       'Ready to record. Microphone, tab, and storage are checked when you start.',
     );
+  else if (providerReady)
+    notice('Select a tab with the toolbar button to record.');
   else if (key) notice('Verify the AI connection before starting a recording.');
+  const controlError = new URLSearchParams(location.search).get('controlError');
+  const fallbackCopy: Record<string, string> = {
+    unsupported:
+      'This page cannot host recording controls. Open an ordinary web page, then use the Annotation Cast toolbar action. No other tab was selected.',
+    unavailable:
+      'Floating controls are unavailable on the selected page. This window is a fallback. Restore page access or reopen Annotation Cast on the intended tab.',
+    'other-tab':
+      'A recording is already active in another tab. These controls refer to that recording. Stop remains available here.',
+  };
+  const fallbackMessage = controlError ? fallbackCopy[controlError] : undefined;
+  if (fallbackMessage) notice(fallbackMessage, controlError !== 'other-tab');
+  if (requestedSession)
+    notice(
+      'The requested session is unavailable. Choose a saved session explicitly.',
+      true,
+    );
   setInterval(() => {
     if (!busy)
       void refreshProviderStatus()

@@ -225,6 +225,8 @@ async function seed(longMedia = false) {
       'Page context is unavailable. An origin change may require renewed site permission; video and microphone capture continue.',
     ),
     event('page-return', 3_500, 'context', 'page context initialized'),
+    // A mark inside a running statement, with no later statement starting.
+    event('point-2', 4_000, 'point'),
   ];
   for (const entry of events) await addEvent(entry);
   await saveSession(
@@ -324,8 +326,14 @@ async function seed(longMedia = false) {
     duration,
   );
   await writeMedia(`${missing.id}/screenshots/cited.jpg`, await image());
+  // Saved audio whose transcription is still pending.
+  const pendingAudio = audioSegment(missing, 0, 0, duration);
+  await writeMedia(pendingAudio.path, narration);
   await saveSession(
-    validateSession({ ...missing, frames: frames.slice(0, 1) }, []),
+    validateSession(
+      { ...missing, audio: [pendingAudio], frames: frames.slice(0, 1) },
+      [],
+    ),
   );
   await saveSession(
     validateSession(

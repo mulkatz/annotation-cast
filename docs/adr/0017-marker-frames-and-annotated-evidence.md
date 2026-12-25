@@ -1,4 +1,4 @@
-# 0013: marker-triggered frames and annotated evidence images
+# 0017: marker-triggered frames and annotated evidence images
 
 - Status: accepted
 - Date: 2026-12-14

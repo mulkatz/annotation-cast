@@ -1,6 +1,6 @@
 # User guide
 
-[Back to Annotation Cast](../README.md) · [Testing and acceptance](testing.md)
+[Back to Annotation Cast](../README.md) · [All documentation](README.md)
 
 Annotation Cast records one selected tab and your microphone, then combines your
 narration and captured evidence into an illustrated report. Processing runs through
@@ -8,24 +8,48 @@ your personal OpenRouter account. The extension needs no custom backend.
 
 ## First recording
 
-Build and load the extension using the [quick start](../README.md#quick-start).
+Build and load the extension using the [install steps](../README.md#install).
 Node.js 22.12+ and Chrome/Chromium 120+ are required.
 
 1. Open `chrome://extensions` and enable **Developer mode**.
 2. Choose **Load unpacked** and select this repository's `dist` directory.
 3. Pin **Annotation Cast** to the toolbar. Open the web app you want to test and
-   click the extension button on that tab. An extension control page opens.
-4. Enter and save your personal OpenRouter key. Add optional session notes. If needed,
-   save a marker tap interval between 100 and 350 ms; the default is 180 ms. Saved
-   timing applies to the next recording and is locked while recording.
+   click the extension button on that tab. A compact floating panel opens.
+4. Choose **Set up connection** to open trusted **Settings**. Enter and save your
+   personal OpenRouter key. If needed, save a marker tap interval between 100 and
+   350 ms; the default is 180 ms. Timing is locked while recording.
 5. Select **Verify connection**. The bundled synthetic audio/image requests may
-   incur small API charges. Success is reused for strictly less than 24 hours for the
-   same key, models, and probe contract. Changes, expiry, or relevant authentication,
-   model-access, and compatibility failures require a new explicit verification.
-6. Select **Start recording**. Speak during the automatic microphone check; tab
-   access, storage, and optional diagnostics are also checked. Return to the selected
-   tab to narrate. Stop from the control page; the toolbar reopens controls.
-7. Review the transfer overview, select **Start analysis**, then **Download ZIP**.
+   incur small API charges. Success is reused for strictly less than 24 hours for
+   the same key, models, and probe contract. Verification is always explicit.
+   Allow microphone access in Settings if the browser has not granted it yet.
+6. Select **Back to your app** to return to the target page; the panel is still open
+   there (the toolbar reopens it if you closed it). It shows how to point
+   and frame issues while you speak. Optionally select **Record console messages
+   and network requests**, or open **Session context** to add a session note, build, project,
+   and environment. Select **Start recording** and speak during the automatic
+   microphone signal check. Tab access, storage, and optional diagnostics are
+   checked too. The panel collapses to a recording dock at the bottom center after
+   capture starts, so page headers stay free. If you moved the panel, the dock stays there.
+7. Drag the panel/dock by its handle, or focus the handle and use arrow keys
+   (Shift moves further; Home returns to the default position). **Hide** removes the
+   visible overlay while recording continues. The toolbar reopens the controls.
+8. Select **Stop & review** in the dock or in its **Details** view. The saved
+   session's transfer review opens in the trusted workspace. No analysis starts
+   automatically. Review the three chapters (your session, what will be sent,
+   where it goes), check **I understand what will be sent to OpenRouter.**,
+   choose **Start analysis**, then **Download ZIP**. The confirmation covers one
+   start: it clears when the overview, session or key changes and after each
+   start, and is never saved. Keep the workspace open during analysis/export;
+   completed checkpoints remain available if you must reopen and retry. A finished
+   session shows its findings first; what was sent stays available below them in
+   **Transfer overview · what was sent**.
+
+A restricted page or lost access uses an explicit trusted fallback. It does not
+silently select a different tab. If an origin change removes the floating dock,
+return to the recorded tab and click the toolbar to restore access; video and
+microphone continue independently. The fallback also provides Stop when the panel
+cannot be displayed. Global settings and credentials never appear in the on-page
+session form.
 
 Rebuild after changing code and click **Reload** on the extension card. Reloading
 or uninstalling during capture interrupts it. Uninstalling removes local data.
@@ -50,12 +74,25 @@ or uninstalling during capture interrupts it. Uninstalling removes local data.
   at `chrome://extensions/shortcuts`. Page gestures require recording, trusted page
   events, and available site access. They do not work from the address bar or
   inaccessible frames; the browser or OS may also intercept repeated modifier taps.
+  Taps also work while the floating controls have keyboard focus (for example right
+  after Start); text fields in the controls are ignored. A rectangle started this
+  way moves keyboard focus to the page, so Escape cancels it.
 - DOM candidates (box, parent box, scroll size, identifying attributes such as id,
   name, placeholder, and ARIA references), their small style allowlist, viewport,
-  theme preference, and explicit text selection are frozen with markers. Form values and keystrokes
-  are not collected. Selectors help search; they do not identify confirmed source files.
+  page and system color scheme, and explicit text selection are frozen with markers.
+  Keystrokes are not logged and form field values are not read from the page, but
+  anything typed or shown on screen is visible in the tab video and in frames sent
+  for analysis. Extracted page text comes only from elements under a marker,
+  explicit selections, page titles, and optional console messages. Selectors help search; they do not identify confirmed source files.
   Selection traversal is bounded to 2,000 characters and 500 nodes, omits hidden
   and editable content, and records when the quote was shortened or content omitted.
+- Visible controls can appear in both video and sampled evidence images. Moving
+  controls only changes where they obstruct the page. Hide them before inspecting
+  evidence that must remain clear; previously captured overlays remain in the media.
+- The panel is an isolated extension frame that the page cannot read. Before
+  recording, it shows only the tab's title and origin; nothing from the page is
+  stored in a session or sent. Its files are web-accessible extension resources, so
+  a website can detect that Annotation Cast is installed.
 - When recording starts, Annotation Cast adds one transparent 1-pixel element at the
   bottom-right corner for about 12 seconds. Chrome delivers tab video only when the
   page paints, so a static page could otherwise fail to start with "did not produce
@@ -67,17 +104,19 @@ or uninstalling during capture interrupts it. Uninstalling removes local data.
   remain uncertain. Images are reduced samples, not pixel-perfect measurements.
 - Each point or rectangle marker also saves a full-resolution frame at the marker.
   Starting a rectangle first saves the unchanged page, so hover states survive the
-  drawing; drawing becomes active after at most a quarter second. Markers are drawn
+  drawing. You can drag right away; the tested page does not receive the drag. Markers are drawn
   on copies from their recorded coordinates, never by relying on the brief in-page
   outline. Drawing is skipped with a stated reason when the page scrolled, resized,
   navigated, or was pinch-zoomed in between.
 - Same-tab navigation continues video and microphone capture. An origin change may
   revoke DOM permission: return to the recorded tab and click the toolbar button
-  to restore temporary access. **Restore page access** can request ongoing access
-  for an origin when its URL is available.
+  to restore temporary access. **Restore page access** in the workspace's Record
+  view can request ongoing access for an origin when its URL is available.
   Cross-origin iframe internals, browser pages, and some protected pages are inaccessible.
-- Optional debugger diagnostics collect bounded console messages, errors/stacks,
-  and network URL/method/status/duration/errors. No headers, cookies, or request or
+- Optional debugger diagnostics collect bounded console messages (level and text),
+  errors with stack locations, and network URL/method/status/timing/error text.
+  URLs can contain query parameters; their values are replaced before transfer and
+  export. No headers, cookies, or request or
   response bodies are exported. Only the attached main target and available in-process
   frames are covered; separate frame/worker targets are not automatically attached.
   DevTools can disconnect diagnostics independently of recording. Limits and gaps
@@ -85,15 +124,18 @@ or uninstalling during capture interrupts it. Uninstalling removes local data.
 
 ## Review a saved recording
 
-1. In **Analyze & export**, choose a session under **Saved sessions** and select
+1. Open **Sessions**, choose a session under **Saved sessions**, and select
    **Review recording**.
 2. Use the video controls to watch the local recording. The detail card follows
-   the video while the transcript stays in view in its own scroll area.
+   the video while the transcript stays in view in its own scroll area. A mark
+   stays in the card for up to two seconds after its time, until a newer
+   statement begins; the mark itself keeps its single recorded time.
 3. Select an earlier transcript entry, mark, or saved image to hold it in the
    detail card. Open an available image to switch between **Fit to window** and
    **Original size**. Use **Close** or Escape to return to the same source.
 4. Choose **Jump to video time** to revisit the selected source in the video.
-   The jump preserves whether the video is playing or paused. Choose **Follow
+   The jump preserves whether the video is playing or paused; if the time cannot
+   be reached, the video returns to its previous position. Choose **Follow
    video** to make the card and transcript follow the player again.
 5. Choose **Back to results** to return to the selected session.
 
@@ -210,6 +252,6 @@ repaired by retrying analysis.
 
 ## Further reading
 
-- [Testing and manual acceptance](testing.md): commands, reference runs, and remaining limitations.
+- [Testing and manual acceptance](testing.md): commands and coverage; dated results are in the [validation log](validation-log.md).
 - [Product concept](../CONCEPT.md): agreed behavior and scope.
 - [Architecture decisions](adr/): accepted decisions and their consequences.

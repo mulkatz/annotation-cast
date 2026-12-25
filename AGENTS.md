@@ -19,6 +19,7 @@
 
 - Use separate planning, implementation, and review agents for substantive implementation work. The reviewer must not be the implementer.
 - Reuse agents; parallelize independent tasks with explicit file ownership. Keep planning/review proportional for documentation and mechanical changes.
+- For UI/UX reviews, use the context-separated workflow in `docs/ui-quality.md`; keep initial Goldfish and Elephant findings independent.
 - Resolve material review findings before completion; re-review affected changes. Escalate genuine blockers with evidence, without repeating ineffective attempts.
 
 ## Code quality and verification
@@ -28,7 +29,7 @@
 - Test changed behavior and meaningful failure cases; prioritize capture lifecycle, timestamps, permissions, sanitation, provider failures, and export integrity. Avoid tests that mirror implementation.
 - Use synthetic fixtures matching documented API contracts. Automated tests must block real provider calls by default; live checks require explicit opt-in and configured credentials.
 - Run focused checks during iteration. Before handoff/commit, run the documented verification gate on the integrated result; repeat only when changes or failures warrant it.
-- During project setup, establish one `verify` entry point and CI for formatting checks, linting, type checking, tests, build, and secret scanning. Document actual commands; no tooling is configured yet.
+- `npm run verify` is the single entry point for formatting checks, linting, type checking, tests, build, and secret scanning; CI runs it with the browser suites. Keep `docs/testing.md` accurate when commands change.
 - Report executed checks and remaining limitations accurately. Never claim unrun checks passed or bypass a failing gate.
 
 ## Architecture decisions

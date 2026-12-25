@@ -55,11 +55,13 @@ async function launch() {
   context = await chromium.launchPersistentContext(profile, {
     channel: 'chromium',
     headless: true,
+    viewport: null,
     timeout: 20_000,
     args: [
       `--load-extension=${extension}`,
       `--disable-extensions-except=${extension}`,
       '--enable-unsafe-extension-debugging',
+      '--window-size=1280,900',
       '--use-fake-device-for-media-stream',
       '--autoplay-policy=no-user-gesture-required',
     ],
@@ -147,6 +149,10 @@ try {
   const before = await stored(worker, sessionId);
   currentStage = 'control-page-close-reopen';
   await app.close();
+  // Destroy the floating document too: the host page can remove its container.
+  await testedPage.evaluate(() =>
+    document.querySelector('[data-annotation-cast-controls]')?.remove(),
+  );
   await testedPage.bringToFront();
   await until(
     async () =>
@@ -273,6 +279,7 @@ try {
     }, path);
   currentStage = 'immediate-stop';
   await app.waitForFunction(() => !document.querySelector('#start').disabled);
+  await app.locator('[data-view="record"]').click();
   await app.locator('#start').click();
   await app.waitForFunction(
     () =>
@@ -295,6 +302,7 @@ try {
   const immediateBytes = await recordingBytes(immediateSession.recordingPath);
   await app.close();
   app = await openAcceptanceControls(context, worker, repeatPage);
+  await app.locator('[data-view="sessions"]').click();
   await app.locator('#sessions').selectOption(immediate.id);
   if (!immediateBytes) {
     assert.equal(immediateSession.status, 'interrupted');
@@ -337,6 +345,7 @@ try {
   for (let cycle = 0; cycle < 3; cycle++) {
     currentStage = `repeated-start-stop-${cycle + 1}`;
     await app.waitForFunction(() => !document.querySelector('#start').disabled);
+    await app.locator('[data-view="record"]').click();
     await app.locator('#start').click();
     const active = await until(
       async () =>
@@ -495,6 +504,7 @@ try {
     await pageCdp.detach();
   }
   app = await openAcceptanceControls(context, worker, faultPage);
+  await app.locator('[data-view="sessions"]').click();
   await app.locator('#sessions').selectOption(faultId);
   await app
     .locator('#session-error')

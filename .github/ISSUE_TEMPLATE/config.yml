@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security problem
+    url: https://github.com/mulkatz/annotation-cast/security/advisories/new
+    about: Please report vulnerabilities privately, not as a public issue.
+  - name: User guide
+    url: https://github.com/mulkatz/annotation-cast/blob/main/docs/user-guide.md
+    about: Setup, permissions, recovery and the export format.
