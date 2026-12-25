@@ -25,13 +25,12 @@ import {
   type AnnotationRecord,
 } from './core/annotated-evidence';
 import { sanitize } from './core/sanitize';
-import { checkProvider } from './providers/openrouter';
+import { verifyConnection } from './providers/verify-connection';
 import { resolveFrameAssociations } from './core/frame-associations';
 import { keyFingerprint } from './capture/timeline';
 import {
   saveProviderSettings,
   invalidateProviderVerification,
-  storeProviderVerification,
   saveMarkerTiming,
   providerConnection,
   ProviderVerificationSchema,
@@ -39,7 +38,7 @@ import {
 import { failureDetail, failureAction, OperationError } from './core/failures';
 import { sessionLocked } from './core/lock';
 import { plainProvenance } from './core/report-render';
-import { connectionCopy } from './core/session-controls';
+import { connectionCopy, microphoneLabel } from './core/session-controls';
 import { openRecordingReview } from './review/recording-review';
 import { mountMarkerIllustrations } from './ui/marker-illustration';
 import {
@@ -314,7 +313,6 @@ function updateButtons(): void {
   button('save-key').disabled = busy || !!active;
   button('save-markers').disabled = busy || !!active;
   button('allow-microphone').disabled = busy || !!active;
-  button('allow-diagnostics').disabled = busy || !!active;
   input('shift-tap-interval').disabled = busy || !!active;
   keyInput.disabled = busy || !!active;
   button('stop').disabled = !active || stopping;
@@ -565,45 +563,8 @@ async function requireIdleSettings(): Promise<void> {
     throw new Error('Stop recording before changing setup or marker timing.');
 }
 async function checkMicrophone(signal: AbortSignal): Promise<void> {
-  let stream: MediaStream | undefined;
-  let context: AudioContext | undefined;
-  try {
-    stream = await acquireMedia(
-      {
-        audio: true,
-        video: false,
-      },
-      signal,
-    );
-    context = new AudioContext();
-    await context.resume();
-    const analyser = context.createAnalyser();
-    analyser.fftSize = 1024;
-    context.createMediaStreamSource(stream).connect(analyser);
-    const data = new Float32Array(analyser.fftSize);
-    let peak = 0;
-    element('mic-status', HTMLSpanElement).textContent = 'Speak now…';
-    notice('Speak into your microphone while its level is checked.');
-    const until = performance.now() + 3500;
-    while (performance.now() < until) {
-      signal.throwIfAborted();
-      analyser.getFloatTimeDomainData(data);
-      const level = Math.sqrt(
-        data.reduce((sum, sample) => sum + sample * sample, 0) / data.length,
-      );
-      peak = Math.max(peak, level);
-      element('mic-level', HTMLMeterElement).value = Math.min(1, level * 8);
-      await new Promise((resolve) => setTimeout(resolve, 80));
-    }
-    if (peak < 0.003)
-      throw new Error(
-        'Microphone signal was too quiet. Check your input device, speak, and select Start recording again.',
-      );
-    element('mic-status', HTMLSpanElement).textContent = 'Signal detected';
-  } finally {
-    stream?.getTracks().forEach((track) => track.stop());
-    await context?.close();
-  }
+  const stream = await acquireMedia({ audio: true, video: false }, signal);
+  stream.getTracks().forEach((track) => track.stop());
 }
 function passed(index: number): void {
   const check = document.querySelectorAll('#checks li')[index];
@@ -619,20 +580,12 @@ async function readiness(): Promise<void> {
   updateButtons();
   try {
     await saveKey();
-    const testedFingerprint = await keyFingerprint(key);
-    await invalidateProviderVerification(testedFingerprint);
-    providerReady = false;
+    await invalidateProviderVerification(await keyFingerprint(key));
     await refreshProviderStatus();
     notice(
       'Verifying timestamped transcription and image analysis using bundled samples…',
     );
-    await checkProvider(key, controller.signal);
-    controller.signal.throwIfAborted();
-    if (!(await storeProviderVerification(testedFingerprint)))
-      throw new OperationError(
-        'settings-changed',
-        'The API key changed in another control page. Reopen AI connection before verifying again.',
-      );
+    await verifyConnection(key, controller.signal);
     await refreshProviderStatus();
     element('connection-settings', HTMLDetailsElement).open = false;
     notice(
@@ -658,13 +611,6 @@ async function checkRecordingSetup(signal: AbortSignal): Promise<void> {
   if (!targetTabId)
     throw new Error(
       'Select the web app with the Annotation Cast toolbar button first.',
-    );
-  if (
-    input('diagnostics').checked &&
-    !(await chrome.permissions.request({ permissions: ['debugger'] }))
-  )
-    throw new Error(
-      'Diagnostics permission was declined. Disable diagnostics or allow access.',
     );
   signal.throwIfAborted();
   notice('Checking microphone, selected tab, and local storage…');
@@ -832,7 +778,7 @@ async function refresh(): Promise<void> {
           ? state.contextStatus
           : 'unknown';
       element('capture-status', HTMLParagraphElement).textContent =
-        `Video: ${capture.success ? capture.data.recording : 'unknown'} · Microphone: ${capture.success ? capture.data.microphone : 'unknown'} · Diagnostics: ${diagnostics} · Page context: ${context}`;
+        `Video: ${capture.success ? capture.data.recording : 'unknown'} · Microphone: ${capture.success ? microphoneLabel(capture.data.microphone) : 'unknown'} · Diagnostics: ${diagnostics} · Page context: ${context}`;
     } else {
       const usable =
         selected && selected.audio.length > 0 && selected.frames.length > 0;
@@ -1236,6 +1182,7 @@ button('allow-microphone').onclick = () =>
           HTMLParagraphElement,
         ).textContent =
           'Microphone access allowed. Return to your page and reopen Annotation Cast to record.';
+        await send({ target: 'background', type: 'microphone-allowed' });
         notice(
           'Microphone access allowed. Return to the floating session panel to start recording.',
         );
@@ -1248,20 +1195,6 @@ button('allow-microphone').onclick = () =>
       explain: failed('Microphone access was not confirmed'),
       canceled: 'Microphone request canceled.',
     },
-  );
-button('allow-diagnostics').onclick = () =>
-  void run(
-    async () => {
-      await requireIdleSettings();
-      if (!(await chrome.permissions.request({ permissions: ['debugger'] })))
-        throw new Error(
-          'Diagnostics permission was declined. Keep diagnostics off or allow access.',
-        );
-      notice(
-        'Optional diagnostics permission allowed. Turn on “Record console messages and network requests” before you record.',
-      );
-    },
-    { explain: failed('Diagnostics are not available') },
   );
 button('start').onclick = () =>
   void run(
@@ -1574,6 +1507,12 @@ async function initialize(): Promise<void> {
       'A recording is already active in another tab. These controls refer to that recording. Stop remains available here.',
   };
   const fallbackMessage = controlError ? fallbackCopy[controlError] : undefined;
+  if (new URLSearchParams(location.search).get('fix') === 'microphone') {
+    element('microphone-access', HTMLDetailsElement).open = true;
+    button('allow-microphone').scrollIntoView({ block: 'center' });
+    button('allow-microphone').focus();
+    notice('Select Allow microphone, then return to your app.');
+  }
   if (fallbackMessage) notice(fallbackMessage, controlError !== 'other-tab');
   if (requestedSession)
     notice(

@@ -16,9 +16,9 @@
     "offscreen",
     "storage",
     "scripting",
-    "unlimitedStorage"
+    "unlimitedStorage",
+    "debugger"
   ],
-  "optional_permissions": ["debugger"],
   "host_permissions": ["https://openrouter.ai/*"],
   "optional_host_permissions": ["http://*/*", "https://*/*"],
   "background": {

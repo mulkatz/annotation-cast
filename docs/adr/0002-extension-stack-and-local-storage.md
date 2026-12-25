@@ -1,6 +1,6 @@
 # 0002: extension stack and local storage
 
-- Status: accepted
+- Status: accepted; optional debugger access superseded by [0020](0020-require-debugger-permission.md)
 - Date: 2026-10-17
 
 ## Context

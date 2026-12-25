@@ -30,8 +30,8 @@ implements the shop's API: `POST /api/newsletter` answers 201, every other `/api
 2. Start `npm run testbed` and open http://127.0.0.1:4173 in a 1280 px or wider window.
 3. Click the extension button on the shop tab. Save your OpenRouter key and select
    **Verify connection** if you have not done so in the last 24 hours. Turn on
-   **diagnostics** and accept the optional debugger permission when asked, so console
-   and network evidence is captured.
+   **Record console messages and network requests**, so console and network evidence is
+   captured.
 4. Start recording and follow the script below. Narrate in your own words, in any
    language; the quoted lines are suggestions. **Double Control** sets a point marker
    at the pointer, **Double Shift** then drag draws a rectangle.

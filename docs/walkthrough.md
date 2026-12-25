@@ -30,7 +30,7 @@ The launcher opens the first panel through the existing toolbar test helper;
 subsequent interaction is yours. It does not start recording or analysis.
 
 1. Read the selected target, enter a sample objective, and reveal optional context.
-   Keep diagnostics off unless specifically investigating its permission recovery.
+   Keep diagnostics off unless you are investigating them.
 2. Choose Start recording and wait for the dock. Click Continue on the sample app.
    Move the controls by dragging their handle; focus the handle and use arrow keys
    to try keyboard movement. Use browser zoom and resize the native window.

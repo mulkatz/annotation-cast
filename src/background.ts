@@ -10,6 +10,8 @@ import {
   type SessionMount,
   type SessionControlState,
   type SessionMountMessage,
+  type SetupFix,
+  SetupFixSchema,
 } from './core/session-controls';
 import type { NotesSchema } from './core/schema';
 import {
@@ -27,6 +29,7 @@ import {
   providerConnection,
   providerVerificationValid,
 } from './core/provider-readiness';
+import { verifyConnection } from './providers/verify-connection';
 import { appendFailure, failureDetail, OperationError } from './core/failures';
 import {
   keyFingerprint,
@@ -62,8 +65,7 @@ const requests = new Map<
 let diagnosticCount = 0;
 let markerStates = Promise.resolve();
 async function detachDiagnostics(tabId: number): Promise<void> {
-  if (chrome.debugger)
-    await chrome.debugger.detach({ tabId }).catch(() => undefined);
+  await chrome.debugger.detach({ tabId }).catch(() => undefined);
 }
 
 async function active(): Promise<Active | undefined> {
@@ -155,6 +157,7 @@ async function refreshRecordingBadge(tabId: number): Promise<void> {
     context !== 'available' ||
     !state.success ||
     state.data.microphone === 'muted' ||
+    state.data.microphone === 'silent' ||
     state.data.recording === 'muted';
   await chrome.action
     .setBadgeText({ text: warning ? '!' : 'REC', tabId })
@@ -202,12 +205,29 @@ async function ensureOffscreen(): Promise<void> {
         'Record the selected tab and microphone across page navigation.',
     });
 }
+/** A failed setup step that the panel can resolve with one button. */
+class SetupError extends Error {
+  constructor(
+    message: string,
+    readonly fix: SetupFix | undefined,
+  ) {
+    super(message);
+  }
+}
 async function sendOffscreen(message: Message): Promise<void> {
   const result: unknown = await chrome.runtime.sendMessage(message);
   const reply = z
-    .object({ ok: z.boolean(), error: z.string().optional() })
+    .object({
+      ok: z.boolean(),
+      error: z.string().optional(),
+      fix: SetupFixSchema.optional(),
+    })
     .parse(result);
-  if (!reply.ok) throw new Error(reply.error ?? 'Recording operation failed.');
+  if (!reply.ok)
+    throw new SetupError(
+      reply.error ?? 'Recording operation failed.',
+      reply.fix,
+    );
 }
 async function start(
   notes: z.infer<typeof NotesSchema>,
@@ -257,13 +277,6 @@ async function start(
     if (!settings.key || !readinessValid(readiness, tabId, fingerprint))
       throw new Error(
         'Recording setup needs a fresh local check. Select Start recording to check microphone, tab access, and storage.',
-      );
-    if (
-      diagnostics &&
-      !(await chrome.permissions.contains({ permissions: ['debugger'] }))
-    )
-      throw new Error(
-        'Diagnostics permission is unavailable. Enable it explicitly or disable diagnostics.',
       );
     await chrome.storage.session.remove('readiness');
     await ensureOffscreen();
@@ -341,9 +354,7 @@ async function start(
         await chrome.storage.session.set({ diagnosticsStatus: 'attached' });
         diagnosticCount = 0;
       } catch {
-        throw new Error(
-          'Diagnostics could not attach. Close DevTools or disable diagnostics, then select Start recording again.',
-        );
+        throw new SetupError(DIAGNOSTICS_BLOCKED, 'diagnostics');
       }
     }
     assertNotCanceled();
@@ -502,6 +513,58 @@ async function assertCurrentMount(bound: {
     );
   return current;
 }
+const DIAGNOSTICS_BLOCKED =
+  'Console and network recording could not attach to this tab. Close DevTools or other debugging tools for it, or record without diagnostics.';
+/** Below the 30 seconds after which Chrome ends a worker that waits for a response. */
+const VERIFICATION_LIMIT_MS = 25_000;
+let verification: { tabId: number; controller: AbortController } | undefined;
+function cancelVerification(tabId?: number): void {
+  if (tabId === undefined || verification?.tabId === tabId)
+    verification?.controller.abort();
+}
+function clearFailure(mount: SessionMount): void {
+  mount.error = '';
+  delete mount.fix;
+  delete mount.startFailed;
+}
+async function verifyFromPanel(current: SessionMount): Promise<void> {
+  // Checked and claimed without a pause in between: every check costs money.
+  const recording = await active();
+  if (verification || sessionSetup || starting || recording)
+    throw new Error('Another operation is active. Wait for it to finish.');
+  const run = { tabId: current.tabId, controller: new AbortController() };
+  verification = run;
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    run.controller.abort();
+  }, VERIFICATION_LIMIT_MS);
+  try {
+    await editPanel(async (latest) => {
+      if (latest?.token !== current.token)
+        throw new Error('Reopen Annotation Cast from the toolbar.');
+      clearFailure(latest);
+      await chrome.storage.session.set({ sessionPanel: latest });
+    });
+    const settings = SettingsSchema.safeParse(
+      (await chrome.storage.local.get('settings')).settings,
+    );
+    if (!settings.success || !settings.data.key)
+      throw new Error('Save your OpenRouter key in Settings first.');
+    await verifyConnection(settings.data.key, run.controller.signal);
+  } catch (error) {
+    if (timedOut)
+      throw new Error(
+        'The check took too long. Try again, or run it in Settings, where it can take longer.',
+        { cause: error },
+      );
+    // The user's own cancel is not a failure.
+    if (!run.controller.signal.aborted) throw error;
+  } finally {
+    clearTimeout(timer);
+    if (verification === run) verification = undefined;
+  }
+}
 async function safePanelError(error: unknown): Promise<string> {
   const stored = SettingsSchema.safeParse(
     (await chrome.storage.local.get('settings')).settings,
@@ -546,8 +609,10 @@ async function openWorkspace(
   current: { tabId?: number | undefined; sessionId?: string | undefined },
   view: 'record' | 'settings' | 'sessions',
   reason?: string,
+  fix?: SetupFix,
 ): Promise<void> {
   const params = new URLSearchParams();
+  if (fix) params.set('fix', fix);
   if (current.tabId) params.set('tab', String(current.tabId));
   if (current.sessionId) params.set('session', current.sessionId);
   if (reason) params.set('controlError', reason);
@@ -621,7 +686,10 @@ async function mountPanel(tabId: number, focus: boolean): Promise<void> {
         : 'panel'
       : (same?.presentation ?? (recording ? 'dock' : 'panel')),
     position: same?.position ?? null,
-    error: same?.error ?? '',
+    // Working controls resolve every stored error except a failed start.
+    error: same?.startFailed ? same.error : '',
+    ...(same?.startFailed ? { startFailed: true } : {}),
+    ...(same?.startFailed && same.fix ? { fix: same.fix } : {}),
     ...(recording?.tabId === tabId
       ? { sessionId: recording.id }
       : same?.sessionId
@@ -730,15 +798,19 @@ async function sessionState(
     phase:
       sessionSetup?.tabId === current.tabId
         ? sessionSetup.phase
-        : ownRecording
-          ? 'recording'
-          : current.sessionId
-            ? 'stopped'
-            : 'ready',
+        : verification?.tabId === current.tabId
+          ? 'verifying'
+          : ownRecording
+            ? 'recording'
+            : current.sessionId
+              ? 'stopped'
+              : 'ready',
     error: sanitize(current.error || retained?.error || '', [key]).value.slice(
       0,
       1800,
     ),
+    ...(current.error && current.fix ? { fix: current.fix } : {}),
+    ...(current.error && current.startFailed ? { startFailed: true } : {}),
     ...(current.sessionId ? { sessionId: current.sessionId } : {}),
     presentation: current.presentation,
     position: current.position,
@@ -789,7 +861,7 @@ async function startFromPanel(
   command: Extract<SessionCommand['command'], { kind: 'start' }>,
 ): Promise<void> {
   const existing = await active();
-  if (sessionSetup || starting || existing)
+  if (sessionSetup || verification || starting || existing)
     throw new Error('A recording operation is already active.');
   if (!current.documentId)
     throw new Error('Reopen Annotation Cast from the toolbar.');
@@ -815,7 +887,7 @@ async function startFromPanel(
         throw new Error('Reopen Annotation Cast from the toolbar.');
       latest.notes = command.notes;
       latest.diagnostics = command.diagnostics;
-      latest.error = '';
+      clearFailure(latest);
       await chrome.storage.session.set({ sessionPanel: latest });
     });
     await chrome.storage.session.remove('readiness');
@@ -833,14 +905,7 @@ async function startFromPanel(
       )
     )
       throw new Error(
-        'Open Settings and verify your AI connection before recording. Connection checks require your explicit consent.',
-      );
-    if (
-      command.diagnostics &&
-      !(await chrome.permissions.contains({ permissions: ['debugger'] }))
-    )
-      throw new Error(
-        'Optional diagnostics permission is unavailable. Open Settings to allow diagnostics, or turn diagnostics off for this session.',
+        'First verify your AI connection. Connection checks require your explicit consent.',
       );
     await ensureOffscreen();
     await assertSetup();
@@ -861,12 +926,14 @@ async function startFromPanel(
         'The selected page changed during setup. Reopen Annotation Cast and try again.',
       );
     if (command.diagnostics) {
-      await chrome.debugger.attach({ tabId: current.tabId }, '1.3');
       try {
+        await chrome.debugger.attach({ tabId: current.tabId }, '1.3');
         await chrome.debugger.sendCommand(
           { tabId: current.tabId },
           'Runtime.enable',
         );
+      } catch {
+        throw new SetupError(DIAGNOSTICS_BLOCKED, 'diagnostics');
       } finally {
         await detachDiagnostics(current.tabId);
       }
@@ -891,7 +958,7 @@ async function startFromPanel(
       if (!latest || latest.tabId !== current.tabId) return undefined;
       latest.sessionId = recording.id;
       latest.presentation = 'dock';
-      latest.error = '';
+      clearFailure(latest);
       await chrome.storage.session.set({ sessionPanel: latest });
       return latest;
     });
@@ -901,6 +968,9 @@ async function startFromPanel(
     await editPanel(async (latest) => {
       if (latest?.tabId !== current.tabId) return;
       latest.error = message;
+      latest.startFailed = true;
+      if (error instanceof SetupError && error.fix) latest.fix = error.fix;
+      else delete latest.fix;
       latest.presentation = 'panel';
       await chrome.storage.session.set({ sessionPanel: latest });
       await chrome.tabs
@@ -939,7 +1009,7 @@ async function handleSession(
         if (latest?.token !== current.token)
           throw new Error('Reopen Annotation Cast from the toolbar.');
         delete latest.sessionId;
-        latest.error = '';
+        clearFailure(latest);
         latest.presentation = 'panel';
         await chrome.storage.session.set({ sessionPanel: latest });
         return latest;
@@ -965,6 +1035,7 @@ async function handleSession(
       break;
     case 'cancel':
       if (sessionSetup?.tabId === current.tabId) await cancelSessionSetup();
+      cancelVerification(current.tabId);
       break;
     case 'stop': {
       const recording = await active();
@@ -1058,6 +1129,12 @@ async function handleSession(
     case 'settings':
       await openWorkspace(current, 'settings');
       break;
+    case 'verify':
+      await verifyFromPanel(current);
+      break;
+    case 'microphone':
+      await openWorkspace(current, 'settings', undefined, 'microphone');
+      break;
     case 'workspace':
       await openWorkspace(current, 'record');
       break;
@@ -1074,6 +1151,7 @@ async function handleSession(
 chrome.action.onClicked.addListener((tab) => {
   void (async () => {
     await recovery();
+    cancelVerification();
     await cancelSessionSetup();
     const recording = await active();
     if (recording && tab.id !== recording.tabId) {
@@ -1286,7 +1364,7 @@ chrome.runtime.onMessage.addListener((raw: unknown, sender, reply) => {
         else if (message.recording === 'muted')
           await captureNotice(recording.tabId, 'video-muted', 'warning');
         else if (
-          message.microphone === 'recording' &&
+          message.microphone !== 'stopped' &&
           message.recording === 'recording'
         ) {
           await chrome.tabs
@@ -1295,29 +1373,12 @@ chrome.runtime.onMessage.addListener((raw: unknown, sender, reply) => {
               type: 'clear-media-notice',
             })
             .catch(() => undefined);
-          if (
-            (await chrome.storage.session.get('contextStatus'))
-              .contextStatus === 'available'
-          ) {
-            await chrome.action
-              .setBadgeText({ text: 'REC', tabId: recording.tabId })
-              .catch(() => undefined);
-            await chrome.action
-              .setBadgeBackgroundColor({
-                color: '#b42318',
-                tabId: recording.tabId,
-              })
-              .catch(() => undefined);
-          }
+          await refreshRecordingBadge(recording.tabId);
         }
         break;
       }
       case 'check-diagnostics': {
         if (await active()) throw new Error('A recording is already active.');
-        if (!(await chrome.permissions.contains({ permissions: ['debugger'] })))
-          throw new Error(
-            'Enable optional debugger permission or disable diagnostics.',
-          );
         const tabId = await selectedTab();
         await chrome.debugger.attach({ tabId }, '1.3');
         try {
@@ -1332,6 +1393,13 @@ chrome.runtime.onMessage.addListener((raw: unknown, sender, reply) => {
         }
         break;
       }
+      case 'microphone-allowed':
+        await editPanel(async (latest) => {
+          if (latest?.fix !== 'microphone') return;
+          clearFailure(latest);
+          await chrome.storage.session.set({ sessionPanel: latest });
+        });
+        break;
       case 'grant-context':
         await initialize((await active())?.tabId ?? (await selectedTab()));
         break;
@@ -1367,7 +1435,8 @@ chrome.tabs.onUpdated.addListener((tabId, change, tab) => {
           title: (tab.title ?? '').slice(0, 300),
         });
     })();
-  if (change.status === 'loading')
+  if (change.status === 'loading') {
+    cancelVerification(tabId);
     void (async () => {
       if ((await active())?.tabId === tabId)
         await chrome.storage.session.set({ contextStatus: 'pending' });
@@ -1381,6 +1450,7 @@ chrome.tabs.onUpdated.addListener((tabId, change, tab) => {
       });
       if (sessionSetup?.tabId === tabId) await cancelSessionSetup();
     })().catch(() => undefined);
+  }
   if (change.status === 'complete')
     void (async () => {
       await initialize(tabId);
@@ -1388,6 +1458,7 @@ chrome.tabs.onUpdated.addListener((tabId, change, tab) => {
     })().catch(async () => {
       await editPanel(async (current) => {
         if (current?.tabId !== tabId) return;
+        clearFailure(current);
         current.error =
           'Floating controls are unavailable on this page. Use the Annotation Cast toolbar to restore access or stop recording.';
         await chrome.storage.session.set({ sessionPanel: current });
@@ -1395,6 +1466,7 @@ chrome.tabs.onUpdated.addListener((tabId, change, tab) => {
     });
 });
 chrome.tabs.onRemoved.addListener((tabId) => {
+  cancelVerification(tabId);
   void (async () => {
     if (sessionSetup?.tabId === tabId) await cancelSessionSetup();
     if ((await active())?.tabId === tabId) await stop();
@@ -1570,15 +1642,8 @@ function debuggerEvent(
     }
   })();
 }
-let diagnosticsListenersInstalled = false;
-function registerDiagnosticsListeners(): void {
-  if (diagnosticsListenersInstalled || !chrome.debugger) return;
-  chrome.debugger.onDetach.addListener(debuggerDetached);
-  chrome.debugger.onEvent.addListener(debuggerEvent);
-  diagnosticsListenersInstalled = true;
-}
-registerDiagnosticsListeners();
-chrome.permissions.onAdded.addListener(registerDiagnosticsListeners);
+chrome.debugger.onDetach.addListener(debuggerDetached);
+chrome.debugger.onEvent.addListener(debuggerEvent);
 // Registering the event wakes the worker on browser startup. All reconciliation
 // runs once through the same boot promise, including extension reloads.
 chrome.runtime.onStartup.addListener(() => {

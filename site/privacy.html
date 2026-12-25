@@ -43,7 +43,7 @@
           <p class="eyebrow">Privacy policy</p>
           <h1 id="policy-title">Annotation Cast privacy policy</h1>
           <p>
-            Effective date: <time datetime="2026-12-23">December 23, 2026</time>
+            Effective date: <time datetime="2026-12-25">December 25, 2026</time>
           </p>
           <p>
             This policy covers the Annotation Cast Chrome extension. Annotation
@@ -60,7 +60,7 @@
           </p>
           <p>
             Before a recording starts, the extension also opens the microphone
-            for a short level check of a few seconds. That check audio is not
+            briefly to check that access works. Nothing from that check is
             stored or sent.
           </p>
           <ul>
@@ -91,14 +91,14 @@
               within the tab, page URLs and page titles.
             </li>
             <li>
-              <strong>Optional diagnostics</strong>, only if you enable them and
-              grant the optional <code>debugger</code> permission: console
-              messages (level and text), JavaScript errors with stack locations,
-              and network request URL, method, status, timing and error text.
-              Request URLs can contain query parameters; their values are
-              replaced before transfer (see below). Request and response bodies,
-              cookies and headers, including authentication headers, are not
-              collected.
+              <strong>Optional diagnostics</strong>, only if you turn them on
+              for a recording (they use Chrome's
+              <code>debugger</code> permission): console messages (level and
+              text), JavaScript errors with stack locations, and network request
+              URL, method, status, timing and error text. Request URLs can
+              contain query parameters; their values are replaced before
+              transfer (see below). Request and response bodies, cookies and
+              headers, including authentication headers, are not collected.
             </li>
             <li>
               <strong>Session notes</strong> you type yourself (project, test
@@ -187,10 +187,11 @@
             and the routed providers are responsible under their terms.
           </p>
           <p>
-            When you select <strong>Verify connection</strong>, the extension
-            sends bundled synthetic sample audio and a sample image to
-            OpenRouter to check your key and the models. These checks contain no
-            data from your recordings.
+            When you select <strong>Verify connection</strong> or
+            <strong>Check connection</strong>, the extension sends bundled
+            synthetic sample audio and a sample image to OpenRouter to check
+            your key and the models. These checks contain no data from your
+            recordings.
           </p>
 
           <h2>What the extension does not do</h2>
@@ -251,8 +252,8 @@
               key. ZIP files you downloaded remain on your disk.
             </li>
             <li>
-              Optional permissions (debugger, site access) can be revoked in
-              Chrome's extension settings.
+              Diagnostics are off unless you turn them on. Optional site access
+              can be revoked in Chrome's extension settings.
             </li>
           </ul>
           <p>

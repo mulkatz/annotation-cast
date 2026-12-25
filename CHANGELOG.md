@@ -29,6 +29,13 @@ First public preview, prepared as version 0.1.0.
 - The Home key returns the recording dock to its default place without losing keyboard focus.
 - Console messages that contain `\|` no longer break the diagnostics table in `report.md`.
 - Keyboard order matches the visible order in narrow windows.
+- Console and network diagnostics can be turned on. Chrome refused the permission before,
+  so it is now part of the installation.
+- A saved key is checked in the panel, without leaving the tested page.
+- A recording that cannot start says why directly above the button, with a one-click fix
+  for a blocked microphone or blocked diagnostics.
+- A recording starts without a spoken microphone check. If nothing is heard in the first ten
+  seconds, the dock says so while the recording continues.
 - An earlier setup error no longer appears above a later, successful recording.
 - A failed or canceled connection check gives advice for the connection, not the microphone.
 - A recording without recognized speech is no longer described as having nothing to report.

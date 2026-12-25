@@ -14,7 +14,11 @@ import {
 } from './core/store';
 import { sessionTime } from './capture/timeline';
 import { acquireMedia } from './core/media';
-import { checkLocalRecording } from './capture/local-preflight';
+import {
+  checkLocalRecording,
+  microphoneBlocked,
+} from './capture/local-preflight';
+import { watchForVoice } from './capture/voice-monitor';
 import { OperationError, appendFailure, failureDetail } from './core/failures';
 
 interface Capture {
@@ -29,6 +33,8 @@ interface Capture {
   frames: ReturnType<typeof setInterval>;
   segmentTimer: ReturnType<typeof setInterval>;
   video: HTMLVideoElement;
+  silent: boolean;
+  stopVoiceMonitor: () => void;
   frameBusy: boolean;
   frameWork: Promise<void>;
   markerWork: Promise<void>;
@@ -424,6 +430,8 @@ async function begin(sessionId: string, streamId: string): Promise<void> {
       microphone,
       recorder,
       video,
+      silent: false,
+      stopVoiceMonitor: () => undefined,
       audioRecorders: new Set(),
       pendingAudio: new Set(),
       writes: Promise.resolve(),
@@ -487,7 +495,9 @@ async function begin(sessionId: string, streamId: string): Promise<void> {
             .getAudioTracks()
             .some((track) => track.muted)
             ? 'muted'
-            : 'recording',
+            : current.silent
+              ? 'silent'
+              : 'recording',
           recording: current.tab.getVideoTracks().some((track) => track.muted)
             ? 'muted'
             : 'recording',
@@ -551,6 +561,11 @@ async function begin(sessionId: string, streamId: string): Promise<void> {
     current.frameWork = saveFrame(current, true);
     await current.frameWork;
     if (current.stopping) throw new Error('Recording setup was canceled.');
+    current.stopVoiceMonitor = watchForVoice(microphone, (silent) => {
+      if (current.stopping) return;
+      current.silent = silent;
+      updateTrackStatus();
+    });
   } catch (error) {
     const failure = safeCaptureFailure(
       starting.canceled ? new DOMException('Canceled.', 'AbortError') : error,
@@ -600,6 +615,7 @@ function finish(): Promise<void> {
     .catch(() => undefined);
   clearTimeout(current.timer);
   clearInterval(current.frames);
+  current.stopVoiceMonitor();
   clearInterval(current.segmentTimer);
   finishing = (async () => {
     let mediaStopTime = sessionTime(current.session.startedAt);
@@ -730,6 +746,9 @@ chrome.runtime.onMessage.addListener((raw: unknown, sender, reply) => {
     (error: unknown) =>
       reply({
         ok: false,
+        ...(message.type === 'check-local' && microphoneBlocked(error)
+          ? { fix: 'microphone' }
+          : {}),
         error:
           message.type === 'check-local' && error instanceof Error
             ? error.message.slice(0, 1800)

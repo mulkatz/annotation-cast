@@ -70,3 +70,24 @@ chose is kept for panel and dock; otherwise none is stored. A drag that starts
 before the rectangle overlay accepts input is taken over instead of reaching the
 page, where it selected text and lost the marker. The frame shows nothing until its
 first state arrives, so a reloaded dock never flashes the setup panel.
+
+## Amendment — 2026-12-25: connection check and setup failures in the panel
+
+A saved key can be checked from the panel through the authenticated `verify`
+command. The background reads the key, runs the existing probe and returns only
+state or a sanitized error, so credentials still never reach the frame. The check
+starts only on that explicit button, below a notice about its cost, is limited to 25
+seconds because Chrome ends a worker waiting longer for a response, and can be
+canceled. Entering or changing a key stays in Settings. A page that tricks the user
+into clicking the embedded frame could cause one small paid check; Start carries a
+comparable risk. Setup failures appear beside the primary button and name a fix for a
+blocked microphone or blocked diagnostics.
+
+## Amendment — 2026-12-25: silence no longer blocks a start
+
+The setup check required an audible signal before the recording began, although nobody
+speaks before it visibly runs. This replaces the signal check here and in
+[ADR 0010](0010-reusable-provider-verification.md): setup only confirms microphone
+access. During the recording a local level monitor warns in the dock and the toolbar
+badge when nothing was heard for the first ten seconds, and ends with the first voice.
+A silent recording therefore can exist; it is never stopped or discarded for that.

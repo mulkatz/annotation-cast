@@ -1,6 +1,6 @@
 # 0010: reusable provider verification and automatic local recording checks
 
-- Status: accepted
+- Status: accepted; microphone signal check superseded by the amendment in [0014](0014-isolated-floating-session-controller.md)
 - Date: 2026-10-18
 - Partially supersedes: [0003](0003-provider-and-sanitization.md), [0004](0004-capture-lifecycle.md)
 

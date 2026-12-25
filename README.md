@@ -100,14 +100,14 @@ The [user guide](docs/user-guide.md) covers permissions, recovery and every opti
   are not checked or anonymized**, so record pages without private data.
 - **Your key** stays in extension storage. It is never shown to the tested page or exported.
 
-| Permission                                        | Why it is needed                                                 |
-| ------------------------------------------------- | ---------------------------------------------------------------- |
-| `activeTab`, `scripting`                          | Show the controls on the tab you choose and record marks there   |
-| `tabCapture`, `offscreen`                         | Record that tab's video and your microphone                      |
-| `storage`, `unlimitedStorage`                     | Keep settings and recordings on your device                      |
-| `https://openrouter.ai/*`                         | Send the requests you start; it is the only server involved      |
-| `debugger` (optional)                             | Include console messages and network metadata, if you turn it on |
-| Access to further sites (optional, one at a time) | Keep marks working after the tab moves to another origin         |
+| Permission                                        | Why it is needed                                                                                                                                         |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `activeTab`, `scripting`                          | Show the controls on the tab you choose and record marks there                                                                                           |
+| `tabCapture`, `offscreen`                         | Record that tab's video and your microphone                                                                                                              |
+| `storage`, `unlimitedStorage`                     | Keep settings and recordings on your device                                                                                                              |
+| `https://openrouter.ai/*`                         | Send the requests you start; it is the only server involved                                                                                              |
+| `debugger`                                        | Include console messages and network metadata, only in recordings where you turn it on. Chrome cannot grant it later, so it is requested at installation |
+| Access to further sites (optional, one at a time) | Keep marks working after the tab moves to another origin                                                                                                 |
 
 Details: [privacy policy](https://annotation-cast.mulkatz.dev/privacy) ·
 [security policy](SECURITY.md) · [permission reasons with code references](docs/chrome-web-store.md#permission-justifications)
