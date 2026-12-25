@@ -274,7 +274,9 @@ try {
       } catch (error) {
         if (error instanceof DOMException && error.name === 'NotFoundError')
           return 0;
-        throw new Error('Cannot inspect the synthetic recording byte count.');
+        throw new Error('Cannot inspect the synthetic recording byte count.', {
+          cause: error,
+        });
       }
     }, path);
   currentStage = 'immediate-stop';

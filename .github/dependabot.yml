@@ -5,8 +5,15 @@ updates:
     schedule:
       interval: monthly
     groups:
+      # eslint and @eslint/js only install together on the same major version.
+      eslint:
+        patterns: [eslint, '@eslint/js']
       minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # The types follow the minimum supported Node.js version in package.json.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
     commit-message:
       prefix: chore
       include: scope

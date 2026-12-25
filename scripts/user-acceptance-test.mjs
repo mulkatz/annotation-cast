@@ -219,7 +219,9 @@ async function main() {
     process.loadEnvFile('.env');
   } catch (error) {
     if (error?.code !== 'ENOENT')
-      throw new Error('The project .env file could not be loaded.');
+      throw new Error('The project .env file could not be loaded.', {
+        cause: error,
+      });
   }
   key = process.env.OPENROUTER_API_KEY?.trim() ?? '';
   if (!key)
