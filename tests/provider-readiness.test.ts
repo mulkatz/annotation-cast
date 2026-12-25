@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { keyFingerprint } from '../src/capture/timeline';
 import {
+  providerConnection,
   providerVerification,
   providerVerificationValid,
   PROVIDER_CHECK_MAX_AGE,
@@ -109,4 +110,20 @@ it('does not revoke or replace a newer key verification after an older in-flight
     shiftTapIntervalMs: 180,
   });
   expect(state.providerVerification).toBeUndefined();
+});
+
+it('tells a missing key, an unverified key and an expired check apart', async () => {
+  const fingerprint = await keyFingerprint('synthetic-key');
+  const receipt = providerVerification(fingerprint);
+  const at = receipt.checkedAt;
+  expect(providerConnection(undefined, undefined, at)).toBe('missing');
+  expect(providerConnection(undefined, fingerprint, at)).toBe('unverified');
+  expect(providerConnection(receipt, fingerprint, at)).toBe('ready');
+  expect(
+    providerConnection(receipt, fingerprint, at + 24 * 60 * 60 * 1000),
+  ).toBe('expired');
+  const other = await keyFingerprint('synthetic-other-key');
+  expect(providerConnection(receipt, other, at + 24 * 60 * 60 * 1000)).toBe(
+    'unverified',
+  );
 });

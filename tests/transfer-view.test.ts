@@ -280,6 +280,19 @@ describe('decision copy', () => {
     expect(decisionCopy('empty').title).toBe('No findings generated');
   });
 
+  test('does not present missing speech as an app without problems', () => {
+    const silent = decisionCopy('silent');
+    expect(silent.title).toBe('No speech was recognized');
+    expect(silent.text).toMatch(/microphone/i);
+    expect(silent.text).not.toMatch(/nothing to report/i);
+  });
+
+  test('tells an interrupted analysis from one running in another tab', () => {
+    expect(decisionCopy('interrupted').title).toBe('Analysis was interrupted');
+    expect(decisionCopy('interrupted').text).toMatch(/saved/i);
+    expect(decisionCopy('elsewhere').title).toMatch(/another tab/i);
+  });
+
   test('speaks of a finished transfer in the past tense', () => {
     expect(overview(recorded()).sentTitle).toBe('What will be sent');
     const done = overview(recorded({ status: 'complete' }));

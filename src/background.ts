@@ -23,7 +23,10 @@ import {
 } from './core/schema';
 import { getSession, saveSession, addEvent } from './core/store';
 import { createRecoveryGate } from './capture/recovery';
-import { providerVerificationValid } from './core/provider-readiness';
+import {
+  providerConnection,
+  providerVerificationValid,
+} from './core/provider-readiness';
 import { appendFailure, failureDetail, OperationError } from './core/failures';
 import {
   keyFingerprint,
@@ -339,7 +342,7 @@ async function start(
         diagnosticCount = 0;
       } catch {
         throw new Error(
-          'Diagnostics could not attach. Close DevTools or disable diagnostics, then run readiness again.',
+          'Diagnostics could not attach. Close DevTools or disable diagnostics, then select Start recording again.',
         );
       }
     }
@@ -661,12 +664,10 @@ async function sessionState(
   ]);
   const settings = SettingsSchema.safeParse(stored.settings);
   const key = settings.success ? settings.data.key : '';
-  const ready =
-    !!key &&
-    providerVerificationValid(
-      stored.providerVerification,
-      await keyFingerprint(key),
-    );
+  const connection = providerConnection(
+    stored.providerVerification,
+    key ? await keyFingerprint(key) : undefined,
+  );
   const recording = await active();
   const ownRecording =
     recording?.tabId === current.tabId
@@ -715,7 +716,8 @@ async function sessionState(
     ).value.slice(0, 700),
     notes: current.notes,
     diagnostics: current.diagnostics,
-    providerReady: ready,
+    providerReady: connection === 'ready',
+    connection,
     ...(ownRecording
       ? {
           recording: {

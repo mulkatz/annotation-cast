@@ -183,12 +183,8 @@ try {
       );
     } catch {
       const diagnostics = await app.evaluate(async () => {
-        const { settings, providerVerification, lastOperationFailure } =
-          await chrome.storage.local.get([
-            'settings',
-            'providerVerification',
-            'lastOperationFailure',
-          ]);
+        const { settings, providerVerification } =
+          await chrome.storage.local.get(['settings', 'providerVerification']);
         const { selectedTabId, activeSession } =
           await chrome.storage.session.get(['selectedTabId', 'activeSession']);
         const digest = await crypto.subtle.digest(
@@ -227,16 +223,17 @@ try {
               'AI connection verified',
               'Key saved',
               'Recording stopped',
-              'Recording setup did not complete',
             ].find((prefix) =>
               document.querySelector('#notice').textContent.startsWith(prefix),
             ) ?? 'other',
+          // Only the fixed headline; the rest of the message stays private.
+          errorHeadline: document.querySelector('#operation-error').hidden
+            ? null
+            : document
+                .querySelector('#operation-error')
+                .textContent.split('. ')[0],
           saveKeyDisabled: document.querySelector('#save-key').disabled,
           cancelEnabled: !document.querySelector('#cancel').disabled,
-          failureCode:
-            typeof lastOperationFailure?.code === 'string'
-              ? lastOperationFailure.code
-              : null,
         };
       });
       throw new Error(
@@ -372,6 +369,11 @@ try {
   assert.equal(await app.locator('#cancel').isEnabled(), true);
   await app.locator('#cancel').click();
   await waitForStart();
+  assert.match(
+    await app.locator('#notice').innerText(),
+    /^Recording setup canceled/,
+  );
+  assert.equal(await app.locator('#operation-error').isVisible(), false);
   assert.equal(await app.locator('#start').isDisabled(), false);
   assert.equal(
     await app.evaluate(

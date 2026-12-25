@@ -37,7 +37,8 @@ Node.js 22.12+ and Chrome/Chromium 120+ are required.
    session's transfer review opens in the trusted workspace. No analysis starts
    automatically. Review the three chapters (your session, what will be sent,
    where it goes), check **I understand what will be sent to OpenRouter.**,
-   choose **Start analysis**, then **Download ZIP**. The confirmation covers one
+   choose **Start analysis**, then **Download ZIP**. After the download, the workspace
+   shows a prompt for your coding agent that you can copy. The confirmation covers one
    start: it clears when the overview, session or key changes and after each
    start, and is never saved. Keep the workspace open during analysis/export;
    completed checkpoints remain available if you must reopen and retry. A finished
@@ -192,11 +193,14 @@ corrections. Findings belong to the batch of their supporting source statement;
 their visual timestamps may describe an earlier moment. More distant corrections
 do not automatically revise earlier findings and require manual review. A missing
 statement or ambiguous association must not be interpreted as complete coverage.
+Findings need narration: markers alone do not create any. If no speech was recognized, the
+session says so instead of reporting that nothing was found.
 
 Transient provider failures retry at most twice; authentication/schema errors and
 long rate-limit waits fail explicitly. Retry resumes saved transcription and
 analysis checkpoints. Closing the control page cancels its in-flight processing;
-reopen and retry to continue. Separate control pages cannot process/delete/export
+reopen and retry to continue. The session then says that its analysis was interrupted, and
+the step that was running is sent again. Separate control pages cannot process/delete/export
 the same session simultaneously. After a browser crash, completed audio segments,
 flushed video, and saved frames are retained best effort and interruptions marked.
 An unfinished segment may be lost and a recovered recording may not be playable.

@@ -46,7 +46,7 @@ export function sessionTitle(project: string, url: string): string {
 /** Images per analysis batch; see selectFrames in core/pipeline.ts. */
 const FRAMES_PER_BATCH = 12;
 
-function clock(milliseconds: number): string {
+export function clock(milliseconds: number): string {
   const seconds = Math.max(0, Math.floor(milliseconds / 1000));
   return `${Math.floor(seconds / 60)
     .toString()
@@ -165,7 +165,14 @@ export function transferView(
   };
 }
 
-export type DecisionStep = 'review' | 'analyzing' | 'complete' | 'empty';
+export type DecisionStep =
+  | 'review'
+  | 'interrupted'
+  | 'analyzing'
+  | 'elsewhere'
+  | 'complete'
+  | 'empty'
+  | 'silent';
 /** What the decision rail says at each step, so it never asks for a past decision. */
 export function decisionCopy(step: DecisionStep): {
   eyebrow: string;
@@ -177,6 +184,24 @@ export function decisionCopy(step: DecisionStep): {
       eyebrow: 'In progress',
       title: 'Analyzing your session',
       text: 'Keep this workspace open. Completed steps are saved for retry.',
+    };
+  if (step === 'elsewhere')
+    return {
+      eyebrow: 'In progress',
+      title: 'Analysis is running in another tab',
+      text: 'Keep that workspace open. The results appear here when it finishes.',
+    };
+  if (step === 'interrupted')
+    return {
+      eyebrow: 'Your call',
+      title: 'Analysis was interrupted',
+      text: 'The workspace closed before it finished. Completed steps are saved; the step that was running starts again. Confirm the remaining transfer to continue.',
+    };
+  if (step === 'silent')
+    return {
+      eyebrow: 'Your report',
+      title: 'No speech was recognized',
+      text: 'Findings come from what you say; markers alone do not create any. Review the recording to hear whether your microphone was picked up, then record again.',
     };
   if (step === 'empty')
     return {

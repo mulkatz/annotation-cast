@@ -282,7 +282,7 @@ try {
   await app.locator('#analyze').click();
   await app
     .getByRole('heading', {
-      name: 'issue-1 · The blue button is missing',
+      name: '#1 The blue button is missing',
       exact: true,
     })
     .waitFor();

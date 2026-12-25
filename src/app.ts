@@ -6,7 +6,6 @@ import {
   send,
   type Session,
   type SessionEvent,
-  FailureSchema,
   type Failure,
 } from './core/schema';
 import {
@@ -34,22 +33,32 @@ import {
   invalidateProviderVerification,
   storeProviderVerification,
   saveMarkerTiming,
-  providerVerificationValid,
+  providerConnection,
   ProviderVerificationSchema,
 } from './core/provider-readiness';
 import { failureDetail, failureAction, OperationError } from './core/failures';
+import { sessionLocked } from './core/lock';
+import { plainProvenance } from './core/report-render';
+import { connectionCopy } from './core/session-controls';
 import { openRecordingReview } from './review/recording-review';
 import { mountMarkerIllustrations } from './ui/marker-illustration';
 import {
   TransferConsent,
   analysisBlocker,
+  clock,
   decisionCopy,
   renderTransferMessage,
   renderTransferView,
-  sessionTitle,
   transferView,
   type DecisionStep,
 } from './review/transfer-view';
+import {
+  AGENT_PROMPT,
+  connectionFailure,
+  evidenceLabel,
+  exportFileName,
+  sessionLabel,
+} from './review/session-copy';
 
 function element<T extends HTMLElement>(
   id: string,
@@ -66,6 +75,7 @@ const keyInput = input('key');
 mountMarkerIllustrations(document);
 element('model-transcription', HTMLElement).textContent = MODELS.transcription;
 element('model-analysis', HTMLElement).textContent = MODELS.analysis;
+element('agent-prompt', HTMLElement).textContent = AGENT_PROMPT;
 const sessionsSelect = element('sessions', HTMLSelectElement);
 let requestedSession =
   new URLSearchParams(location.search).get('session') || undefined;
@@ -84,6 +94,7 @@ function selectView(): void {
     history.replaceState(history.state, '', `#${currentView}`);
     return;
   }
+  if (currentView && currentView !== view) clearErrors();
   document.body.dataset.currentView = view;
   for (const panel of document.querySelectorAll<HTMLElement>('[data-panel]'))
     panel.hidden = panel.dataset.panel !== view;
@@ -126,12 +137,18 @@ let selected: Session | undefined;
 let active: Session | undefined;
 let targetTabId: number | undefined;
 let providerReady = false;
+// Session that another workspace tab is processing right now.
+let processingElsewhere: string | undefined;
+// Session whose ZIP was just prepared, so its next step is offered.
+let exportedSession: string | undefined;
 let operationPhase: Failure['phase'] = 'setup';
 let checkingRecording = false;
 let checkingMicrophonePermission = false;
 let startingRequestId: string | undefined;
 let detailsSignature = '';
 let aborter: AbortController | undefined;
+// Set by Cancel only: devices and replies can fail with the same error names.
+let userCanceled = false;
 window.addEventListener('beforeunload', (event) => {
   if (busy && (operationPhase === 'analysis' || operationPhase === 'export')) {
     event.preventDefault();
@@ -154,11 +171,20 @@ let recordingReview:
   { id: string; dispose: () => void; scroll: number } | undefined;
 const previewUrls = new Map<string, string>();
 function notice(message: string, error = false): void {
+  if (error) errorShownAt = Date.now();
   const node = element('notice', HTMLDivElement);
   node.textContent = message;
   // `error` is the stable state hook for scripts; the modifier styles it.
   node.classList.toggle('error', error);
   node.classList.toggle('ac-notice--error', error);
+}
+// When the error on screen appeared; a recording started later has moved past it.
+let errorShownAt = 0;
+/** Errors belong to the view, session and attempt that caused them. */
+function clearErrors(): void {
+  element('operation-error', HTMLDivElement).hidden = true;
+  element('capture-error', HTMLDivElement).hidden = true;
+  if (element('notice', HTMLDivElement).classList.contains('error')) notice('');
 }
 function progress(message: string): void {
   element('progress', HTMLParagraphElement).textContent = message;
@@ -168,43 +194,67 @@ function errorMessage(error: unknown): string {
     ? sanitize(error.message, [key, keyInput.value]).value
     : 'The operation could not be completed.';
 }
+async function copyText(text: string): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    // The native error would read like a denied microphone.
+    throw new OperationError(
+      'clipboard-unavailable',
+      'Chrome did not allow access to the clipboard. Click into this page and try again.',
+    );
+  }
+}
+interface RunOptions {
+  phase?: Failure['phase'];
+  /** Session that keeps its own durable failure, shown beside its results. */
+  sessionId?: string;
+  /** Headline and advice for actions that are not a recording or processing step. */
+  explain?: (failure: Failure) => { headline: string; action: string };
+  /** Shown instead of an error when the user canceled. */
+  canceled?: string;
+}
+const failed = (headline: string) => () => ({ headline, action: '' });
 async function run(
   task: () => Promise<void>,
-  phase: Failure['phase'] = 'setup',
-  sessionId?: string,
+  { phase = 'setup', sessionId, explain, canceled }: RunOptions = {},
 ): Promise<void> {
   if (busy) return;
   busy = true;
   const operationStarted = Date.now();
   operationPhase = phase;
+  userCanceled = false;
   element('operation-error', HTMLDivElement).hidden = true;
   element('capture-error', HTMLDivElement).hidden = true;
   updateButtons();
   try {
     await task();
-    await chrome.storage.local.remove('lastOperationFailure');
   } catch (error) {
-    let failure = failureDetail(error, operationPhase, undefined, [
+    const failure = failureDetail(error, operationPhase, undefined, [
       key,
       keyInput.value,
     ]);
-    if (sessionId && operationPhase === 'analysis') {
-      const latest = await getSession(sessionId).catch(() => undefined);
-      const retained = latest?.failures?.at(-1);
-      if (
-        retained &&
-        retained.occurredAt >= operationStarted &&
-        (!(error instanceof OperationError) || retained.code === error.code)
-      )
-        failure = retained;
+    const latest = sessionId
+      ? await getSession(sessionId).catch(() => undefined)
+      : undefined;
+    const retained = latest?.failures?.at(-1);
+    if (canceled && userCanceled) notice(canceled);
+    else if (
+      retained &&
+      retained.occurredAt >= operationStarted &&
+      (!(error instanceof OperationError) || retained.code === error.code)
+    )
+      // The session shows this failure with its details; do not repeat it above.
+      notice(`${failureHeadline(retained)}. See the details below.`, true);
+    else {
+      showOperationFailure(
+        failure,
+        explain?.(failure) ?? {
+          headline: failureHeadline(failure),
+          action: failureAction(failure),
+        },
+      );
     }
-    await chrome.storage.local
-      .set({ lastOperationFailure: failure })
-      .catch(() => undefined);
-    showOperationFailure(failure);
-    notice(`${failureHeadline(failure)}. See the details below.`, true);
-    const feedback = element('operation-error', HTMLDivElement);
-    feedback.scrollIntoView({ block: 'center' });
   } finally {
     busy = false;
     try {
@@ -236,6 +286,7 @@ function analysisReady(session: Session | undefined): boolean {
     consent.shows(session.id, key) &&
     session.status !== 'recording' &&
     session.status !== 'complete' &&
+    processingElsewhere !== session.id &&
     !active &&
     key &&
     keyInput.value.trim() === key &&
@@ -276,8 +327,9 @@ function updateButtons(): void {
   const ready = analysisReady(session);
   if (!ready) consent.withdraw();
   const blocker = element('analysis-blocker', HTMLParagraphElement);
+  const elsewhere = !!session && processingElsewhere === session.id;
   const blockerText =
-    session && !busy && !ready
+    session && !busy && !ready && !elsewhere
       ? (analysisBlocker({
           status: session.status,
           audio: session.audio.length,
@@ -306,11 +358,24 @@ function updateButtons(): void {
   showDecisionStep(
     aborter && operationPhase === 'analysis'
       ? 'analyzing'
-      : session?.status === 'complete' && !active
-        ? session.findings.length
-          ? 'complete'
-          : 'empty'
-        : 'review',
+      : active || !session
+        ? 'review'
+        : session.status === 'complete'
+          ? session.findings.length
+            ? 'complete'
+            : session.transcript.length
+              ? 'empty'
+              : 'silent'
+          : elsewhere
+            ? 'elsewhere'
+            : session.status === 'processing'
+              ? 'interrupted'
+              : 'review',
+  );
+  element('handoff', HTMLDivElement).hidden = !(
+    session?.status === 'complete' &&
+    session.findings.length &&
+    exportedSession === session.id
   );
   button('return-to-tab').hidden = !providerReady || !targetTabId || !!active;
   button('review-recording').disabled =
@@ -364,7 +429,8 @@ function orderSessionColumns(): void {
     document.querySelector<HTMLElement>('.sessions-panel')?.dataset.step;
   if (!rail || !main) return;
   const railFirst =
-    stackedLayout.matches && (step === 'complete' || step === 'empty');
+    stackedLayout.matches &&
+    (step === 'complete' || step === 'empty' || step === 'silent');
   const [first, second] = railFirst ? [rail, main] : [main, rail];
   if (first.nextElementSibling === second) return;
   // Moving a node drops focus inside it, so move the column without focus.
@@ -381,15 +447,16 @@ function showDecisionStep(step: DecisionStep): void {
     document.activeElement === button('analyze') ||
     document.activeElement === button('cancel');
   panel.dataset.step = step;
+  const undecided = step === 'review' || step === 'interrupted';
   const copy = decisionCopy(step);
   element('decision-eyebrow', HTMLParagraphElement).textContent = copy.eyebrow;
   element('decision-title', HTMLHeadingElement).textContent = copy.title;
   element('decision-text', HTMLParagraphElement).textContent = copy.text;
   for (const node of panel.querySelectorAll<HTMLElement>('.decision-before'))
-    node.hidden = step !== 'review';
-  button('analyze').hidden = step !== 'review';
+    node.hidden = !undecided;
+  button('analyze').hidden = !undecided;
   // The download is the main action of a finished session.
-  const complete = step === 'complete' || step === 'empty';
+  const complete = step === 'complete' || step === 'empty' || step === 'silent';
   button('export').className = complete
     ? 'ac-primary ac-primary--large'
     : 'ac-secondary';
@@ -426,10 +493,19 @@ async function refreshProviderStatus(): Promise<void> {
   const { providerVerification: receipt } = await chrome.storage.local.get(
     'providerVerification',
   );
-  providerReady =
-    !!key && providerVerificationValid(receipt, await keyFingerprint(key));
+  const connection = providerConnection(
+    receipt,
+    key ? await keyFingerprint(key) : undefined,
+  );
+  providerReady = connection === 'ready';
+  const setup = connectionCopy(connection);
   const parsed = ProviderVerificationSchema.safeParse(receipt);
   element('setup-needed', HTMLDivElement).hidden = providerReady;
+  if (setup) {
+    element('setup-needed-text', HTMLSpanElement).textContent =
+      `${setup.title}. ${setup.text}`;
+    element('setup-needed-link', HTMLAnchorElement).textContent = setup.button;
+  }
   element('provider-status', HTMLParagraphElement).textContent =
     providerReady && parsed.success
       ? `Connection verified ${new Date(parsed.data.checkedAt).toLocaleString()}. Reused for 24 hours; no API check for each recording.`
@@ -447,10 +523,16 @@ async function refreshProviderStatus(): Promise<void> {
         ? 'Key saved on this device.'
         : 'Your key stays in this extension.';
 }
-function showOperationFailure(failure: Failure): void {
+function showOperationFailure(
+  failure: Failure,
+  { headline, action }: { headline: string; action: string },
+): void {
+  // One message: the general notice makes room and only keeps its error state.
+  notice('', true);
   const node = element('operation-error', HTMLDivElement);
   node.hidden = false;
-  node.textContent = `${failureHeadline(failure)}. ${failure.message} ${failureAction(failure)}`;
+  node.textContent = `${headline}. ${failure.message} ${action}`.trim();
+  node.scrollIntoView({ block: 'center' });
 }
 function failureHeadline(failure: Failure): string {
   return {
@@ -515,7 +597,7 @@ async function checkMicrophone(signal: AbortSignal): Promise<void> {
     }
     if (peak < 0.003)
       throw new Error(
-        'Microphone signal was too quiet. Check your input device, speak, and run readiness again.',
+        'Microphone signal was too quiet. Check your input device, speak, and select Start recording again.',
       );
     element('mic-status', HTMLSpanElement).textContent = 'Signal detected';
   } finally {
@@ -657,6 +739,13 @@ async function refresh(): Promise<void> {
     active = runtimeActive.success
       ? sessions.find((session) => session.id === runtimeActive.data.id)
       : undefined;
+    if (
+      active &&
+      active.id !== previousActive &&
+      errorShownAt &&
+      active.startedAt > errorShownAt
+    )
+      clearErrors();
     // Storage can stay readable after a quota failure prevents final status writes.
     // A stale durable recording must remain deletable once the runtime has released it.
     for (const session of sessions)
@@ -672,7 +761,7 @@ async function refresh(): Promise<void> {
         : sessionsSelect.value || selected?.id);
     const options = sessions.map((session) => ({
       id: session.id,
-      label: `${new Date(session.createdAt).toLocaleString()} · ${sessionTitle(session.notes.project, session.url)} · ${session.status}`,
+      label: sessionLabel(session, [key]),
     }));
     const signature = JSON.stringify(options);
     if (signature !== sessionOptions) {
@@ -699,6 +788,10 @@ async function refresh(): Promise<void> {
     if (selected?.id !== next?.id)
       resetSessionPresentation(Boolean(next && !active));
     selected = next;
+    processingElsewhere =
+      next?.status === 'processing' && !busy && (await sessionLocked(next.id))
+        ? next.id
+        : undefined;
     if (recordingReview && recordingReview.id !== selected?.id)
       closeRecordingReview();
     if (active) targetTabId = active.tabId;
@@ -873,6 +966,13 @@ function renderSessionDetails(session: Session | undefined): void {
     history.append(item);
   }
 }
+function disclosure(label: string, ...content: HTMLElement[]): HTMLElement {
+  const details = document.createElement('details');
+  const summary = document.createElement('summary');
+  summary.textContent = label;
+  details.append(summary, ...content);
+  return details;
+}
 function clearResults(): void {
   displayedResults = undefined;
   element('results', HTMLDivElement).replaceChildren();
@@ -900,8 +1000,9 @@ async function renderResults(
   const annotationCache = new Map<string, AnnotationRecord>();
   if (!session.findings.length) {
     const p = document.createElement('p');
-    p.textContent =
-      'No findings generated. This does not establish that the app has no issues.';
+    p.textContent = session.transcript.length
+      ? 'No findings generated. This does not establish that the app has no issues.'
+      : 'No speech was recognized in this recording, so there was nothing to turn into findings.';
     results.append(p);
   }
   if (session.findings.length) {
@@ -909,39 +1010,35 @@ async function renderResults(
     heading.textContent = `${session.findings.length} ${session.findings.length === 1 ? 'finding' : 'findings'}`;
     results.append(heading);
   }
-  for (const issue of sanitize(session.findings, [key]).value) {
+  for (const [index, issue] of sanitize(session.findings, [
+    key,
+  ]).value.entries()) {
     const article = document.createElement('article');
+    const line = (text: string, className = '') => {
+      const p = document.createElement('p');
+      if (className) p.className = className;
+      p.textContent = text;
+      article.append(p);
+    };
     const title = document.createElement('h3');
-    title.textContent = `${issue.id} · ${issue.title}`;
-    const description = document.createElement('p');
-    description.textContent = issue.description;
-    const meta = document.createElement('p');
-    meta.className = 'muted';
-    meta.textContent = `${Math.round(issue.start / 1000)}–${Math.round(issue.end / 1000)} s · ${issue.association} · Automatically generated, unreviewed`;
-    article.append(title, description, meta);
+    title.textContent = `#${index + 1} ${issue.title}`;
+    article.append(title);
+    line(
+      `${clock(issue.start)}–${clock(issue.end)} · ${evidenceLabel[issue.association]}${issue.page ? ` · ${issue.page}` : ''}`,
+      'muted',
+    );
     for (const quoteId of issue.quoteIds) {
       const quote = session.transcript.find((item) => item.id === quoteId);
-      if (quote) {
-        const p = document.createElement('p');
-        p.textContent = `Source statement: “${quote.text}”`;
-        article.append(p);
-      }
+      if (!quote) continue;
+      const statement = document.createElement('blockquote');
+      statement.textContent = quote.text;
+      article.append(statement);
     }
-    for (const hypothesis of issue.hypotheses) {
-      const p = document.createElement('p');
-      p.textContent = `AI hypothesis (unverified): ${hypothesis}`;
-      article.append(p);
-    }
-    if (issue.page) {
-      const p = document.createElement('p');
-      p.textContent = `Page: ${issue.page}`;
-      article.append(p);
-    }
-    if (issue.expectedBehavior) {
-      const p = document.createElement('p');
-      p.textContent = `Expected behavior: ${issue.expectedBehavior}`;
-      article.append(p);
-    }
+    line(`AI summary, unreviewed: ${issue.description}`);
+    for (const hypothesis of issue.hypotheses)
+      line(`Possible cause, AI hypothesis, unverified: ${hypothesis}`);
+    if (issue.expectedBehavior)
+      line(`Expected behavior: ${issue.expectedBehavior}`);
     if (issue.reproduction.length) {
       const list = document.createElement('ol');
       for (const step of issue.reproduction) {
@@ -965,6 +1062,7 @@ async function renderResults(
       annotationCache,
     );
     if (!isCurrentSelection(session.id, revision)) return;
+    const figures: { figure: HTMLElement; marked: boolean }[] = [];
     for (const { frame, provenance } of shown) {
       const drawn = annotations.find(
         (record) => record.frameId === frame.id && record.annotated,
@@ -987,26 +1085,17 @@ async function renderResults(
       const figure = document.createElement('figure');
       const caption = document.createElement('figcaption');
       caption.className = 'muted';
-      const provenanceLabel = {
-        'model-cited': 'Model-cited image',
-        'marker-frame':
-          'Captured at the marker; visual support unconfirmed by the model',
-        'marker-context':
-          'Automatically selected temporal candidate; visual support unconfirmed',
-        'finding-context':
-          'Automatically selected temporal candidate; visual support unconfirmed',
-      }[provenance];
       const skipped = annotations.find(
         (record) =>
           record.frameId === frame.id && record.plan.status === 'skipped',
       );
-      caption.textContent = `${frame.id} · ${(frame.time / 1000).toFixed(2)} s · ${provenanceLabel}${annotatedUrl ? ' · Marker drawn in red from recorded coordinates' : ''}${!annotatedUrl && skipped?.plan.status === 'skipped' ? ` · Marker not drawn: ${skipped.plan.reason}` : ''}${url ? '' : ' · Image unavailable'}`;
+      caption.textContent = `${clock(frame.time)} · ${plainProvenance[provenance]}${annotatedUrl ? ' · Red = the area you marked' : ''}${!annotatedUrl && skipped?.plan.status === 'skipped' ? ` · Marker not drawn: ${skipped.plan.reason}` : ''}${url ? '' : ' · Image unavailable'}`;
       const shownUrl = annotatedUrl ?? url;
       if (shownUrl) {
         const image = document.createElement('img');
         image.alt = annotatedUrl
-          ? `${frame.id} at ${frame.time} ms with the marker outlined in red`
-          : `${frame.id} at ${frame.time} ms`;
+          ? `Screenshot at ${clock(frame.time)} with your marker in red`
+          : `Screenshot at ${clock(frame.time)}`;
         image.loading = 'lazy';
         image.src = shownUrl;
         const link = document.createElement('a');
@@ -1023,15 +1112,23 @@ async function renderResults(
         original.target = '_blank';
         original.rel = 'noopener';
         original.className = 'muted';
-        original.textContent = 'Open original frame';
+        original.textContent = 'Open original screenshot';
         figure.append(original);
       }
-      article.append(figure);
+      figures.push({ figure, marked: !!annotatedUrl });
     }
-    const evidence = document.createElement('p');
-    evidence.className = 'muted';
-    evidence.textContent = `Cited evidence: ${issue.evidenceIds.join(', ') || 'No visual or event association'}. The ZIP report gathers statements, marker details, and relevant images. Temporal candidates are separate from model citations.`;
-    article.append(evidence);
+    // Marked screenshots lead; the rest stays one click away, as in report.html.
+    const [first, ...more] = [
+      ...figures.filter((item) => item.marked),
+      ...figures.filter((item) => !item.marked),
+    ].map((item) => item.figure);
+    if (first) article.append(first);
+    if (more.length)
+      article.append(disclosure(`More screenshots (${more.length})`, ...more));
+    const ids = document.createElement('p');
+    ids.className = 'muted';
+    ids.textContent = `Finding: ${issue.id} · Cited evidence: ${issue.evidenceIds.join(', ') || 'none'} · Screenshots shown: ${shown.map(({ frame }) => frame.id).join(', ') || 'none'}`;
+    article.append(disclosure('IDs used in report.md', ids));
     results.append(article);
   }
   displayedResults = rendered;
@@ -1080,19 +1177,25 @@ window.addEventListener('hashchange', () => {
   void refresh().catch((error: unknown) => notice(errorMessage(error), true));
 });
 button('save-key').onclick = () =>
-  void run(async () => {
-    await saveKey();
-    notice(
-      providerReady
-        ? 'Key saved. The verified connection is still valid.'
-        : 'Key saved. Verify the AI connection once before recording.',
-    );
-  });
+  void run(
+    async () => {
+      await saveKey();
+      notice(
+        providerReady
+          ? 'Key saved. The verified connection is still valid.'
+          : 'Key saved. Verify the AI connection once before recording.',
+      );
+    },
+    { explain: failed('The key was not saved') },
+  );
 button('save-markers').onclick = () =>
-  void run(async () => {
-    await saveMarkerSettings();
-    notice('Marker timing saved for the next recording.');
-  });
+  void run(
+    async () => {
+      await saveMarkerSettings();
+      notice('Marker timing saved for the next recording.');
+    },
+    { explain: failed('Marker timing was not saved') },
+  );
 keyInput.oninput = () => {
   element('key-state', HTMLParagraphElement).textContent =
     keyInput.value.trim() !== key
@@ -1106,78 +1209,98 @@ consentBox.onchange = () => {
   else consent.withdraw();
   updateButtons();
 };
-button('readiness').onclick = () => void run(readiness);
+button('readiness').onclick = () =>
+  void run(readiness, {
+    explain: connectionFailure,
+    canceled:
+      'Connection check canceled. Verify the connection before you record.',
+  });
 button('allow-microphone').onclick = () =>
-  void run(async () => {
-    await requireIdleSettings();
-    checkingMicrophonePermission = true;
-    aborter = new AbortController();
-    updateButtons();
-    notice(
-      'Allow microphone access in the browser prompt. No recording is saved or sent.',
-    );
-    try {
-      const stream = await acquireMedia(
-        { audio: true, video: false },
-        aborter.signal,
-      );
-      stream.getTracks().forEach((track) => track.stop());
-      element(
-        'microphone-permission-status',
-        HTMLParagraphElement,
-      ).textContent =
-        'Microphone access allowed. Return to your page and reopen Annotation Cast to record.';
+  void run(
+    async () => {
+      await requireIdleSettings();
+      checkingMicrophonePermission = true;
+      aborter = new AbortController();
+      updateButtons();
       notice(
-        'Microphone access allowed. Return to the floating session panel to start recording.',
+        'Allow microphone access in the browser prompt. No recording is saved or sent.',
       );
-    } finally {
-      checkingMicrophonePermission = false;
-      aborter = undefined;
-    }
-  });
+      try {
+        const stream = await acquireMedia(
+          { audio: true, video: false },
+          aborter.signal,
+        );
+        stream.getTracks().forEach((track) => track.stop());
+        element(
+          'microphone-permission-status',
+          HTMLParagraphElement,
+        ).textContent =
+          'Microphone access allowed. Return to your page and reopen Annotation Cast to record.';
+        notice(
+          'Microphone access allowed. Return to the floating session panel to start recording.',
+        );
+      } finally {
+        checkingMicrophonePermission = false;
+        aborter = undefined;
+      }
+    },
+    {
+      explain: failed('Microphone access was not confirmed'),
+      canceled: 'Microphone request canceled.',
+    },
+  );
 button('allow-diagnostics').onclick = () =>
-  void run(async () => {
-    await requireIdleSettings();
-    if (!(await chrome.permissions.request({ permissions: ['debugger'] })))
-      throw new Error(
-        'Diagnostics permission was declined. Keep diagnostics off or allow access.',
-      );
-    notice(
-      'Optional diagnostics permission allowed. Enable it for a session in Capture options.',
-    );
-  });
-button('start').onclick = () =>
-  void run(async () => {
-    operationPhase = 'setup';
-    checkingRecording = true;
-    startingRequestId = crypto.randomUUID();
-    aborter = new AbortController();
-    updateButtons();
-    try {
-      await checkRecordingSetup(aborter.signal);
-      aborter.signal.throwIfAborted();
-      await send({
-        target: 'background',
-        type: 'start',
-        requestId: startingRequestId,
-        notes: {
-          project: input('project').value,
-          objective: element('objective', HTMLTextAreaElement).value,
-          environment: input('environment').value,
-          reference: input('reference').value,
-        },
-        diagnostics: input('diagnostics').checked,
-      });
-      element('recording-checks', HTMLDetailsElement).open = false;
+  void run(
+    async () => {
+      await requireIdleSettings();
+      if (!(await chrome.permissions.request({ permissions: ['debugger'] })))
+        throw new Error(
+          'Diagnostics permission was declined. Keep diagnostics off or allow access.',
+        );
       notice(
-        'Recording. Return to your selected tab to narrate and mark observations.',
+        'Optional diagnostics permission allowed. Turn on “Record console messages and network requests” before you record.',
       );
-    } finally {
-      checkingRecording = false;
-      startingRequestId = undefined;
-      aborter = undefined;
-    }
-  });
+    },
+    { explain: failed('Diagnostics are not available') },
+  );
+button('start').onclick = () =>
+  void run(
+    async () => {
+      operationPhase = 'setup';
+      checkingRecording = true;
+      startingRequestId = crypto.randomUUID();
+      aborter = new AbortController();
+      updateButtons();
+      try {
+        await checkRecordingSetup(aborter.signal);
+        aborter.signal.throwIfAborted();
+        await send({
+          target: 'background',
+          type: 'start',
+          requestId: startingRequestId,
+          notes: {
+            project: input('project').value,
+            objective: element('objective', HTMLTextAreaElement).value,
+            environment: input('environment').value,
+            reference: input('reference').value,
+          },
+          diagnostics: input('diagnostics').checked,
+        });
+        element('recording-checks', HTMLDetailsElement).open = false;
+        notice(
+          'Recording. Return to your selected tab to narrate and mark observations.',
+        );
+      } finally {
+        checkingRecording = false;
+        startingRequestId = undefined;
+        aborter = undefined;
+      }
+    },
+    {
+      canceled:
+        'Recording setup canceled. No recording is running; anything already captured is kept in Sessions.',
+    },
+  );
 button('stop').onclick = () => {
   if (stopping) return;
   stopping = true;
@@ -1203,25 +1326,28 @@ button('stop').onclick = () => {
   })();
 };
 button('grant').onclick = () =>
-  void run(async () => {
-    if (!targetTabId) throw new Error('No target tab selected.');
-    const tab = await chrome.tabs.get(targetTabId);
-    if (!tab.url)
-      throw new Error(
-        'Return to the recorded tab and click Annotation Cast in the toolbar to restore page access.',
-      );
-    const url = new URL(tab.url);
-    if (!['http:', 'https:'].includes(url.protocol))
-      throw new Error(
-        'Only ordinary HTTP and HTTPS pages support page context.',
-      );
-    if (!(await chrome.permissions.request({ origins: [`${url.origin}/*`] })))
-      throw new Error(
-        'Page access was declined. Video continues with a context gap.',
-      );
-    await send({ target: 'background', type: 'grant-context' });
-    notice('Page access restored for this origin.');
-  });
+  void run(
+    async () => {
+      if (!targetTabId) throw new Error('No target tab selected.');
+      const tab = await chrome.tabs.get(targetTabId);
+      if (!tab.url)
+        throw new Error(
+          'Return to the recorded tab and click Annotation Cast in the toolbar to restore page access.',
+        );
+      const url = new URL(tab.url);
+      if (!['http:', 'https:'].includes(url.protocol))
+        throw new Error(
+          'Only ordinary HTTP and HTTPS pages support page context.',
+        );
+      if (!(await chrome.permissions.request({ origins: [`${url.origin}/*`] })))
+        throw new Error(
+          'Page access was declined. Video continues with a context gap.',
+        );
+      await send({ target: 'background', type: 'grant-context' });
+      notice('Page access restored for this origin.');
+    },
+    { explain: failed('Page access was not restored') },
+  );
 element('provider-settings', HTMLAnchorElement).onclick = (event) => {
   // Analysis and export pin the workspace to this view until they finish.
   if (busy) event.preventDefault();
@@ -1260,11 +1386,11 @@ button('analyze').onclick = () => {
         aborter = undefined;
       }
     },
-    'analysis',
-    session.id,
+    { phase: 'analysis', sessionId: session.id },
   );
 };
 button('cancel').onclick = () => {
+  userCanceled = true;
   aborter?.abort();
   if (checkingRecording && startingRequestId)
     void send({
@@ -1291,77 +1417,93 @@ button('export').onclick = () => {
   const session = chosenSession();
   if (session?.status !== 'complete') return;
   const providerKey = key;
-  void run(async () => {
-    const file = await exportZip(
-      await getSession(session.id),
-      providerKey,
-      progress,
-    );
-    const url = URL.createObjectURL(file);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `annotation-cast-${session.id}.zip`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
-    progress('ZIP prepared. Check your browser downloads.');
-  }, 'export');
+  void run(
+    async () => {
+      const current = await getSession(session.id);
+      const file = await exportZip(current, providerKey, progress);
+      const url = URL.createObjectURL(file);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = exportFileName(current, [providerKey]);
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      exportedSession = session.id;
+      progress('ZIP prepared. Check your browser downloads.');
+    },
+    { phase: 'export', sessionId: session.id },
+  );
 };
 button('delete').onclick = () => {
   const session = chosenSession();
   if (!session || session.status === 'recording') return;
-  void run(async () => {
-    if (
-      !confirm(
-        'Delete this local session, recording, screenshots, and analysis permanently?',
+  void run(
+    async () => {
+      if (
+        !confirm(
+          `Delete “${sessionLabel(session, [key])}” permanently? This removes the recording, screenshots, and analysis from this device.`,
+        )
       )
-    )
-      return;
-    await deleteSession(session.id);
-    if (selected?.id === session.id) {
-      selected = undefined;
-      resetSessionPresentation(Boolean(sessionsSelect.value));
-    }
-    progress('Local session deleted.');
-    notice('Local session deleted.');
-  });
+        return;
+      await deleteSession(session.id);
+      if (selected?.id === session.id) {
+        selected = undefined;
+        resetSessionPresentation(Boolean(sessionsSelect.value));
+      }
+      progress('Local session deleted.');
+      notice('Local session deleted.');
+    },
+    { explain: failed('The session was not deleted') },
+  );
 };
+button('copy-prompt').onclick = () =>
+  void run(
+    async () => {
+      await copyText(AGENT_PROMPT);
+      notice('Prompt copied. Paste it into your coding agent.');
+    },
+    { explain: failed('The prompt was not copied') },
+  );
 button('refresh').onclick = () =>
   void refresh().catch((error: unknown) => notice(errorMessage(error), true));
 button('copy-diagnostics').onclick = () => {
   const session = chosenSession();
   if (!session) return;
-  void run(async () => {
-    const summary = {
-      formatVersion: 1,
-      extensionVersion: chrome.runtime.getManifest().version,
-      sessionStatus: session.status,
-      durationMs: session.duration,
-      counts: {
-        audioSegments: session.audio.length,
-        transcribedSegments: session.completedSegments.length,
-        frames: session.frames.length,
-        completedAnalysisBatches: session.completedBatches.length,
-      },
-      legacyErrorPresent: !!session.error && !session.failures?.length,
-      failures: (session.failures ?? []).map(
-        ({ phase, code, retryable, occurredAt, stepId, httpStatus }) => ({
-          phase,
-          code,
-          retryable,
-          occurredAt,
-          stepId,
-          httpStatus,
-        }),
-      ),
-    };
-    await navigator.clipboard.writeText(JSON.stringify(summary, null, 2));
-    notice(
-      'Diagnostic summary copied. It contains error codes and processing counts, not session content.',
-    );
-  });
+  void run(
+    async () => {
+      const summary = {
+        formatVersion: 1,
+        extensionVersion: chrome.runtime.getManifest().version,
+        sessionStatus: session.status,
+        durationMs: session.duration,
+        counts: {
+          audioSegments: session.audio.length,
+          transcribedSegments: session.completedSegments.length,
+          frames: session.frames.length,
+          completedAnalysisBatches: session.completedBatches.length,
+        },
+        legacyErrorPresent: !!session.error && !session.failures?.length,
+        failures: (session.failures ?? []).map(
+          ({ phase, code, retryable, occurredAt, stepId, httpStatus }) => ({
+            phase,
+            code,
+            retryable,
+            occurredAt,
+            stepId,
+            httpStatus,
+          }),
+        ),
+      };
+      await copyText(JSON.stringify(summary, null, 2));
+      notice(
+        'Diagnostic summary copied. It contains error codes and processing counts, not session content.',
+      );
+    },
+    { explain: failed('The diagnostic summary was not copied') },
+  );
 };
 sessionsSelect.onchange = () => {
   requestedSession = undefined;
+  clearErrors();
   closeRecordingReview();
   selectionRevision++;
   resetSessionPresentation(Boolean(sessionsSelect.value));
@@ -1372,10 +1514,7 @@ async function initialize(): Promise<void> {
   await chrome.storage.local.setAccessLevel({
     accessLevel: 'TRUSTED_CONTEXTS',
   });
-  const stored = await chrome.storage.local.get([
-    'settings',
-    'lastOperationFailure',
-  ]);
+  const stored = await chrome.storage.local.get('settings');
   const settings = SettingsSchema.safeParse(stored.settings);
   if (settings.success) {
     key = settings.data.key;
@@ -1401,16 +1540,9 @@ async function initialize(): Promise<void> {
   }
   await refreshProviderStatus();
   element('connection-settings', HTMLDetailsElement).open = !providerReady;
-  const previousFailure = FailureSchema.safeParse(stored.lastOperationFailure);
-  if (previousFailure.success) showOperationFailure(previousFailure.data);
   busy = false;
   await refresh();
-  if (previousFailure.success)
-    notice(
-      `${failureHeadline(previousFailure.data)}. See the details below.`,
-      true,
-    );
-  else if (active)
+  if (active)
     notice(
       'Recording is active. Return to the selected tab to narrate and mark.',
     );
@@ -1418,7 +1550,7 @@ async function initialize(): Promise<void> {
     notice(
       'Analysis complete. Review the saved findings or download the evidence ZIP.',
     );
-  else if (selected?.error)
+  else if (selected?.error && location.hash === '#sessions')
     notice(
       'This session needs attention. See its failure details in Sessions.',
       true,

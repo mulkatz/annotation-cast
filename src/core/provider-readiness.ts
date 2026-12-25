@@ -32,6 +32,22 @@ export function providerVerificationValid(
     now - parsed.data.checkedAt < PROVIDER_CHECK_MAX_AGE
   );
 }
+export type ProviderConnection = 'missing' | 'unverified' | 'expired' | 'ready';
+export function providerConnection(
+  input: unknown,
+  fingerprint: string | undefined,
+  now = Date.now(),
+): ProviderConnection {
+  if (!fingerprint) return 'missing';
+  if (providerVerificationValid(input, fingerprint, now)) return 'ready';
+  const parsed = ProviderVerificationSchema.safeParse(input);
+  // Only its age separates an expired check from one that never applied.
+  return parsed.success &&
+    providerVerificationValid(input, fingerprint, parsed.data.checkedAt) &&
+    now > parsed.data.checkedAt
+    ? 'expired'
+    : 'unverified';
+}
 export function providerVerification(fingerprint: string) {
   return ProviderVerificationSchema.parse({
     checkedAt: Date.now(),

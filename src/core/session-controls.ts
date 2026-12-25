@@ -58,6 +58,7 @@ export const SessionControlStateSchema = z.object({
   notes: NotesSchema,
   diagnostics: z.boolean(),
   providerReady: z.boolean(),
+  connection: z.enum(['missing', 'unverified', 'expired', 'ready']),
   recording: z
     .object({
       id: z.string(),
@@ -79,6 +80,33 @@ export const SessionControlStateSchema = z.object({
     diagnostics: z.string().max(80),
   }),
 });
+/** What the user has to do before recording; undefined once the connection is ready. */
+export function connectionCopy(
+  connection: z.infer<typeof SessionControlStateSchema>['connection'],
+): { title: string; text: string; button: string } | undefined {
+  switch (connection) {
+    case 'ready':
+      return undefined;
+    case 'missing':
+      return {
+        title: 'Connect your provider before recording',
+        text: 'Connect and verify your own OpenRouter key in Settings. Verification uses paid sample requests.',
+        button: 'Set up connection',
+      };
+    case 'unverified':
+      return {
+        title: 'Verify your connection before recording',
+        text: 'Your key is saved but needs a successful check in Settings. The check uses paid sample requests.',
+        button: 'Check connection',
+      };
+    case 'expired':
+      return {
+        title: 'Check your connection again',
+        text: 'Your key is saved, but its last check is older than 24 hours. The check uses paid sample requests.',
+        button: 'Check connection',
+      };
+  }
+}
 export type SessionControlState = z.infer<typeof SessionControlStateSchema>;
 export const SessionControlReplySchema = z.object({
   ok: z.boolean(),
