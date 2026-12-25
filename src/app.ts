@@ -171,6 +171,7 @@ let recordingReview:
   { id: string; dispose: () => void; scroll: number } | undefined;
 const previewUrls = new Map<string, string>();
 function notice(message: string, error = false): void {
+  if (error) errorShownAt = Date.now();
   const node = element('notice', HTMLDivElement);
   node.textContent = message;
   // `error` is the stable state hook for scripts; the modifier styles it.
@@ -526,7 +527,6 @@ function showOperationFailure(
   failure: Failure,
   { headline, action }: { headline: string; action: string },
 ): void {
-  errorShownAt = Date.now();
   // One message: the general notice makes room and only keeps its error state.
   notice('', true);
   const node = element('operation-error', HTMLDivElement);
@@ -1296,7 +1296,10 @@ button('start').onclick = () =>
         aborter = undefined;
       }
     },
-    { canceled: 'Recording setup canceled. Nothing was recorded.' },
+    {
+      canceled:
+        'Recording setup canceled. No recording is running; anything already captured is kept in Sessions.',
+    },
   );
 button('stop').onclick = () => {
   if (stopping) return;
