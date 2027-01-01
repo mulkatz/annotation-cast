@@ -44,14 +44,14 @@
     "fixtures:quality": "node scripts/quality-fixtures.mjs"
   },
   "dependencies": {
-    "@zip.js/zip.js": "^2.28.2",
+    "@zip.js/zip.js": "^2.31.0",
     "zod": "^4.1.12"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
     "@types/chrome": "^0.3.10",
-    "@types/node": "^22.18.12",
+    "@types/node": "^22.20.8",
     "esbuild": "^0.28.2",
     "eslint": "^10.17.0",
     "fake-indexeddb": "^6.2.9",
@@ -59,7 +59,7 @@
     "playwright": "^1.66.1",
     "prettier": "^3.10.3",
     "typescript": "^5.9.3",
-    "typescript-eslint": "^8.46.1",
+    "typescript-eslint": "^8.79.0",
     "vitest": "^5.1.2"
   }
 }
